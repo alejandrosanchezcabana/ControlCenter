@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">ControlCenter</string>
+    <string name="search_hint">Search</string>
+    <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.</string>
+    <string name="no_results">No apps found</string>
+    <string name="set_default_home">Set as default home</string>
+    <string name="menu_add_favorite">Add to favorites</string>
+    <string name="menu_remove_favorite">Remove from favorites</string>
+    <string name="menu_move_up">Move up</string>
+    <string name="menu_move_down">Move down</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
 </resources>

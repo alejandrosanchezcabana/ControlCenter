@@ -1,0 +1,273 @@
+package dev.controlcenter.launcher.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.apps.AppIndex
+import dev.controlcenter.launcher.apps.AppInfo
+import dev.controlcenter.launcher.apps.IconCache
+import kotlinx.coroutines.launch
+
+/**
+ * Main page: favorites (default), all apps (via the A-Z rail) or search results,
+ * with the search field at the bottom for one-handed use.
+ */
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    isDefaultHome: Boolean,
+    onSetDefaultHome: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val allAppsListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(viewModel) {
+        viewModel.resets.collect {
+            focusManager.clearFocus()
+            allAppsListState.scrollToItem(0)
+        }
+    }
+
+    // A launcher never exits on Back; it only steps back to favorites.
+    BackHandler {
+        if (state.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
+        if (state.query.isNotEmpty()) focusManager.clearFocus()
+        viewModel.back()
+    }
+
+    val actions = AppActions(
+        onLaunch = viewModel::launch,
+        onToggleFavorite = viewModel::toggleFavorite,
+        onAppInfo = viewModel::openAppInfo,
+        onUninstall = viewModel::uninstall,
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .imePadding(),
+    ) {
+        if (!isDefaultHome) {
+            TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.set_default_home))
+            }
+        }
+
+        Row(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).fillMaxSize()) {
+                when {
+                    state.query.isNotBlank() -> SearchResults(state, viewModel.icons, actions, viewModel::canUninstall)
+                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
+                    else -> FavoritesList(
+                        state = state,
+                        icons = viewModel.icons,
+                        actions = AppActions(
+                            onLaunch = actions.onLaunch,
+                            onToggleFavorite = actions.onToggleFavorite,
+                            onAppInfo = actions.onAppInfo,
+                            onUninstall = actions.onUninstall,
+                            onMove = viewModel::moveFavorite,
+                        ),
+                        canUninstall = viewModel::canUninstall,
+                    )
+                }
+            }
+            val available = remember(state.sections) { state.sections.map { it.first } }
+            AlphabetRail(
+                letters = AppIndex.RAIL,
+                available = available.toSet(),
+                onLetter = { letter ->
+                    val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                    focusManager.clearFocus()
+                    viewModel.setQuery("")
+                    viewModel.showAllApps()
+                    scope.launch { allAppsListState.scrollToItem(sectionStartIndex(state.sections, section)) }
+                },
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
+
+        SearchField(
+            query = state.query,
+            onQueryChange = viewModel::setQuery,
+            onGo = { state.results.firstOrNull()?.let(viewModel::launch) },
+        )
+    }
+}
+
+/** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
+private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {
+    var index = 0
+    for ((sectionLetter, apps) in sections) {
+        if (sectionLetter == letter) return index
+        index += 1 + apps.size
+    }
+    return 0
+}
+
+@Composable
+private fun FavoritesList(
+    state: HomeState,
+    icons: IconCache,
+    actions: AppActions,
+    canUninstall: (AppInfo) -> Boolean,
+) {
+    if (state.apps != null && state.favorites.isEmpty()) {
+        Hint(stringResource(R.string.favorites_empty))
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        items(state.favorites, key = { it.key }) { app ->
+            AppRow(app, icons, isFavorite = true, actions = actions, fontSize = 22.sp, canUninstall = canUninstall(app))
+        }
+    }
+}
+
+@Composable
+private fun AllAppsList(
+    state: HomeState,
+    icons: IconCache,
+    actions: AppActions,
+    canUninstall: (AppInfo) -> Boolean,
+    listState: LazyListState,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+        state.sections.forEach { (letter, apps) ->
+            item(key = "header-$letter") {
+                Text(
+                    text = letter.toString(),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalContentColor.current.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp),
+                )
+            }
+            items(apps, key = { it.key }) { app ->
+                AppRow(
+                    app, icons,
+                    isFavorite = app.key in state.favoriteKeys,
+                    actions = actions,
+                    fontSize = 18.sp,
+                    canUninstall = canUninstall(app),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResults(
+    state: HomeState,
+    icons: IconCache,
+    actions: AppActions,
+    canUninstall: (AppInfo) -> Boolean,
+) {
+    if (state.results.isEmpty()) {
+        Hint(stringResource(R.string.no_results))
+        return
+    }
+    // Best match sits at the bottom, next to the search field.
+    LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
+        items(state.results, key = { it.key }) { app ->
+            AppRow(
+                app, icons,
+                isFavorite = app.key in state.favoriteKeys,
+                actions = actions,
+                fontSize = 20.sp,
+                canUninstall = canUninstall(app),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
+        Text(
+            text = text,
+            textAlign = TextAlign.Center,
+            color = LocalContentColor.current.copy(alpha = 0.7f),
+        )
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: () -> Unit) {
+    val color = LocalContentColor.current
+    val focusRequester = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        textStyle = TextStyle(color = color, fontSize = 18.sp),
+        cursorBrush = SolidColor(color),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onGo() }),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .focusRequester(focusRequester),
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                if (query.isEmpty()) {
+                    Text(stringResource(R.string.search_hint), color = color.copy(alpha = 0.6f), fontSize = 18.sp)
+                }
+                inner()
+            }
+        },
+    )
+}
