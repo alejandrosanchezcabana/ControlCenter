@@ -58,7 +58,8 @@ val LocalNotifiedApps = staticCompositionLocalOf { emptySet<NotifiedApp>() }
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
     val onLaunch: (AppInfo) -> Unit,
-    val onToggleFavorite: (AppInfo) -> Unit,
+    /** Opens the sheet that puts the app in Always or in scenes. */
+    val onFavorites: (AppInfo) -> Unit,
     val onAppInfo: (AppInfo) -> Unit,
     val onUninstall: ((AppInfo) -> Unit)?,
     /** The app's shortcuts, shown at the top of its menu. */
@@ -72,7 +73,6 @@ class AppActions(
 fun AppRow(
     app: AppInfo,
     icons: IconCache,
-    isFavorite: Boolean,
     actions: AppActions,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
@@ -151,9 +151,9 @@ fun AppRow(
                 }
                 HorizontalDivider(thickness = 1.dp, color = LocalContentColor.current.copy(alpha = 0.18f))
             }
-            MenuItem(if (isFavorite) R.string.menu_remove_favorite else R.string.menu_add_favorite) {
+            MenuItem(R.string.menu_favorites) {
                 menuOpen = false
-                actions.onToggleFavorite(app)
+                actions.onFavorites(app)
             }
             actions.onMove?.let { move ->
                 MenuItem(R.string.menu_move_up) {
