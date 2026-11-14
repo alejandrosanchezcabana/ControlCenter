@@ -46,7 +46,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 - `states(config, now: ZonedDateTime, signals: Signals): Map<String, SceneState>`, with `SceneState` one of `On`, `Off` or `Unknown` per scene. `Signals(androidAuto: Boolean?, places: Map<Place, PlaceMatch>)`, where `PlaceMatch` is `Inside`, `Outside` or `Unknown`. Three-valued logic: within a rule type, any match wins (for places: any `Inside` matches, all `Outside` doesn't match, anything else is unknown). Across types, any known non-match gives `Off`, else any unknown gives `Unknown` (shown as not active), else `On`. A scene with no rules is always `Off`.
 - `Places.next(previous: PlaceTrack?, place, input: FixInput, now): PlaceTrack`: the per-place hysteresis and hold (see [Notes per signal](#notes-per-signal)). `FixInput` is `Good(fix)`, `Pending` (a request is in flight) or `Failed` (timeout, or accuracy worse than the radius). `PlaceTrack` is the current `PlaceMatch` plus when it was last confirmed by a good fix.
-  - A good fix within `radius` gives `Inside`, beyond `radius × 1.25` gives `Outside`, and in between keeps the previous match (`Outside` when there was none or it was `Unknown`). Every good fix, including one in that band, updates the last-confirmed time.
+  - A good fix within `radius` gives `Inside`, beyond `radius × 1.25` gives `Outside`, and in between keeps the previous match, taken as `Places.match(previous, now)` so an expired track counts as `Unknown` (`Outside` when there was none or it was `Unknown`). Every good fix, including one in that band, updates the last-confirmed time.
   - `Pending` and `Failed` keep the previous match while its 15-minute hold lasts. Once the hold has run out the place is `Unknown`, and `Pending` doesn't revive it: coming back to the front after a long time shows the scene only once a good fix confirms it. `Places.match(track, now): PlaceMatch` gives the track's match, or `Unknown` once its hold has passed, so expiry depends on `now` alone. `SceneSignals` keeps one track per place in memory and builds `Signals.places` with `Places.match` on every evaluation. Pure, so the hysteresis and hold are unit-tested too.
 - `favorites(config, states, override): List<String>`: walk the groups in order, keep Always and `On` scenes (or only Always and the override scene, while an override is set), and drop keys already shown. An override pointing at a scene that no longer exists counts as Auto.
 - `checkOverride(override, states, now): Ended | Continue(override)`: see [Manual override](#manual-override). `Continue` carries the override with any new baselines written into its snapshot, and the store saves it when it changed.
@@ -56,10 +56,10 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 ### Storage
 
-`SceneStore` in `scenes/`, using DataStore Preferences in the same `favorites` file, with a new `scenes` key holding the JSON. The usual conventions apply: `resilient()` reads, `ReplaceFileCorruptionHandler`, and writes catch `IOException`.
+`SceneStore` in `scenes/` replaces `FavoritesStore` and owns the one `preferencesDataStore(name = "favorites")` delegate (two delegates on one file make DataStore throw), so `keys` and `scenes` always go through the same instance and the same `edit { }`. A new `scenes` key holds the JSON. The usual conventions apply: `resilient()` reads, `ReplaceFileCorruptionHandler`, and writes catch `IOException`.
 
 - No `scenes` key: reads show `migrate(keys)` in memory only, never saved from a value the flow emitted (`resilient()` emits empty preferences after a read error, which would otherwise save an empty Always). The first real edit writes `scenes` inside its `dataStore.edit { }` transaction, migrating from that transaction's own `keys` when `scenes` is still absent there. The old `keys` value is left in place for one release, so going back to an older build doesn't lose favorites. Later it's removed only inside a `dataStore.edit { }` that first writes `scenes = migrate(keys)` when `scenes` is still absent, never on its own.
-- An unreadable or unknown-version `scenes` value (after a downgrade, say) is not overwritten. The launcher shows `migrate(old keys)`, or `[Always([])]` if there are none, in memory only, and only writes once I make an edit.
+- An unreadable or unknown-version `scenes` value (after a downgrade, say) is not overwritten. The launcher shows `migrate(old keys)`, or `[Always([])]` if there are none, in memory only, and only writes once I make an edit. That first write copies the unreadable value to a `scenes_unreadable` key, which is never overwritten, so a newer build's scenes can still be recovered.
 - The manual override is stored in the same file, so it survives the launcher process being killed. It holds the scene id, when it was set, and a snapshot of every scene's `SceneState` at that moment (see [Manual override](#manual-override)).
 
 ## Signals
@@ -120,12 +120,12 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
 Each phase is its own issue and PR, built, tested on the phone and reviewed as in [WORKFLOW.md](WORKFLOW.md).
 
 1. **Scenes with time rules.** This already covers Outlook during work hours.
-   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, removing `keys` only together with writing `scenes`, override ending including an `Unknown` scene taking its first known state as baseline, scenes added or edited during an override, OR across places with an unknown one, rule-less scenes always `Off`, unreadable stored config).
+   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, removing `keys` only together with writing `scenes`, backing up an unreadable `scenes` value on the first write, override ending including an `Unknown` scene taking its first known state as baseline, scenes added or edited during an override, OR across places with an unknown one, rule-less scenes always `Off`, unreadable stored config).
    - `SceneStore` with migration.
    - Clock signal.
    - Scene line, manual override, the Favorites… sheet, and Scenes settings with the time rule editor.
 2. **Android Auto.** `CarConnection` signal and the switch in the editor. Checked in the car: Waze appears when Android Auto connects and goes away when it disconnects.
-3. **Places.** Location signal, `Places.next` and `Places.match` (accuracy check, hysteresis including the band, the 15-minute hold and its expiry by time alone, pending and failed fixes) with tests. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
+3. **Places.** Location signal, `Places.next` and `Places.match` (accuracy check, hysteresis including the band, the 15-minute hold and its expiry by time alone, a band fix after the hold expired, pending and failed fixes) with tests. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
 
 ## Later
 
