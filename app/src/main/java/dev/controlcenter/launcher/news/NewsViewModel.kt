@@ -18,7 +18,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** A configured feed as the settings sheet shows it. */
-data class FeedRow(val url: String, val title: String, val failed: Boolean)
+data class FeedRow(
+    val url: String,
+    val title: String,
+    val failed: Boolean,
+    val enabled: Boolean,
+    val category: FeedCategory,
+)
 
 data class NewsState(
     /** Null until the cache has been read. */
@@ -34,10 +40,17 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
         combine(repository.feeds, repository.snapshots) { feeds, snapshots ->
             val byUrl = snapshots.orEmpty().associateBy { it.url }
             NewsState(
-                articles = snapshots?.let { News.timeline(feeds, it) },
-                feeds = feeds.map { url ->
+                articles = snapshots?.let { News.timeline(feeds.filter { it.enabled }.map { it.url }, it) },
+                feeds = feeds.map { (url, enabled) ->
                     val snapshot = byUrl[url]
-                    FeedRow(url, snapshot?.title?.ifEmpty { null } ?: News.hostOf(url), snapshot?.failed == true)
+                    FeedRow(
+                        url = url,
+                        title = FeedList.catalogEntry(url)?.name ?: snapshot?.title?.ifEmpty { null } ?: News.hostOf(url),
+                        // Off feeds aren't loaded, so an old failure no longer applies.
+                        failed = enabled && snapshot?.failed == true,
+                        enabled = enabled,
+                        category = FeedList.category(url),
+                    )
                 },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, NewsState())
@@ -87,6 +100,14 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
             repository.refresh(only = url)
         }
         return true
+    }
+
+    /** Switching a feed on loads it right away. */
+    fun setEnabled(url: String, enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setEnabled(url, enabled)
+            if (enabled) repository.refresh(only = url)
+        }
     }
 
     fun remove(url: String) {

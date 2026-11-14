@@ -70,7 +70,7 @@ fun NewsPage(viewModel: NewsViewModel) {
             when {
                 articles == null -> Unit
                 articles.isEmpty() -> EmptyHint(
-                    if (state.feeds.isEmpty()) R.string.news_no_feeds else R.string.news_empty,
+                    if (state.feeds.none { it.enabled }) R.string.news_no_feeds else R.string.news_empty,
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(articles, key = { it.link }) { article ->
@@ -87,6 +87,7 @@ fun NewsPage(viewModel: NewsViewModel) {
             onAdd = viewModel::add,
             onRemove = viewModel::remove,
             onMove = viewModel::move,
+            onEnabled = viewModel::setEnabled,
             onDismiss = viewModel::closeSettings,
         )
     }

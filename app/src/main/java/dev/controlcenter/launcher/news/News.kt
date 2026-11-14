@@ -26,14 +26,6 @@ data class Age(val value: Int, val unit: AgeUnit)
 /** Pure news logic: merging refresh results, building the timeline, feed URL rules, cache format. */
 object News {
 
-    /** Shipped feeds (issue #6); the list is editable in the feed settings. */
-    val DEFAULT_FEEDS = listOf(
-        "https://www.theverge.com/rss/index.xml",
-        "https://feeds.arstechnica.com/arstechnica/index",
-        "https://hnrss.org/frontpage",
-        "https://www.androidpolice.com/feed/",
-    )
-
     const val MAX_PER_FEED = 40
     const val MAX_TIMELINE = 200
 
@@ -45,7 +37,9 @@ object News {
         if (parsed == null) {
             return old?.copy(failed = true) ?: FeedSnapshot(url, "", emptyList(), fetchedAt = 0, failed = true)
         }
-        val source = parsed.title.ifEmpty { old?.title.orEmpty() }.ifEmpty { hostOf(url) }
+        // Shipped feeds use their short catalog name ("CNBC", not "US Top News and Analysis").
+        val source = FeedList.catalogEntry(url)?.name
+            ?: parsed.title.ifEmpty { old?.title.orEmpty() }.ifEmpty { hostOf(url) }
         val seen = old?.articles?.associate { it.link to it.publishedAt }.orEmpty()
         val articles = parsed.items
             .distinctBy { it.link }

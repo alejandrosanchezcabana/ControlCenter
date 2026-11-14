@@ -36,7 +36,7 @@ class NewsRepository private constructor(context: Context) {
     private var loaded = false
     private val _snapshots = MutableStateFlow<List<FeedSnapshot>?>(null)
 
-    val feeds: Flow<List<String>> = store.urls
+    val feeds: Flow<List<FeedEntry>> = store.feeds
 
     /** Null until the cache has been read. */
     val snapshots: StateFlow<List<FeedSnapshot>?> = _snapshots.asStateFlow()
@@ -44,12 +44,12 @@ class NewsRepository private constructor(context: Context) {
     suspend fun load() = mutex.withLock { ensureLoaded() }
 
     /**
-     * Downloads [only] (or every configured feed) and saves the result. Feeds no longer
-     * configured are dropped from the cache. Returns false when every feed tried failed.
+     * Downloads [only] (or every feed that's on) and saves the result. Feeds that are off or
+     * gone are dropped from the cache. Returns false when every feed tried failed.
      */
     suspend fun refresh(only: String? = null): Boolean = mutex.withLock {
         ensureLoaded()
-        val urls = store.urls.first()
+        val urls = store.feeds.first().filter { it.enabled }.map { it.url }
         val targets = if (only != null) listOf(only).filter { it in urls } else urls
         val old = _snapshots.value.orEmpty().associateBy { it.url }
         val results = coroutineScope {
@@ -69,6 +69,8 @@ class NewsRepository private constructor(context: Context) {
     suspend fun remove(url: String) = store.remove(url)
 
     suspend fun move(url: String, delta: Int) = store.move(url, delta)
+
+    suspend fun setEnabled(url: String, enabled: Boolean) = store.setEnabled(url, enabled)
 
     private suspend fun ensureLoaded() {
         if (loaded) return
