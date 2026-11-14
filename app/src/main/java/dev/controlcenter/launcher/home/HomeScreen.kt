@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -23,11 +25,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -55,7 +54,10 @@ import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.ClockHeader
 import dev.controlcenter.launcher.clock.HeaderActions
+import dev.controlcenter.launcher.clock.TickRule
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.LookTheme
+import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.StylePicker
 
@@ -109,10 +111,7 @@ fun HomeScreen(
         onUninstall = viewModel::uninstall,
     )
 
-    CompositionLocalProvider(
-        LocalLook provides look,
-        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = look.fontFamily),
-    ) {
+    LookTheme(look) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -121,7 +120,7 @@ fun HomeScreen(
         ) {
             if (!isDefaultHome) {
                 TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.set_default_home))
+                    Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
                 }
             }
 
@@ -240,13 +239,7 @@ private fun AllAppsList(
     LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
         state.sections.forEach { (letter, apps) ->
             item(key = "header-$letter") {
-                Text(
-                    text = letter.toString(),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = LocalContentColor.current.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp),
-                )
+                SectionHeader(letter)
             }
             items(apps, key = { it.key }) { app ->
                 AppRow(
@@ -288,11 +281,28 @@ private fun SearchResults(
 }
 
 @Composable
+private fun SectionHeader(letter: Char) {
+    val look = LocalLook.current
+    val color = LocalContentColor.current.copy(alpha = 0.6f)
+    Row(
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = letter.toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color)
+        if (look.rules) {
+            Spacer(Modifier.width(12.dp))
+            TickRule(Modifier.weight(1f), color = color.copy(alpha = 0.3f))
+        }
+    }
+}
+
+@Composable
 private fun Hint(text: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
         Text(
-            text = text,
+            text = cased(text),
             textAlign = TextAlign.Center,
+            letterSpacing = LocalLook.current.letterSpacing,
             color = LocalContentColor.current.copy(alpha = 0.7f),
         )
     }
@@ -337,7 +347,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: ()
                 if (query.isEmpty()) {
                     val hint = stringResource(R.string.search_hint)
                     Text(
-                        text = if (look.uppercase) hint.uppercase(LocalConfiguration.current.locales[0]) else hint,
+                        text = cased(hint),
                         color = color.copy(alpha = 0.6f),
                         fontSize = 18.sp,
                         letterSpacing = look.letterSpacing,

@@ -54,6 +54,7 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
         Look(
             FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 0.dp, rowPadding = 10.dp,
             uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = IndustrialRed,
+            squareCorners = true, rules = true,
         ),
     ),
 }
@@ -85,8 +86,12 @@ data class Look(
     /** App labels in capitals. */
     val uppercase: Boolean = false,
     val letterSpacing: TextUnit = TextUnit.Unspecified,
-    /** Highlight for the active A-Z letter; null uses the text colour. */
+    /** Highlight colour (active A-Z letter, selections); null keeps the theme's. */
     val accent: Color? = null,
+    /** Near-square corners on menus, sheets and buttons. */
+    val squareCorners: Boolean = false,
+    /** Hairline tick rules next to section letters. */
+    val rules: Boolean = false,
 ) {
     val showIcons: Boolean get() = iconSize > 0.dp
 
@@ -97,11 +102,11 @@ data class Look(
 }
 
 data class StyleSettings(
-    val clock: ClockStyle = ClockStyle.Classic,
-    val look: LookStyle = LookStyle.Default,
+    val clock: ClockStyle = ClockStyle.Industrial,
+    val look: LookStyle = LookStyle.Industrial,
 )
 
-val LocalLook = staticCompositionLocalOf { LookStyle.Default.look }
+val LocalLook = staticCompositionLocalOf { LookStyle.Industrial.look }
 
 /** Parses a stored enum name, falling back to [default] for missing or renamed values. */
 inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =

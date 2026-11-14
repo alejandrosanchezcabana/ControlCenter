@@ -32,6 +32,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.cased
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -115,7 +116,10 @@ fun AppRow(
 
 @Composable
 private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+    DropdownMenuItem(
+        text = { Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing) },
+        onClick = onClick,
+    )
 }
 
 @Composable
