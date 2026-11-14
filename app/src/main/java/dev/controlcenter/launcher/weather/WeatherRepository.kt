@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
 import android.os.SystemClock
+import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.text.util.LocalePreferences
 import java.net.HttpURLConnection
@@ -30,7 +31,10 @@ class WeatherRepository(private val context: Context) {
     suspend fun fetch(): CurrentWeather? {
         if (!hasPermission()) return null
         val location = location() ?: return null
-        val fahrenheit = LocalePreferences.getTemperatureUnit() == LocalePreferences.TemperatureUnit.FAHRENHEIT
+        val fahrenheit = TemperatureUnit.useFahrenheit(
+            explicit = LocalePreferences.getTemperatureUnit(false),
+            country = country(),
+        )
         val url = OpenMeteo.currentUrl(location.latitude, location.longitude, fahrenheit)
         return withContext(Dispatchers.IO) {
             try {
@@ -40,6 +44,14 @@ class WeatherRepository(private val context: Context) {
                 null
             }
         }
+    }
+
+    /** Where the phone is (network, then SIM), not its language: en-US in Spain is still °C. */
+    private fun country(): String {
+        val telephony = context.getSystemService(TelephonyManager::class.java)
+        return telephony?.networkCountryIso.orEmpty()
+            .ifEmpty { telephony?.simCountryIso.orEmpty() }
+            .ifEmpty { context.resources.configuration.locales[0].country }
     }
 
     @SuppressLint("MissingPermission") // Checked in fetch().

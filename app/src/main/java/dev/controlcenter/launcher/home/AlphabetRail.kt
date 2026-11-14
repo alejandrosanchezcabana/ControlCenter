@@ -2,7 +2,7 @@ package dev.controlcenter.launcher.home
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -10,6 +10,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,11 +41,17 @@ fun AlphabetRail(
     val haptics = LocalHapticFeedback.current
     val currentOnLetter by rememberUpdatedState(onLetter)
     var active by remember { mutableStateOf<Char?>(null) }
+    var heightPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    // Every letter gets an equal slot; text shrinks to fit when the rail is short.
+    val slotSp = with(density) { (heightPx / letters.size.coerceAtLeast(1)).toFloat().toSp().value }
+    val letterSize = minOf(11f, slotSp * 0.8f).sp
 
     Column(
         modifier = modifier
             .width(28.dp)
             .fillMaxHeight()
+            .onSizeChanged { heightPx = it.height }
             .pointerInput(letters) {
                 fun letterAt(y: Float): Char {
                     val index = (y / size.height * letters.size).toInt().coerceIn(0, letters.lastIndex)
@@ -71,23 +80,25 @@ fun AlphabetRail(
                     active = null
                 }
             },
-        verticalArrangement = Arrangement.SpaceEvenly,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val color = LocalContentColor.current
         val accent = LocalLook.current.accent
         letters.forEach { letter ->
             val isActive = letter == active
-            Text(
-                text = letter.toString(),
-                fontSize = if (isActive) 16.sp else 11.sp,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                color = if (isActive && accent != null) {
-                    accent
-                } else {
-                    color.copy(alpha = if (letter in available) 0.9f else 0.3f)
-                },
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(
+                    text = letter.toString(),
+                    fontSize = if (isActive) letterSize * 1.45f else letterSize,
+                    maxLines = 1,
+                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isActive && accent != null) {
+                        accent
+                    } else {
+                        color.copy(alpha = if (letter in available) 0.9f else 0.3f)
+                    },
+                )
+            }
         }
     }
 }
