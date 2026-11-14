@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -38,37 +40,103 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
 
+/** One entry of a widget's long-press menu. */
+class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
+
 /**
- * A swipeable stack of hosted widgets with position dots. Long-press a widget for
- * "Add widget" / "Remove widget". An empty stack shows an add tile instead.
+ * Main's widget row: cells side by side, each a swipeable stack. A cell's width follows
+ * the widest default size of its widgets, so a 2x1 gauge and a 4x2 calendar share fairly.
  */
 @Composable
-fun WidgetStackView(
-    stack: WidgetStack,
-    ids: List<Int>,
+fun WidgetRow(
+    row: List<List<Int>>,
     repository: WidgetRepository,
-    onAdd: (WidgetStack) -> Unit,
-    onRemove: (WidgetStack, Int) -> Unit,
+    onAdd: (AddTarget) -> Unit,
+    onRemove: (Int) -> Unit,
+    onMoveCell: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (ids.isEmpty()) {
-        AddTile(onClick = { onAdd(stack) }, modifier = modifier)
+    if (row.isEmpty()) {
+        AddTile(onClick = { onAdd(AddTarget.RowNewCell(0)) }, modifier = modifier.padding(horizontal = 16.dp))
         return
     }
+    Row(
+        modifier = modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        row.forEachIndexed { index, cell ->
+            val weight = remember(cell) {
+                cell.maxOfOrNull { repository.info(it)?.targetCellWidth?.takeIf { w -> w > 0 } ?: DEFAULT_CELLS }
+                    ?.coerceIn(1, 4) ?: DEFAULT_CELLS
+            }
+            WidgetCell(
+                ids = cell,
+                repository = repository,
+                menu = { id ->
+                    buildList {
+                        add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(index)) })
+                        add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(index + 1)) })
+                        if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
+                        if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
+                        add(WidgetMenuItem(R.string.widget_remove) { onRemove(id) })
+                    }
+                },
+                modifier = Modifier.weight(weight.toFloat()).fillMaxHeight(),
+            )
+        }
+    }
+}
+
+/** The Widgets page: one stack, inset from the screen edges. */
+@Composable
+fun WidgetPageStack(
+    ids: List<Int>,
+    repository: WidgetRepository,
+    onAdd: (AddTarget) -> Unit,
+    onRemove: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inset = modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+    if (ids.isEmpty()) {
+        AddTile(onClick = { onAdd(AddTarget.Page) }, modifier = inset)
+        return
+    }
+    WidgetCell(
+        ids = ids,
+        repository = repository,
+        menu = { id ->
+            listOf(
+                WidgetMenuItem(R.string.widget_add) { onAdd(AddTarget.Page) },
+                WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
+            )
+        },
+        modifier = inset,
+    )
+}
+
+/**
+ * A swipeable stack of hosted widgets with position dots, clipped to the look's shape so a
+ * widget's own background reads as a card rather than a band. Long-press a widget for [menu].
+ */
+@Composable
+private fun WidgetCell(
+    ids: List<Int>,
+    repository: WidgetRepository,
+    menu: (Int) -> List<WidgetMenuItem>,
+    modifier: Modifier = Modifier,
+) {
     val pagerState = rememberPagerState { ids.size }
     Column(modifier) {
         HorizontalPager(
             state = pagerState,
             key = { ids[it] },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large),
         ) { page ->
             val id = ids[page]
-            HostedWidget(
-                id = id,
-                repository = repository,
-                onAdd = { onAdd(stack) },
-                onRemove = { onRemove(stack, id) },
-            )
+            HostedWidget(id = id, repository = repository, menu = { menu(id) })
         }
         if (ids.size > 1) {
             Dots(count = ids.size, current = pagerState.currentPage)
@@ -80,8 +148,7 @@ fun WidgetStackView(
 private fun HostedWidget(
     id: Int,
     repository: WidgetRepository,
-    onAdd: () -> Unit,
-    onRemove: () -> Unit,
+    menu: () -> List<WidgetMenuItem>,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var sizeDp by remember { mutableStateOf<SizeF?>(null) }
@@ -124,24 +191,19 @@ private fun HostedWidget(
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            MenuItem(R.string.widget_add) {
-                menuOpen = false
-                onAdd()
-            }
-            MenuItem(R.string.widget_remove) {
-                menuOpen = false
-                onRemove()
+            if (menuOpen) {
+                menu().forEach { item ->
+                    DropdownMenuItem(
+                        text = { Text(cased(stringResource(item.label)), letterSpacing = LocalLook.current.letterSpacing) },
+                        onClick = {
+                            menuOpen = false
+                            item.onClick()
+                        },
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing) },
-        onClick = onClick,
-    )
 }
 
 @Composable
@@ -167,7 +229,7 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = LocalContentColor.current.copy(alpha = 0.5f)
     Box(
         modifier
-            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .padding(vertical = 8.dp)
             .border(1.dp, color, MaterialTheme.shapes.small)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -180,3 +242,6 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Width weight for widgets that don't declare a default size. */
+private const val DEFAULT_CELLS = 2

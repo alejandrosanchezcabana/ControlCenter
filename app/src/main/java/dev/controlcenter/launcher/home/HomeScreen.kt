@@ -66,8 +66,9 @@ import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.StylePicker
 import dev.controlcenter.launcher.widgets.WidgetPicker
-import dev.controlcenter.launcher.widgets.WidgetStack
-import dev.controlcenter.launcher.widgets.WidgetStackView
+import dev.controlcenter.launcher.widgets.AddTarget
+import dev.controlcenter.launcher.widgets.WidgetPageStack
+import dev.controlcenter.launcher.widgets.WidgetRow
 import dev.controlcenter.launcher.widgets.WidgetsViewModel
 import kotlinx.coroutines.launch
 
@@ -81,15 +82,15 @@ fun HomeScreen(
     widgets: WidgetsViewModel,
     isDefaultHome: Boolean,
     onSetDefaultHome: () -> Unit,
-    onAddWidget: (WidgetStack, AppWidgetProviderInfo) -> Unit,
+    onAddWidget: (AddTarget, AppWidgetProviderInfo) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
-    val loadedStacks by widgets.stacks.collectAsStateWithLifecycle()
+    val loadedLayout by widgets.layout.collectAsStateWithLifecycle()
     // Wallpaper only for the few milliseconds until the saved style and widgets are read.
     val style = loadedStyle ?: return
-    val stacks = loadedStacks ?: return
+    val widgetLayout = loadedLayout ?: return
     val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val look = style.look.look
@@ -142,7 +143,7 @@ fun HomeScreen(
         ) { page ->
             when (page) {
                 NEWS_PAGE -> NewsPage()
-                WIDGETS_PAGE -> WidgetsPage(stacks[WidgetStack.Page].orEmpty(), widgets)
+                WIDGETS_PAGE -> WidgetsPage(widgetLayout.page, widgets)
                 else ->
                 Column(
                     modifier = Modifier
@@ -169,13 +170,13 @@ fun HomeScreen(
                                 onLongPress = { stylePickerOpen = true },
                             ),
                         )
-                        WidgetStackView(
-                            stack = WidgetStack.Main,
-                            ids = stacks[WidgetStack.Main].orEmpty(),
+                        WidgetRow(
+                            row = widgetLayout.row,
                             repository = widgets.repository,
                             onAdd = widgets::openPicker,
                             onRemove = widgets::remove,
-                            modifier = Modifier.fillMaxWidth().height(MAIN_STACK_HEIGHT),
+                            onMoveCell = widgets::moveCell,
+                            modifier = Modifier.fillMaxWidth().height(MAIN_ROW_HEIGHT),
                         )
                     }
 
@@ -230,10 +231,10 @@ fun HomeScreen(
                 onDismiss = { stylePickerOpen = false },
             )
         }
-        widgets.pickerFor?.let { stack ->
+        widgets.pickerFor?.let { target ->
             WidgetPicker(
                 loadOptions = widgets::options,
-                onPick = { info -> onAddWidget(stack, info) },
+                onPick = { info -> onAddWidget(target, info) },
                 onDismiss = widgets::closePicker,
             )
         }
@@ -260,8 +261,7 @@ private fun NewsPage() {
 
 @Composable
 private fun WidgetsPage(ids: List<Int>, widgets: WidgetsViewModel) {
-    WidgetStackView(
-        stack = WidgetStack.Page,
+    WidgetPageStack(
         ids = ids,
         repository = widgets.repository,
         onAdd = widgets::openPicker,
@@ -275,7 +275,7 @@ private const val NEWS_PAGE = 0
 private const val MAIN_PAGE = 1
 private const val WIDGETS_PAGE = 2
 private const val PAGE_COUNT = 3
-private val MAIN_STACK_HEIGHT = 168.dp
+private val MAIN_ROW_HEIGHT = 168.dp
 
 /** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
 private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {

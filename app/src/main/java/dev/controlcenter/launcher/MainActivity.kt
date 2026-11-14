@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     widgets = widgets,
                     isDefaultHome = isDefaultHome,
                     onSetDefaultHome = ::requestDefaultHome,
-                    onAddWidget = { stack, info -> handle(widgets.startAdd(stack, info)) },
+                    onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
                 )
             }
         }
