@@ -7,6 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,6 +78,7 @@ import kotlinx.coroutines.launch
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
  * with the search field at the bottom for one-handed use.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
@@ -161,6 +165,15 @@ fun HomeScreen(
                 state = pagerState,
                 // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
                 beyondViewportPageCount = 1,
+                // Stable keys, so a page's remembered state (its stack position) stays with it when an
+                // added page before it is removed. An empty added page has no state to keep.
+                key = { page ->
+                    when {
+                        page < FIXED_PAGES -> "fixed:$page"
+                        else -> widgetLayout.extraPages.getOrNull(page - FIXED_PAGES)?.firstOrNull()?.let { "page:$it" }
+                            ?: "empty:$page"
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
@@ -180,7 +193,7 @@ fun HomeScreen(
                             target = AddTarget.ExtraPage(index),
                             widgets = widgets,
                             onSettings = onWidgetSettings,
-                            onRemovePage = { widgets.removeEmptyPage(index) },
+                            onRemovePage = { widgets.removeEmptyPage(index, widgetLayout.extraPages.size) },
                             bottomSpace = indicatorSpace,
                         )
                     }
@@ -189,7 +202,8 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .systemBarsPadding()
-                            .padding(bottom = indicatorSpace)
+                            // The keyboard covers the indicator, so its room isn't needed above the keyboard.
+                            .padding(bottom = if (WindowInsets.isImeVisible) 0.dp else indicatorSpace)
                             .imePadding(),
                     ) {
                         if (!isDefaultHome) {

@@ -172,10 +172,14 @@ class WidgetRepository(context: Context) {
         prefs.write(layout.copy(extraPages = layout.extraPages + listOf(emptyList())))
     }
 
-    /** Removes extra page [index] if it's empty; pages with widgets are emptied first, one widget at a time. */
-    suspend fun removeEmptyPage(index: Int) = save { prefs ->
+    /**
+     * Removes extra page [index] if it's empty; pages with widgets are emptied first, one widget at
+     * a time. [pageCount] is how many extra pages the user saw: a repeated tap, arriving after the
+     * first removal shifted the pages, then does nothing.
+     */
+    suspend fun removeEmptyPage(index: Int, pageCount: Int) = save { prefs ->
         val layout = decode(prefs)
-        if (layout.extraPages.getOrNull(index)?.isEmpty() == true) {
+        if (layout.extraPages.size == pageCount && layout.extraPages.getOrNull(index)?.isEmpty() == true) {
             prefs.write(layout.copy(extraPages = layout.extraPages.filterIndexed { i, _ -> i != index }))
         }
     }

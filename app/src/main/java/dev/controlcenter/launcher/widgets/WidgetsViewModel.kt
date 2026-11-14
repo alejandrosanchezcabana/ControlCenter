@@ -110,8 +110,8 @@ class WidgetsViewModel(
         viewModelScope.launch { repository.addPage() }
     }
 
-    fun removeEmptyPage(index: Int) {
-        viewModelScope.launch { repository.removeEmptyPage(index) }
+    fun removeEmptyPage(index: Int, pageCount: Int) {
+        viewModelScope.launch { repository.removeEmptyPage(index, pageCount) }
     }
 
     fun setCellWidth(anchor: Int, width: CellWidth) {

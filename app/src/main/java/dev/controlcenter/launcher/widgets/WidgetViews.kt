@@ -108,7 +108,7 @@ fun WidgetRow(
 /**
  * A widget page (the Widgets page or one added after it): one stack, inset from the screen edges.
  * [onRemovePage] is for added pages only, and is offered once the page is empty, so removing a
- * page never takes widgets with it.
+ * page never takes widgets with it. An empty page shows its page actions under the add tile.
  */
 @Composable
 fun WidgetPageStack(
@@ -126,10 +126,10 @@ fun WidgetPageStack(
     if (ids.isEmpty()) {
         Column(inset) {
             AddTile(onClick = { onAdd(target) }, modifier = Modifier.weight(1f).fillMaxWidth())
-            if (onRemovePage != null) {
-                TextButton(onClick = onRemovePage, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(cased(stringResource(R.string.widget_page_remove)), letterSpacing = LocalLook.current.letterSpacing)
-                }
+            // An empty page has no widget to long-press, so its page actions sit under the tile.
+            Row(Modifier.align(Alignment.CenterHorizontally)) {
+                PageButton(R.string.widget_page_add, onAddPage)
+                if (onRemovePage != null) PageButton(R.string.widget_page_remove, onRemovePage)
             }
         }
         return
@@ -147,6 +147,13 @@ fun WidgetPageStack(
         },
         modifier = inset,
     )
+}
+
+@Composable
+private fun PageButton(label: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing)
+    }
 }
 
 /**
