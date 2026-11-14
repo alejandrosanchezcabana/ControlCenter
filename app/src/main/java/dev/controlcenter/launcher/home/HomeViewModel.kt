@@ -224,6 +224,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Time rules are only followed while the launcher is visible; coming back catches up at once. */
     fun startScenes() {
         if (clockJob?.isActive == true) return
+        // At once, so coming back never shows scenes from when the launcher was last on screen.
+        clock.value = ZonedDateTime.now()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -388,8 +390,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Picks a scene by hand, or Auto with null. */
     fun pickScene(sceneId: String?) {
-        val current = state.value
-        val override = sceneId?.let { SceneOverride(it, System.currentTimeMillis(), current.sceneStates) }
+        val config = state.value.scenes
+        // States as of now, not the last clock tick, so the next tick doesn't read as a change.
+        val now = ZonedDateTime.now()
+        val override = sceneId?.let { SceneOverride(it, now.toInstant().toEpochMilli(), Scenes.states(config, now.toLocalDateTime())) }
         viewModelScope.launch { sceneStore.setOverride(override) }
     }
 
