@@ -57,7 +57,8 @@ fun NowPlayingStrip(now: NowPlaying, actions: MediaActions, modifier: Modifier =
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClickLabel = stringResource(R.string.media_open)) { actions.onOpen(now) }
-                .padding(vertical = 10.dp),
+                // 14dp above and below a 14sp line: a 48dp tap target, like the buttons.
+                .padding(vertical = 14.dp),
         )
         // Skips only show when the app supports them (live radio, for one, doesn't).
         if (now.canPrevious) Mark(R.string.media_previous, color, { actions.onPrevious(now) }) { previous(it) }
