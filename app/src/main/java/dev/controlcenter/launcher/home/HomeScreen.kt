@@ -171,11 +171,12 @@ fun HomeScreen(
                             ),
                         )
                         WidgetRow(
-                            row = widgetLayout.row,
+                            layout = widgetLayout,
                             repository = widgets.repository,
                             onAdd = widgets::openPicker,
                             onRemove = widgets::remove,
                             onMoveCell = widgets::moveCell,
+                            onResize = widgets::setCellWidth,
                             modifier = Modifier.fillMaxWidth().height(MAIN_ROW_HEIGHT),
                         )
                     }

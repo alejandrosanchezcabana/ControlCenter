@@ -59,4 +59,36 @@ class WidgetIdsTest {
         assertNull(AddTarget.decode("cell:x"))
         assertNull(AddTarget.decode("bogus:1"))
     }
+
+    @Test
+    fun `cell widths follow the cell`() {
+        val row = listOf(listOf(1, 2), listOf(3))
+        val wide = WidgetIds.setWidth(row, emptyMap(), anchor = 2, width = CellWidth.Wide)
+        assertEquals(CellWidth.Wide, WidgetIds.widthOf(listOf(1, 2), wide))
+        assertEquals(CellWidth.Half, WidgetIds.widthOf(listOf(3), wide))
+        // One entry per cell, even when set through another widget of it.
+        val narrow = WidgetIds.setWidth(row, wide, anchor = 1, width = CellWidth.Narrow)
+        assertEquals(mapOf(1 to CellWidth.Narrow), narrow)
+        assertEquals(CellWidth.Narrow, WidgetIds.widthOf(listOf(1), narrow))
+        assertEquals(wide, WidgetIds.setWidth(row, wide, anchor = 99, width = CellWidth.Narrow))
+    }
+
+    @Test
+    fun `widths round-trip and prune`() {
+        val widths = mapOf(1 to CellWidth.Wide, 3 to CellWidth.Narrow)
+        assertEquals(widths, WidgetIds.parseWidths(WidgetIds.formatWidths(widths)))
+        assertEquals(mapOf(1 to CellWidth.Wide), WidgetIds.parseWidths("1:Wide,x:Half,2:Huge"))
+        assertEquals(mapOf(1 to CellWidth.Wide), WidgetIds.pruneWidths(listOf(listOf(1)), widths))
+    }
+
+    @Test
+    fun `removing the widget a width is stored under keeps the cell's width`() {
+        val row = listOf(listOf(1, 2), listOf(3))
+        val widths = mapOf(2 to CellWidth.Wide)
+        val after = WidgetIds.pruneWidths(WidgetIds.removeFromRow(row, 2), WidgetIds.rekeyWidth(row, widths, 2))
+        assertEquals(CellWidth.Wide, WidgetIds.widthOf(listOf(1), after))
+        // Last widget of its cell: nothing to move to, the cell is gone anyway.
+        assertEquals(mapOf(3 to CellWidth.Narrow), WidgetIds.rekeyWidth(row, mapOf(3 to CellWidth.Narrow), 3))
+        assertEquals(widths, WidgetIds.rekeyWidth(row, widths, 1))
+    }
 }

@@ -43,12 +43,13 @@ class WidgetRepository(context: Context) {
     private fun decode(prefs: Preferences): WidgetLayout {
         val row = prefs[ROW]?.let(WidgetIds::parseRow)
             ?: listOf(WidgetIds.parse(prefs[LEGACY_MAIN])).filter { it.isNotEmpty() }
-        return WidgetLayout(row = row, page = WidgetIds.parse(prefs[PAGE]))
+        return WidgetLayout(row = row, page = WidgetIds.parse(prefs[PAGE]), widths = WidgetIds.parseWidths(prefs[WIDTHS]))
     }
 
     private fun MutablePreferences.write(layout: WidgetLayout) {
         this[ROW] = WidgetIds.formatRow(layout.row)
         this[PAGE] = WidgetIds.format(layout.page)
+        this[WIDTHS] = WidgetIds.formatWidths(WidgetIds.pruneWidths(layout.row, layout.widths))
         remove(LEGACY_MAIN)
     }
 
@@ -97,9 +98,20 @@ class WidgetRepository(context: Context) {
     suspend fun remove(id: Int) {
         save { prefs ->
             val layout = decode(prefs)
-            prefs.write(WidgetLayout(WidgetIds.removeFromRow(layout.row, id), WidgetIds.remove(layout.page, id)))
+            prefs.write(
+                layout.copy(
+                    row = WidgetIds.removeFromRow(layout.row, id),
+                    page = WidgetIds.remove(layout.page, id),
+                    widths = WidgetIds.rekeyWidth(layout.row, layout.widths, id),
+                ),
+            )
         }
         host.deleteAppWidgetId(id)
+    }
+
+    suspend fun setCellWidth(anchor: Int, width: CellWidth) = save { prefs ->
+        val layout = decode(prefs)
+        prefs.write(layout.copy(widths = WidgetIds.setWidth(layout.row, layout.widths, anchor, width)))
     }
 
     suspend fun moveCell(index: Int, delta: Int) = save { prefs ->
@@ -139,6 +151,7 @@ class WidgetRepository(context: Context) {
         const val TAG = "WidgetRepository"
         val ROW = stringPreferencesKey("row_main")
         val PAGE = stringPreferencesKey("stack_page")
+        val WIDTHS = stringPreferencesKey("row_widths")
 
         /** The single Main stack before widgets could sit side by side. */
         val LEGACY_MAIN = stringPreferencesKey("stack_main")

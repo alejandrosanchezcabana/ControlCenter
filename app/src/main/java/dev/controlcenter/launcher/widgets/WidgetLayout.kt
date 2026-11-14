@@ -8,8 +8,19 @@ package dev.controlcenter.launcher.widgets
 data class WidgetLayout(
     val row: List<List<Int>> = emptyList(),
     val page: List<Int> = emptyList(),
+    /** Row cell widths, keyed by a widget in the cell; see [WidgetIds.widthOf]. */
+    val widths: Map<Int, CellWidth> = emptyMap(),
 ) {
     val allIds: List<List<Int>> get() = row + listOf(page)
+
+    fun widthOf(cell: List<Int>): CellWidth = WidgetIds.widthOf(cell, widths)
+}
+
+/** Relative width of a row cell: two cells give 50/50, 70/30 or 30/70. */
+enum class CellWidth(val weight: Int) {
+    Narrow(3),
+    Half(5),
+    Wide(7),
 }
 
 /** Where a widget being added will go. */
