@@ -1,0 +1,112 @@
+# Workflow
+
+How changes get made in this repo, end to end: change → build → test on the phone → issue/PR → fresh review loop → merge. Written for Claude Code sessions, but it's the same for a human.
+
+Alex has said yes, once and for all, to creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#phone)).
+
+## 1. Track it
+
+- Every change has a GitHub issue. Use `enhancement` for features and `bug` for fixes. Milestone work also references the milestone issue (M2 is #3, and so on).
+- Put a short checklist in the issue body. Comment on milestone issues when a part lands.
+- Work on a branch, never directly on `main`: `git switch -c <short-name>`.
+
+## 2. Build
+
+The build uses Android Studio's bundled JDK 21, which isn't on the PATH by default:
+
+```bash
+export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew testDebugUnitTest assembleDebug lintDebug
+```
+
+- All three must pass. Lint must report **0 errors**.
+- One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.9.0 to match the resolved `kotlinx-coroutines-core`.
+- Fix any other warning. Lint flags Compose pitfalls such as `NonObservableLocale`, `LocalContextResourcesRead` and `ModifierParameter`.
+- The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
+
+## 3. Phone
+
+The device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb.
+
+```bash
+ADB=~/Library/Android/sdk/platform-tools/adb
+```
+
+- **adb version:** platform-tools must be 37 or newer. Pairing with Android 17 fails with `protocol fault` on version 35.
+- **Sandbox:** in Claude Code, adb needs network access, so run adb commands outside the sandbox (`dangerouslyDisableSandbox`). Inside the sandbox you get `No route to host` or a failed pairing.
+- **Finding the phone:** the IP and port change whenever Wi-Fi changes or wireless debugging restarts. Find the current address with mDNS rather than asking:
+  ```bash
+  C=$($ADB mdns services | awk '/_adb-tls-connect/ {print $3; exit}')
+  $ADB connect $C
+  ```
+  If nothing shows up, wireless debugging is off. Ask Alex to turn it on in **Developer options → Wireless debugging**. A new pairing is only needed if the Mac was never paired or the pairing was revoked. In that case, ask for the six-digit code and pair with `$ADB pair <ip>:<pairing-port> <code>`. `mdns services` also lists the pairing port.
+- **Install and launch:**
+  ```bash
+  $ADB -s $C install -r app/build/outputs/apk/debug/app-debug.apk
+  $ADB -s $C shell input keyevent KEYCODE_HOME
+  ```
+- **Look before judging:** first check that the phone is unlocked:
+  ```bash
+  $ADB -s $C shell dumpsys window | grep isKeyguardShowing
+  ```
+  If it says `true`, ask Alex to unlock it. Never try to get past the lock screen. Then take and read a screenshot:
+  ```bash
+  $ADB -s $C exec-out screencap -p > shot.png
+  sips -Z 1560 shot.png --out shot-small.png
+  ```
+  The screen is 1440×3120, and the scaled image is roughly ÷2. Convert coordinates back before tapping.
+- **Driving the UI:** `input tap x y`, `input swipe x1 y1 x2 y2 ms` (page swipes) and `input swipe x y x y 900` (long-press) are fine inside ControlCenter.
+- **Crashes:** after installing, check `$ADB -s $C logcat -d -b crash | tail`.
+- **Don't change the phone without asking.** That covers system and developer settings (for example `svc power stayon`), widget settings, and data in other apps. If a check opens another app's settings screen, back out with Cancel or Back.
+- Some things only Alex can judge: swipe feel, haptics, how a widget looks in daylight. Ask him to try those, with a short list of what to check.
+
+## 4. PR
+
+- **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N`.
+- **No AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
+- **Push and open the PR:**
+  ```bash
+  git push -u origin <branch>
+  gh pr create -B main -t "…" -b "…"
+  ```
+  The body says what changed, how it was checked (build/tests/lint, on the device or not), and what's left. It links the issue.
+
+## 5. Review loop
+
+Every PR gets reviewed by a **fresh subagent**, not from memory of why the code was written.
+
+- **Prompt:** give it the branch and `git diff main...<branch>`, describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Fix and repeat:** fix what it finds, build, push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
+- **Re-test:** if the fixes change behaviour on the phone, install and look again.
+- **Outside the diff:** if something outside the diff looks wrong, ask Alex whether to fold it in, split it out or leave it. Don't fix it silently.
+
+## 6. Merge
+
+```bash
+gh pr merge <N> --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
+git switch main && git pull --ff-only && git branch -D <branch>
+```
+
+Then install the merged build on the phone, and update or close the issue.
+
+## Conventions
+
+- **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing. `org.json` and `kotlinx-coroutines-test` are available in tests.
+- **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
+- **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
+- **UI text:** comes from `strings.xml` and goes through `cased()` with the look's `letterSpacing`, so the Industrial caps style applies everywhere. `LookTheme` provides the look to Material components too.
+- **Default style:** Industrial, for both the clock and the look. Widgets keep 20dp rounded corners (`WIDGET_SHAPE`) in every look.
+- **Shell:** in zsh, never name a variable `path`. It's tied to `$PATH` and breaks every command after it.
+
+## Where things are
+
+| Area | Path |
+| --- | --- |
+| Activity, add-widget and settings flows | `app/src/main/java/dev/controlcenter/launcher/MainActivity.kt` |
+| Pager, Main page, search, A-Z rail | `home/` |
+| App list, icons | `apps/` |
+| Favorites | `favorites/` |
+| Clock / date / weather header | `clock/`, `weather/` |
+| Styles (clock layouts, looks, picker) | `style/` |
+| Widget host, row/page layout, picker, previews, settings | `widgets/` |
+| Plan and milestones | `docs/PLAN.md`, GitHub issues #1–#5 |

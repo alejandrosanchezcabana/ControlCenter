@@ -1,0 +1,15 @@
+# ControlCenter
+
+Personal Android launcher (Kotlin + Compose) for Alex's Galaxy S26 Ultra. Sideloaded, no Play Store.
+
+**Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
+1. Open an issue and a branch.
+2. Build with tests and lint.
+3. Install on the phone over wireless adb and check it.
+4. Open a PR.
+5. Run fresh-subagent reviews until one says "No findings".
+6. Squash-merge.
+
+Issues, commits, pushes and merging reviewed PRs don't need a separate yes. Never add AI attribution anywhere.
+
+See [docs/PLAN.md](docs/PLAN.md) for scope and milestones, and the GitHub issues for what's open.
