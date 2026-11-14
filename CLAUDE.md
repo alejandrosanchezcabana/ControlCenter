@@ -12,4 +12,4 @@ Personal Android launcher (Kotlin + Compose) for Alex's Galaxy S26 Ultra. Sidelo
 
 Issues, commits, pushes and merging reviewed PRs don't need a separate yes. Never push to `main` directly. Never add AI attribution anywhere.
 
-See [docs/PLAN.md](docs/PLAN.md) for scope and milestones, and the GitHub issues for what's open.
+For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). See [docs/PLAN.md](docs/PLAN.md) for scope and milestones, and the GitHub issues for what's open.

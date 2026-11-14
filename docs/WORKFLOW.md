@@ -51,6 +51,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   $ADB connect $C
   ```
   If nothing shows up, wireless debugging is off. Ask Alex to turn it on in **Developer options → Wireless debugging**. A new pairing is only needed if the Mac was never paired or the pairing was revoked. In that case, ask for the six-digit code and pair with `$ADB pair <ip>:<pairing-port> <code>`. `mdns services` also lists the pairing port.
+- **The phone is shared too.** Other sessions may be testing their build on it. Before `adb install`, message the other sessions on this repo, say what you're installing, and wait for them to be free. Tell them when you're done.
 - **Install and launch:**
   ```bash
   $ADB -s $C install -r app/build/outputs/apk/debug/app-debug.apk
@@ -113,6 +114,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 
 ## Conventions
 
+- **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
 - **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
