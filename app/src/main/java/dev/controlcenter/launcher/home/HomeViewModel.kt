@@ -1,6 +1,10 @@
 package dev.controlcenter.launcher.home
 
 import android.app.Application
+import android.app.UiModeManager
+import android.content.res.Configuration
+import androidx.car.app.connection.CarConnection
+import androidx.lifecycle.Observer
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
@@ -32,6 +36,7 @@ import dev.controlcenter.launcher.scenes.SceneConfig
 import dev.controlcenter.launcher.scenes.SceneOverride
 import dev.controlcenter.launcher.scenes.SceneState
 import dev.controlcenter.launcher.scenes.SceneStore
+import dev.controlcenter.launcher.scenes.Signals
 import dev.controlcenter.launcher.scenes.Scenes
 import dev.controlcenter.launcher.scenes.StoredScenes
 import dev.controlcenter.launcher.scenes.TimeWindow
@@ -176,12 +181,43 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Now, for time rules. Moved on at each window start or end while the launcher is started. */
     private val clock = MutableStateFlow(ZonedDateTime.now())
 
+    /** What the phone knows about its situation, for rules other than time. Unknown while stopped. */
+    private val signals = MutableStateFlow(Signals())
+
+    private val carConnection = CarConnection(application)
+    private var carType: Int? = null
+
+    /** True during observeForever, which replays the value from the last time we listened. */
+    private var carReplay = false
+    private val carObserver = Observer<Int> { type ->
+        if (carReplay) return@Observer
+        carType = type
+        updateAndroidAuto()
+    }
+
+    /**
+     * Android Auto counts as connected when CarConnection reports a car, or when the phone is in
+     * car mode (a fallback in case CarConnection doesn't report wireless projection). Car mode
+     * changes recreate the activity, so reading it on start keeps it current.
+     */
+    private fun updateAndroidAuto() {
+        val type = carType
+        val carMode = getApplication<Application>().getSystemService(UiModeManager::class.java)
+            ?.currentModeType == Configuration.UI_MODE_TYPE_CAR
+        val connected = when {
+            carMode -> true
+            type == null -> null
+            else -> type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+        }
+        signals.value = signals.value.copy(androidAuto = connected)
+    }
+
     val state: StateFlow<HomeState> =
-        combine(apps, scenes, clock, mode) { apps, stored, now, mode ->
+        combine(apps, scenes, clock, signals, mode) { apps, stored, now, signals, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
             val config = stored?.config ?: Scenes.migrate(emptyList())
-            val states = Scenes.states(config, now.toLocalDateTime())
+            val states = Scenes.states(config, now.toLocalDateTime(), signals)
             val overrideId = stored?.override?.takeIf {
                 Scenes.checkOverride(it, config, states, now) is OverrideCheck.Continue
             }?.sceneId
@@ -202,9 +238,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Ends the override, or saves new baselines in its snapshot, as the scenes change.
         viewModelScope.launch {
-            combine(scenes, clock) { stored, now -> stored to now }.collect { (stored, now) ->
+            combine(scenes, clock, signals) { stored, now, signals -> Triple(stored, now, signals) }.collect { (stored, now, signals) ->
                 val override = stored?.override ?: return@collect
-                val states = Scenes.states(stored.config, now.toLocalDateTime())
+                val states = Scenes.states(stored.config, now.toLocalDateTime(), signals)
                 when (val check = Scenes.checkOverride(override, stored.config, states, now)) {
                     OverrideCheck.Ended -> sceneStore.replaceOverride(override, null)
                     is OverrideCheck.Continue -> if (check.override != override) sceneStore.replaceOverride(override, check.override)
@@ -226,6 +262,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (clockJob?.isActive == true) return
         // At once, so coming back never shows scenes from when the launcher was last on screen.
         clock.value = ZonedDateTime.now()
+        // The replayed value may be stale; becoming active starts a fresh query, whose result
+        // always arrives. Until then the connection is unknown (car mode still counts at once).
+        carReplay = true
+        carConnection.type.observeForever(carObserver)
+        carReplay = false
+        updateAndroidAuto()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -246,6 +288,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val job = clockJob ?: return
         job.cancel()
         clockJob = null
+        carConnection.type.removeObserver(carObserver)
+        carType = null
+        signals.value = Signals()
         runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
     }
 
@@ -372,6 +417,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Like new times, a changed rule makes the scene unknown to the override. */
+    fun setAndroidAuto(sceneId: String, on: Boolean) {
+        viewModelScope.launch {
+            sceneStore.edit(
+                overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
+            ) { Scenes.setAndroidAuto(it, sceneId, on) }
+        }
+    }
+
     fun moveGroup(groupId: String, delta: Int): Unit = editScenes { Scenes.moveGroup(it, groupId, delta) }
 
     /** Moves an app within a group in Scenes settings, among its installed apps. */
@@ -393,7 +447,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val config = state.value.scenes
         // States as of now, not the last clock tick, so the next tick doesn't read as a change.
         val now = ZonedDateTime.now()
-        val override = sceneId?.let { SceneOverride(it, now.toInstant().toEpochMilli(), Scenes.states(config, now.toLocalDateTime())) }
+        val override = sceneId?.let {
+            SceneOverride(it, now.toInstant().toEpochMilli(), Scenes.states(config, now.toLocalDateTime(), signals.value))
+        }
         viewModelScope.launch { sceneStore.setOverride(override) }
     }
 

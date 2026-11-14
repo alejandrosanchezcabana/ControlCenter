@@ -29,10 +29,15 @@ data class Scene(
     val name: String,
     override val apps: List<String>,
     val times: List<TimeWindow> = emptyList(),
+    /** Only while Android Auto is connected. */
+    val androidAuto: Boolean = false,
 ) : Group {
     /** A scene without rules only shows through the manual override. */
-    val hasRules: Boolean get() = times.isNotEmpty()
+    val hasRules: Boolean get() = times.isNotEmpty() || androidAuto
 }
+
+/** What the phone knows about its situation; null means not known (yet). */
+data class Signals(val androidAuto: Boolean? = null)
 
 /**
  * Days plus a start and end time. An end before the start runs past midnight and belongs to the
@@ -72,14 +77,25 @@ object Scenes {
 
     // --- Evaluation ---
 
-    fun states(config: SceneConfig, now: LocalDateTime): Map<String, SceneState> =
+    /**
+     * Each scene's state. Every rule type a scene uses must match: any known non-match makes it
+     * Off, else any unknown signal makes it Unknown (shown as not on), else On. No rules is Off.
+     */
+    fun states(config: SceneConfig, now: LocalDateTime, signals: Signals = Signals()): Map<String, SceneState> =
         config.scenes.associate { scene ->
+            val results = buildList {
+                if (scene.times.isNotEmpty()) add(known(scene.times.any { it.contains(now) }))
+                if (scene.androidAuto) add(signals.androidAuto?.let(::known) ?: SceneState.Unknown)
+            }
             scene.id to when {
-                !scene.hasRules -> SceneState.Off
-                scene.times.any { it.contains(now) } -> SceneState.On
-                else -> SceneState.Off
+                results.isEmpty() -> SceneState.Off
+                SceneState.Off in results -> SceneState.Off
+                SceneState.Unknown in results -> SceneState.Unknown
+                else -> SceneState.On
             }
         }
+
+    private fun known(match: Boolean) = if (match) SceneState.On else SceneState.Off
 
     /** Always plus the scenes that are on (or only the override scene), in group order, each app once. */
     fun favorites(config: SceneConfig, states: Map<String, SceneState>, overrideId: String?): List<ShownFavorite> {
@@ -200,6 +216,9 @@ object Scenes {
     fun setTimes(config: SceneConfig, sceneId: String, times: List<TimeWindow>): SceneConfig =
         updateScene(config, sceneId) { it.copy(times = times) }
 
+    fun setAndroidAuto(config: SceneConfig, sceneId: String, on: Boolean): SceneConfig =
+        updateScene(config, sceneId) { it.copy(androidAuto = on) }
+
     private fun updateScene(config: SceneConfig, sceneId: String, change: (Scene) -> Scene) =
         config.map { if (it is Scene && it.id == sceneId) change(it) else it }
 
@@ -216,6 +235,7 @@ object Scenes {
                 is Scene -> {
                     json.put("type", "scene").put("id", group.id).put("name", group.name)
                     json.put("times", JSONArray(group.times.map(::encodeWindow)))
+                    json.put("androidAuto", group.androidAuto)
                 }
             }
             groups.put(json)
@@ -240,6 +260,8 @@ object Scenes {
                         name = json.getString("name"),
                         apps = apps,
                         times = (0 until times.length()).map { decodeWindow(times.getJSONObject(it)) },
+                        // Optional: absent in configs saved before the rule existed.
+                        androidAuto = json.optBoolean("androidAuto", false),
                     )
                 }
                 else -> return null

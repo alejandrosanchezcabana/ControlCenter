@@ -8,6 +8,7 @@ lifecycle = "2.11.0"
 datastore = "1.3.0"
 junit = "4.13.2"
 work = "2.12.0"
+carApp = "1.7.0"
 kxml2 = "2.3.0"
 orgJson = "20260814"
 # Matches the kotlinx-coroutines-core version the AndroidX libraries resolve to.
@@ -22,6 +23,8 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+# CarConnection only, to tell when Android Auto is connected; no car app.
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
 # Real XmlPullParser for JVM unit tests of the feed parser (android.jar only has stubs).
 kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 # Real org.json for JVM unit tests (android.jar only has stubs).

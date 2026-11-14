@@ -157,4 +157,30 @@ class ScenesTest {
         assertEquals("Sat, Sun", SceneText.days(setOf(SATURDAY, java.time.DayOfWeek.SUNDAY), name))
         assertEquals("", SceneText.days(emptySet(), name))
     }
+
+    @Test
+    fun `android auto rule is three-valued and ANDs with times`() {
+        val driving = Scene("drive", "Driving", listOf("waze"), androidAuto = true)
+        val commute = Scene("commute", "Commute", listOf("podcasts"), listOf(TimeWindow(weekdays, time(8), time(10))), androidAuto = true)
+        val cfg = SceneConfig(listOf(Always(emptyList()), driving, commute))
+        val monday9 = at(16, 9)
+        assertEquals(
+            mapOf("drive" to SceneState.Unknown, "commute" to SceneState.Unknown),
+            Scenes.states(cfg, monday9, Signals(androidAuto = null)),
+        )
+        assertEquals(
+            mapOf("drive" to SceneState.On, "commute" to SceneState.On),
+            Scenes.states(cfg, monday9, Signals(androidAuto = true)),
+        )
+        assertEquals(
+            mapOf("drive" to SceneState.Off, "commute" to SceneState.Off),
+            Scenes.states(cfg, monday9, Signals(androidAuto = false)),
+        )
+        // Outside its times, commute is known Off even while the car is unknown.
+        assertEquals(SceneState.Off, Scenes.states(cfg, at(16, 12), Signals())["commute"])
+        assertEquals(cfg, Scenes.decode(Scenes.encode(cfg)))
+        // Configs saved before the rule existed read as no Android Auto rule.
+        val old = """{"version":1,"groups":[{"type":"always","apps":[]},{"type":"scene","id":"s","name":"S","apps":[],"times":[]}]}"""
+        assertEquals(false, Scenes.decode(old)!!.scene("s")!!.androidAuto)
+    }
 }

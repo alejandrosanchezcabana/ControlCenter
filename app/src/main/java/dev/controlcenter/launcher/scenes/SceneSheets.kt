@@ -69,6 +69,7 @@ class SceneActions(
     val renameScene: (sceneId: String, name: String) -> Unit,
     val deleteScene: (sceneId: String) -> Unit,
     val setTimes: (sceneId: String, times: List<TimeWindow>) -> Unit,
+    val setAndroidAuto: (sceneId: String, on: Boolean) -> Unit,
     val moveGroup: (groupId: String, delta: Int) -> Unit,
     val moveInGroup: (groupId: String, key: String, delta: Int) -> Unit,
     val pick: (sceneId: String?) -> Unit,
@@ -171,7 +172,7 @@ private fun ColumnScope.GroupList(
             val summary = when (group) {
                 is Always -> null
                 is Scene -> listOfNotNull(
-                    if (group.hasRules) group.times.map { windowText(it) }.joinToString(" · ") else stringResource(R.string.scenes_manual_only),
+                    if (group.hasRules) ruleText(group) else stringResource(R.string.scenes_manual_only),
                     stringResource(R.string.scenes_on_now).takeIf { states[group.id] == SceneState.On },
                 ).joinToString(" · ")
             }
@@ -219,6 +220,12 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
                 onMove = { actions.moveInGroup(scene.id, key, it) },
                 remove = stringResource(R.string.scenes_remove) to { actions.setInScene(key, scene.id, false) },
             )
+        }
+        header("rules", R.string.scenes_rules)
+        item(key = "android-auto") {
+            Box(Modifier.padding(horizontal = 24.dp)) {
+                SwitchRow(stringResource(R.string.scenes_android_auto), scene.androidAuto) { actions.setAndroidAuto(scene.id, it) }
+            }
         }
         header("times", R.string.scenes_times)
         if (scene.times.isEmpty()) item(key = "no-times") { Note(stringResource(R.string.scenes_no_times)) }
@@ -352,6 +359,12 @@ private fun TimePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, onPick:
         },
     )
 }
+
+/** A scene's rules in one line: its times, then Android Auto. */
+@Composable
+private fun ruleText(scene: Scene): String =
+    (scene.times.map { windowText(it) } + listOfNotNull(stringResource(R.string.scenes_android_auto).takeIf { scene.androidAuto }))
+        .joinToString(" · ")
 
 /** "Mon–Fri 9:00–18:00" or "Sat all day". */
 @Composable
