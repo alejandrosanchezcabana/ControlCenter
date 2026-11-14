@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -336,7 +337,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: ()
                 if (query.isEmpty()) {
                     val hint = stringResource(R.string.search_hint)
                     Text(
-                        text = if (look.uppercase) hint.uppercase() else hint,
+                        text = if (look.uppercase) hint.uppercase(LocalConfiguration.current.locales[0]) else hint,
                         color = color.copy(alpha = 0.6f),
                         fontSize = 18.sp,
                         letterSpacing = look.letterSpacing,

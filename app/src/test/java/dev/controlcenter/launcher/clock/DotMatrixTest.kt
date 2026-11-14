@@ -33,4 +33,11 @@ class DotMatrixTest {
         assertEquals(0, DotMatrix.columns(""))
         assertNull(DotMatrix.glyph(' '))
     }
+
+    @Test
+    fun `digits of other scripts use the same glyphs`() {
+        // Arabic-Indic "١٢:٤١" and Devanagari "९"
+        assertEquals(DotMatrix.columns("12:41"), DotMatrix.columns("\u0661\u0662:\u0664\u0661"))
+        assertEquals(DotMatrix.glyph('9'), DotMatrix.glyph('\u096F'))
+    }
 }

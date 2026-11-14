@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,6 +55,7 @@ fun AppRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val look = LocalLook.current
+    val locale = LocalConfiguration.current.locales[0]
 
     Box(modifier) {
         Row(
@@ -72,7 +74,7 @@ fun AppRow(
                 Spacer(Modifier.width(16.dp))
             }
             Text(
-                text = if (look.uppercase) app.label.uppercase() else app.label,
+                text = if (look.uppercase) app.label.uppercase(locale) else app.label,
                 fontSize = fontSize,
                 fontWeight = look.labelWeight,
                 letterSpacing = look.letterSpacing,

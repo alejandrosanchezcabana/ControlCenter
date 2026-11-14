@@ -22,8 +22,14 @@ object DotMatrix {
         ':' to listOf(".", ".", "#", ".", "#", ".", "."),
     )
 
-    /** Glyph rows for [char], or null if it can't be drawn (callers skip it). */
-    fun glyph(char: Char): List<String>? = glyphs[char]
+    /**
+     * Glyph rows for [char], or null if it can't be drawn (callers skip it). Digits of any
+     * script (Arabic-Indic, Devanagari, ...) map to their 0-9 glyph.
+     */
+    fun glyph(char: Char): List<String>? {
+        val digit = Character.digit(char, 10)
+        return glyphs[if (digit >= 0) '0' + digit else char]
+    }
 
     /** Total columns [text] occupies, including gaps between drawable glyphs. */
     fun columns(text: String): Int {
