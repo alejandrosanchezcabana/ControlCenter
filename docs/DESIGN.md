@@ -29,7 +29,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Token | Value | Use |
 | --- | --- | --- |
 | Brand navy | `#0B1020` | Icon background and brand material. The launcher itself stays transparent. |
-| Brand white | `#F2F2F2` | Marks and text on dark (in the UI, the theme's `onBackground`) |
+| Brand white | `#F2F2F2` | The icon mark only. UI text uses the dynamic (wallpaper-based) theme's `onBackground`, not this value. |
 | Faint | white at 12% (14% in the icon) | Unlit dot-matrix dots |
 | Secondary text | white at 60–85% | Date, weather, section letters, hints |
 | Hairline | white at 30–50% | Tick rules, search underline |
@@ -43,7 +43,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
 - **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. The dot pitch is 9dp, and dots have a radius of 0.36 of the pitch.
-- **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp, rail letters up to 11sp (they shrink to fit).
+- **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp, rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°` or `SAT, NOV 14`. No decimals the eye doesn't need.
 
 ## Shape and line
