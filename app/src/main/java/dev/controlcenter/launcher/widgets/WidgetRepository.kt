@@ -14,6 +14,7 @@ import dev.controlcenter.launcher.data.resilient
 import java.io.IOException
 import java.text.Collator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.widgetsDataStore by preferencesDataStore(
@@ -60,9 +61,14 @@ class WidgetRepository(context: Context) {
     fun bindIfAllowed(id: Int, info: AppWidgetProviderInfo): Boolean =
         manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
 
-    fun needsConfiguration(info: AppWidgetProviderInfo): Boolean =
-        info.configure != null &&
-            info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0
+    /** Configuration may only be skipped when the widget is optional *and* reconfigurable. */
+    fun needsConfiguration(info: AppWidgetProviderInfo): Boolean {
+        if (info.configure == null) return false
+        val features = info.widgetFeatures
+        val optional = features and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0
+        val reconfigurable = features and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
+        return !(optional && reconfigurable)
+    }
 
     suspend fun add(stack: WidgetStack, id: Int) = save { prefs ->
         prefs[key(stack)] = WidgetIds.format(WidgetIds.add(WidgetIds.parse(prefs[key(stack)]), id))
@@ -78,9 +84,22 @@ class WidgetRepository(context: Context) {
     /** Frees an id that never made it into a stack (bind or configure cancelled). */
     fun discard(id: Int) = host.deleteAppWidgetId(id)
 
-    /** Frees ids the host still holds but no stack uses, e.g. after the app died mid-add. */
-    fun deleteOrphans(stacks: Map<WidgetStack, List<Int>>) {
-        WidgetIds.orphans(host.appWidgetIds, stacks.values).forEach(host::deleteAppWidgetId)
+    /**
+     * Frees ids the host still holds but no stack uses, e.g. after the app died mid-add.
+     * Reads storage strictly: on a read error nothing is deleted, since an empty fallback
+     * would make every widget look orphaned. [keep] protects an add still in progress.
+     */
+    suspend fun deleteOrphans(keep: Int?) {
+        val stored = try {
+            dataStore.data.first()
+        } catch (e: IOException) {
+            Log.w(TAG, "Skipping widget cleanup, storage unreadable", e)
+            return
+        }
+        val stacks = WidgetStack.entries.map { WidgetIds.parse(stored[key(it)]) }
+        WidgetIds.orphans(host.appWidgetIds, stacks)
+            .filter { it != keep }
+            .forEach(host::deleteAppWidgetId)
     }
 
     private suspend fun save(change: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

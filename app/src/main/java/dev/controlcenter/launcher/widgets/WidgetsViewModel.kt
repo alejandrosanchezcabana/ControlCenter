@@ -8,10 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -26,7 +26,10 @@ sealed interface AddStep {
     data object Done : AddStep
 }
 
-class WidgetsViewModel(application: Application) : AndroidViewModel(application) {
+class WidgetsViewModel(
+    application: Application,
+    private val saved: SavedStateHandle,
+) : AndroidViewModel(application) {
 
     val repository = WidgetRepository(application)
 
@@ -39,11 +42,24 @@ class WidgetsViewModel(application: Application) : AndroidViewModel(application)
 
     private class Pending(val stack: WidgetStack, val id: Int)
 
-    private var pending: Pending? = null
+    /**
+     * The add in progress. Kept in saved state: the launcher can be killed while the bind
+     * dialog or the widget's setup screen is in front, and the result must still land.
+     */
+    private var pending: Pending?
+        get() {
+            val id = saved.get<Int>(KEY_PENDING_ID) ?: return null
+            val stack = WidgetStack.entries.firstOrNull { it.id == saved.get<String>(KEY_PENDING_STACK) } ?: return null
+            return Pending(stack, id)
+        }
+        set(value) {
+            saved[KEY_PENDING_ID] = value?.id
+            saved[KEY_PENDING_STACK] = value?.stack?.id
+        }
 
     init {
         // Ids from adds that never finished (app killed mid-way) would leak otherwise.
-        viewModelScope.launch { repository.deleteOrphans(repository.stacks.first()) }
+        viewModelScope.launch { repository.deleteOrphans(keep = pending?.id) }
     }
 
     fun openPicker(stack: WidgetStack) {
@@ -107,5 +123,10 @@ class WidgetsViewModel(application: Application) : AndroidViewModel(application)
         val current = pending ?: return
         pending = null
         repository.discard(current.id)
+    }
+
+    private companion object {
+        const val KEY_PENDING_ID = "pending_widget_id"
+        const val KEY_PENDING_STACK = "pending_widget_stack"
     }
 }
