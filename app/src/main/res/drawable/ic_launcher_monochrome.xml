@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome layer for themed icons: only the lit dots of the C, accent included. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M45.9,36a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM51.9,36a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM39.9,42a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM63.9,42a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM39.9,48a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM39.9,54a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM39.9,60a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM39.9,66a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM63.9,66a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM45.9,72a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM51.9,72a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM57.9,72a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM57.9,36a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0z" />
+</vector>

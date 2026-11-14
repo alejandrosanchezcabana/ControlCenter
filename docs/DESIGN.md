@@ -1,0 +1,84 @@
+# Design guidelines
+
+ControlCenter is a personal launcher. The design goal is a home screen that feels like a well-made instrument: quiet, precise and readable at a glance, with the wallpaper doing most of the colour work.
+
+The style is **industrial minimalism**, in the tradition of Dieter Rams-era Braun and of current Nothing and Teenage Engineering hardware. It uses dot-matrix numerals, hairline technical rules, small monospace capitals and a single red accent. In code it is the **Industrial** look and clock (`style/Styles.kt`), and it's the default.
+
+## Principles
+
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper, light on dark.
+2. **One accent.** Red is the only colour the launcher adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration.
+3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
+4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
+5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
+6. **Every surface the same.** The look reaches the clock, lists, menus, sheets, hints and buttons alike, through `LookTheme` and `cased()`.
+
+## Name and mark
+
+- **Name:** ControlCenter, one word with both C's capitalised. In the Industrial UI it's set in capitals: CONTROLCENTER.
+- **Mark:** the letter **C** in the clock's 5×7 dot matrix. Unlit dots stay faintly visible, like a display panel. One dot is red: the end of the C's top stroke.
+- **App icon:** an adaptive icon.
+  - **Background:** brand navy.
+  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas (dot pitch 6dp, dot radius 2.1dp).
+  - **Monochrome layer:** only the lit dots, for Android's themed icons.
+  - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`.
+- **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always dots.
+
+## Colour
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Brand navy | `#0B1020` | Icon background and brand material. The launcher itself stays transparent. |
+| Brand white | `#F2F2F2` | The icon mark only. UI text uses the dynamic (wallpaper-based) theme's `onBackground`, not this value. |
+| Faint | content colour (`onBackground`) at 12%; white at 14% in the icon | Unlit dot-matrix dots |
+| Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
+| Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
+| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
+
+- The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
+- Status and system bars always use light icons with no scrim (`SystemBarStyle.dark`, transparent).
+- Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
+
+## Type
+
+- **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
+- **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. The dot pitch is 9dp, and dots have a radius of 0.36 of the pitch.
+- **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp, rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
+- **Numbers:** short and unit-honest, such as `17°` or `SAT, NOV 14`. No decimals the eye doesn't need.
+
+## Shape and line
+
+- **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches One UI widgets.
+- **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
+- **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). The search field is an underline with end ticks, not a filled pill.
+- **Dots:** the accent dot is 7dp, and stack position dots are 5dp.
+
+## Layout
+
+- **Side padding:** 24dp for text. Widgets sit inset 16dp from the screen edges.
+- **Main page, top to bottom:** clock header, widget row (168dp), favorites (bottom-aligned), search field. The A-Z rail runs down the right edge.
+- **Widget row:** spots are narrow, half or wide (weights 3, 5 and 7), with 8dp between them. Every spot keeps the dots line, so heights stay equal.
+- **Pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main.
+- **Stability:** content never moves under a finger. For example, the header stays put while the A-Z rail is held.
+
+## Motion and feedback
+
+- Motion is short and functional: page swipes and list jumps. There are no decorative animations, bounces or parallax.
+- Haptics are reserved for long-press (from `combinedClickable`, or `HapticFeedbackConstants.LONG_PRESS` on widget host views) and letter changes on the rail.
+
+## Copy
+
+- Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
+- Write sentence case in `strings.xml`. Capitalisation is the look's job.
+- Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
+
+## Do and don't
+
+| Do | Don't |
+| --- | --- |
+| Let the wallpaper show through | Add panels or scrims behind content |
+| Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
+| Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
+| Use hairlines and ticks | Use shadows, glows or gradients |
+| Keep the layout still under a finger | Hide or resize content mid-gesture |
+| Match widgets through their own settings | Paint over a widget's background |

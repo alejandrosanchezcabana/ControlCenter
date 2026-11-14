@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette; see docs/DESIGN.md. -->
+    <color name="brand_navy">#FF0B1020</color>
+    <color name="brand_white">#FFF2F2F2</color>
+    <color name="brand_red">#FFE5322D</color>
+</resources>
