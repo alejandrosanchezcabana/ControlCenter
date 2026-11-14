@@ -2,9 +2,13 @@
 
 Context for picking this project up in a new session (e.g. Claude Code). Read this, then `PLAN.md`.
 
-## Status (2026-11-14)
+## Status (2026-11-14, end of day)
 
-Scoping finished, nothing built. Next step is **M0**: dev environment setup. No code, no Android project yet.
+M0 is done (#1 closed). M1 works on the S26 as the default home; its issue (#2) stays open until Alex has signed it off. The header has a clock, date and weather. There are styles, with Industrial as the default. The first part of M2 is in: three pages, a widget row with stacks and widths, the Widgets page, picker previews, and widget settings.
+
+**How to work:** see [WORKFLOW.md](WORKFLOW.md). It covers issue, branch, build, phone, PR, the review loop and merge.
+
+The rest of this file is the original scoping context.
 
 ## Who / what
 
