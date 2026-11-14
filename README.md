@@ -11,6 +11,7 @@ ControlCenter is a Niagara-inspired home screen for one phone, a Samsung Galaxy 
 ## What it does
 
 - **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main.
+- **More pages:** "Add page" in a widget page's menu adds a full-page widget stack to the right. An empty added page can be removed. With more than three pages, small dots at the bottom show where you are.
 - **Main page:**
   - A clock header with the full date and the weather (Open-Meteo). The clock opens the clock app, the date opens the calendar, and the weather opens the weather app.
   - A widget row: widgets side by side in narrow, half or wide spots, with swipeable stacks.

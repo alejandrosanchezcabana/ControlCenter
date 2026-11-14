@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -104,19 +105,33 @@ fun WidgetRow(
     }
 }
 
-/** The Widgets page: one stack, inset from the screen edges. */
+/**
+ * A widget page (the Widgets page or one added after it): one stack, inset from the screen edges.
+ * [onRemovePage] is for added pages only, and is offered once the page is empty, so removing a
+ * page never takes widgets with it.
+ */
 @Composable
 fun WidgetPageStack(
     ids: List<Int>,
+    target: AddTarget,
     repository: WidgetRepository,
     onAdd: (AddTarget) -> Unit,
     onRemove: (Int) -> Unit,
     onSettings: (Int) -> Unit,
+    onAddPage: () -> Unit,
+    onRemovePage: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val inset = modifier.padding(horizontal = 16.dp, vertical = 16.dp)
     if (ids.isEmpty()) {
-        AddTile(onClick = { onAdd(AddTarget.Page) }, modifier = inset)
+        Column(inset) {
+            AddTile(onClick = { onAdd(target) }, modifier = Modifier.weight(1f).fillMaxWidth())
+            if (onRemovePage != null) {
+                TextButton(onClick = onRemovePage, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(cased(stringResource(R.string.widget_page_remove)), letterSpacing = LocalLook.current.letterSpacing)
+                }
+            }
+        }
         return
     }
     WidgetCell(
@@ -125,7 +140,8 @@ fun WidgetPageStack(
         menu = { id ->
             listOfNotNull(
                 settingsItem(repository, id, onSettings),
-                WidgetMenuItem(R.string.widget_add) { onAdd(AddTarget.Page) },
+                WidgetMenuItem(R.string.widget_add) { onAdd(target) },
+                WidgetMenuItem(R.string.widget_page_add, onAddPage),
                 WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
             )
         },

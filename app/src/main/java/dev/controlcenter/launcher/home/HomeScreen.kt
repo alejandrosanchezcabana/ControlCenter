@@ -5,34 +5,40 @@ import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +46,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,12 +61,12 @@ import dev.controlcenter.launcher.news.NewsPage
 import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
-import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
-import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.AddTarget
 import dev.controlcenter.launcher.widgets.WidgetPageStack
+import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.WidgetRow
 import dev.controlcenter.launcher.widgets.WidgetsViewModel
 import kotlinx.coroutines.launch
@@ -85,7 +92,17 @@ fun HomeScreen(
     // Wallpaper only for the few milliseconds until the saved style and widgets are read.
     val style = loadedStyle ?: return
     val widgetLayout = loadedLayout ?: return
-    val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { PAGE_COUNT }
+    val pageCount = FIXED_PAGES + widgetLayout.extraPages.size
+    val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { pageCount }
+    // The indicator only appears once pages were added; every page then leaves room for it.
+    val showIndicator = pageCount > FIXED_PAGES
+    val indicatorSpace = if (showIndicator) INDICATOR_SPACE else 0.dp
+    // A page just added is shown right away.
+    var knownPages by remember { mutableIntStateOf(pageCount) }
+    LaunchedEffect(pageCount) {
+        if (pageCount > knownPages) pagerState.animateScrollToPage(pageCount - 1)
+        knownPages = pageCount
+    }
     val scope = rememberCoroutineScope()
     val look = style.look.look.copy(icons = style.icons)
     // Saveable, so the sheet (and a photo picker started from it) survives activity recreation.
@@ -139,152 +156,207 @@ fun HomeScreen(
     )
 
     LookTheme(look) {
-        HorizontalPager(
-            state = pagerState,
-            // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
-            beyondViewportPageCount = 1,
-            modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            when (page) {
-                NEWS_PAGE -> NewsPage(news)
-                WIDGETS_PAGE -> WidgetsPage(widgetLayout.page, widgets, onWidgetSettings)
-                else ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .systemBarsPadding()
-                        .imePadding(),
-                ) {
-                    if (!isDefaultHome) {
-                        TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                            Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
-                        }
-                    }
-
-                    // Resting state only: the all-apps list and search results get the full height.
-                    // While a finger is on the rail the header stays, so the rail doesn't grow
-                    // under the finger and land on another letter; it hides on release.
-                    if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) || railHoldsLayout) {
-                        ClockHeader(
-                            style = style.clock,
-                            weather = weather,
-                            actions = HeaderActions(
-                                onClock = viewModel::openClock,
-                                onCalendar = viewModel::openCalendar,
-                                onWeather = viewModel::openWeather,
-                                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                                onLongPress = { stylePickerOpen = true },
-                            ),
-                        )
-                        WidgetRow(
-                            layout = widgetLayout,
-                            repository = widgets.repository,
-                            onAdd = widgets::openPicker,
-                            onRemove = widgets::remove,
-                            onMoveCell = widgets::moveCell,
-                            onResize = widgets::setCellWidth,
-                            onHeight = widgets::setRowHeight,
+        Box(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                when (page) {
+                    NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news) }
+                    WIDGETS_PAGE -> WidgetsPage(
+                        ids = widgetLayout.page,
+                        target = AddTarget.Page,
+                        widgets = widgets,
+                        onSettings = onWidgetSettings,
+                        onRemovePage = null,
+                        bottomSpace = indicatorSpace,
+                    )
+                    in FIXED_PAGES until pageCount -> {
+                        val index = page - FIXED_PAGES
+                        WidgetsPage(
+                            ids = widgetLayout.extraPages[index],
+                            target = AddTarget.ExtraPage(index),
+                            widgets = widgets,
                             onSettings = onWidgetSettings,
-                            modifier = Modifier.fillMaxWidth().height(widgetLayout.height.dp.dp),
+                            onRemovePage = { widgets.removeEmptyPage(index) },
+                            bottomSpace = indicatorSpace,
                         )
                     }
-
-                    Row(Modifier.weight(1f)) {
-                        Box(Modifier.weight(1f).fillMaxSize()) {
-                            when {
-                                viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
-                                state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
-                                else -> FavoritesList(
-                                    state = state,
-                                    icons = viewModel.icons,
-                                    actions = AppActions(
-                                        onLaunch = actions.onLaunch,
-                                        onToggleFavorite = actions.onToggleFavorite,
-                                        onAppInfo = actions.onAppInfo,
-                                        onUninstall = actions.onUninstall,
-                                        shortcuts = actions.shortcuts,
-                                        onShortcut = actions.onShortcut,
-                                        onMove = viewModel::moveFavorite,
-                                    ),
-                                    canUninstall = viewModel::canUninstall,
-                                )
+                    else ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .systemBarsPadding()
+                            .padding(bottom = indicatorSpace)
+                            .imePadding(),
+                    ) {
+                        if (!isDefaultHome) {
+                            TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
                             }
                         }
-                        val available = remember(state.sections) { state.sections.map { it.first } }
-                        AlphabetRail(
-                            letters = AppIndex.RAIL,
-                            available = available.toSet(),
-                            onTouching = { touching ->
-                                // Only hold a layout that has the header: from search or the
-                                // list there is nothing to keep.
-                                railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty()
-                            },
-                            onLetter = { letter ->
-                                val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                                focusManager.clearFocus()
-                                viewModel.onQueryChange("")
-                                viewModel.showAllApps()
-                                allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
-                            },
-                            modifier = Modifier.padding(vertical = 8.dp),
+
+                        // Resting state only: the all-apps list and search results get the full height.
+                        // While a finger is on the rail the header stays, so the rail doesn't grow
+                        // under the finger and land on another letter; it hides on release.
+                        if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) || railHoldsLayout) {
+                            ClockHeader(
+                                style = style.clock,
+                                weather = weather,
+                                actions = HeaderActions(
+                                    onClock = viewModel::openClock,
+                                    onCalendar = viewModel::openCalendar,
+                                    onWeather = viewModel::openWeather,
+                                    onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                                    onLongPress = { stylePickerOpen = true },
+                                ),
+                            )
+                            WidgetRow(
+                                layout = widgetLayout,
+                                repository = widgets.repository,
+                                onAdd = widgets::openPicker,
+                                onRemove = widgets::remove,
+                                onMoveCell = widgets::moveCell,
+                                onResize = widgets::setCellWidth,
+                                onHeight = widgets::setRowHeight,
+                                onSettings = onWidgetSettings,
+                                modifier = Modifier.fillMaxWidth().height(widgetLayout.height.dp.dp),
+                            )
+                        }
+
+                        Row(Modifier.weight(1f)) {
+                            Box(Modifier.weight(1f).fillMaxSize()) {
+                                when {
+                                    viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
+                                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
+                                    else -> FavoritesList(
+                                        state = state,
+                                        icons = viewModel.icons,
+                                        actions = AppActions(
+                                            onLaunch = actions.onLaunch,
+                                            onToggleFavorite = actions.onToggleFavorite,
+                                            onAppInfo = actions.onAppInfo,
+                                            onUninstall = actions.onUninstall,
+                                            shortcuts = actions.shortcuts,
+                                            onShortcut = actions.onShortcut,
+                                            onMove = viewModel::moveFavorite,
+                                        ),
+                                        canUninstall = viewModel::canUninstall,
+                                    )
+                                }
+                            }
+                            val available = remember(state.sections) { state.sections.map { it.first } }
+                            AlphabetRail(
+                                letters = AppIndex.RAIL,
+                                available = available.toSet(),
+                                onTouching = { touching ->
+                                    // Only hold a layout that has the header: from search or the
+                                    // list there is nothing to keep.
+                                    railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty()
+                                },
+                                onLetter = { letter ->
+                                    val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                    focusManager.clearFocus()
+                                    viewModel.onQueryChange("")
+                                    viewModel.showAllApps()
+                                    allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
+                                },
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+
+                        SearchField(
+                            query = viewModel.query,
+                            onQueryChange = viewModel::onQueryChange,
+                            onGo = { results.firstOrNull()?.let(viewModel::launch) },
                         )
                     }
-
-                    SearchField(
-                        query = viewModel.query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onGo = { results.firstOrNull()?.let(viewModel::launch) },
-                    )
                 }
             }
-        }
 
-        if (stylePickerOpen) {
-            StylePicker(
-                settings = style,
-                onClock = viewModel::setClockStyle,
-                onLook = viewModel::setLookStyle,
-                onIcons = viewModel::setIconStyle,
-                dotsOn = viewModel.dotsAllowed,
-                onDots = viewModel::openDotsAccess,
-                wallpapers = remember(viewModel) {
-                    WallpaperActions(
-                        thumbnail = viewModel::wallpaperThumbnail,
-                        onDesign = viewModel::setWallpaper,
-                        onPhoto = viewModel::setWallpaper,
-                        onMore = viewModel::openWallpaperPicker,
-                    )
-                },
-                onDismiss = { stylePickerOpen = false },
-            )
-        }
-        widgets.pickerFor?.let { target ->
-            WidgetPicker(
-                loadOptions = widgets::options,
-                onPick = { info -> onAddWidget(target, info) },
-                onDismiss = widgets::closePicker,
-            )
+            if (stylePickerOpen) {
+                StylePicker(
+                    settings = style,
+                    onClock = viewModel::setClockStyle,
+                    onLook = viewModel::setLookStyle,
+                    onIcons = viewModel::setIconStyle,
+                    dotsOn = viewModel.dotsAllowed,
+                    onDots = viewModel::openDotsAccess,
+                    wallpapers = remember(viewModel) {
+                        WallpaperActions(
+                            thumbnail = viewModel::wallpaperThumbnail,
+                            onDesign = viewModel::setWallpaper,
+                            onPhoto = viewModel::setWallpaper,
+                            onMore = viewModel::openWallpaperPicker,
+                        )
+                    },
+                    onDismiss = { stylePickerOpen = false },
+                )
+            }
+            widgets.pickerFor?.let { target ->
+                WidgetPicker(
+                    loadOptions = widgets::options,
+                    onPick = { info -> onAddWidget(target, info) },
+                    onDismiss = widgets::closePicker,
+                )
+            }
+            if (showIndicator) {
+                PageIndicator(
+                    count = pageCount,
+                    current = pagerState.currentPage,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 4.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun WidgetsPage(ids: List<Int>, widgets: WidgetsViewModel, onSettings: (Int) -> Unit) {
+private fun WidgetsPage(
+    ids: List<Int>,
+    target: AddTarget,
+    widgets: WidgetsViewModel,
+    onSettings: (Int) -> Unit,
+    onRemovePage: (() -> Unit)?,
+    bottomSpace: Dp,
+) {
     WidgetPageStack(
         ids = ids,
+        target = target,
         repository = widgets.repository,
         onAdd = widgets::openPicker,
         onRemove = widgets::remove,
         onSettings = onSettings,
-        // Fills the page down to the bottom edge: there's no dock.
-        modifier = Modifier.fillMaxSize().systemBarsPadding(),
+        onAddPage = widgets::addPage,
+        onRemovePage = onRemovePage,
+        // Fills the page down to the bottom edge (no dock), less the page indicator's room.
+        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = bottomSpace),
     )
+}
+
+/** Dots for the pages, the current one in the accent colour. Shown only with more than the three fixed pages. */
+@Composable
+private fun PageIndicator(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val idle = LocalContentColor.current.copy(alpha = 0.35f)
+    val accent = MaterialTheme.colorScheme.primary
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(count) { page ->
+            Box(Modifier.size(5.dp).background(if (page == current) accent else idle, CircleShape))
+        }
+    }
 }
 
 private const val NEWS_PAGE = 0
 private const val MAIN_PAGE = 1
 private const val WIDGETS_PAGE = 2
-private const val PAGE_COUNT = 3
+
+/** News, Main and Widgets; added pages follow. */
+private const val FIXED_PAGES = 3
+
+/** Room each page leaves at the bottom for the page indicator: the 5dp dots and some air. */
+private val INDICATOR_SPACE = 16.dp
 
 /** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
 private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {
