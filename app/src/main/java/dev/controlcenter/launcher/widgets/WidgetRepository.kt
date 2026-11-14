@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -35,9 +37,20 @@ class WidgetRepository(context: Context) {
 
     val host = LauncherWidgetHost(appContext)
 
-    val stacks: Flow<Map<WidgetStack, List<Int>>> = dataStore.data
-        .resilient()
-        .map { prefs -> WidgetStack.entries.associateWith { WidgetIds.parse(prefs[key(it)]) } }
+    val layout: Flow<WidgetLayout> = dataStore.data.resilient().map(::decode)
+
+    /** Reads the layout; the old single Main stack (before the row) becomes the row's first cell. */
+    private fun decode(prefs: Preferences): WidgetLayout {
+        val row = prefs[ROW]?.let(WidgetIds::parseRow)
+            ?: listOf(WidgetIds.parse(prefs[LEGACY_MAIN])).filter { it.isNotEmpty() }
+        return WidgetLayout(row = row, page = WidgetIds.parse(prefs[PAGE]))
+    }
+
+    private fun MutablePreferences.write(layout: WidgetLayout) {
+        this[ROW] = WidgetIds.formatRow(layout.row)
+        this[PAGE] = WidgetIds.format(layout.page)
+        remove(LEGACY_MAIN)
+    }
 
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
 
@@ -70,15 +83,28 @@ class WidgetRepository(context: Context) {
         return !(optional && reconfigurable)
     }
 
-    suspend fun add(stack: WidgetStack, id: Int) = save { prefs ->
-        prefs[key(stack)] = WidgetIds.format(WidgetIds.add(WidgetIds.parse(prefs[key(stack)]), id))
+    suspend fun add(target: AddTarget, id: Int) = save { prefs ->
+        val layout = decode(prefs)
+        prefs.write(
+            when (target) {
+                AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
+                is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
+                is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
+            },
+        )
     }
 
-    suspend fun remove(stack: WidgetStack, id: Int) {
+    suspend fun remove(id: Int) {
         save { prefs ->
-            prefs[key(stack)] = WidgetIds.format(WidgetIds.remove(WidgetIds.parse(prefs[key(stack)]), id))
+            val layout = decode(prefs)
+            prefs.write(WidgetLayout(WidgetIds.removeFromRow(layout.row, id), WidgetIds.remove(layout.page, id)))
         }
         host.deleteAppWidgetId(id)
+    }
+
+    suspend fun moveCell(index: Int, delta: Int) = save { prefs ->
+        val layout = decode(prefs)
+        prefs.write(layout.copy(row = WidgetIds.moveCell(layout.row, index, delta)))
     }
 
     /** Frees an id that never made it into a stack (bind or configure cancelled). */
@@ -96,13 +122,12 @@ class WidgetRepository(context: Context) {
             Log.w(TAG, "Skipping widget cleanup, storage unreadable", e)
             return
         }
-        val stacks = WidgetStack.entries.map { WidgetIds.parse(stored[key(it)]) }
-        WidgetIds.orphans(host.appWidgetIds, stacks)
+        WidgetIds.orphans(host.appWidgetIds, decode(stored).allIds)
             .filter { it != keep }
             .forEach(host::deleteAppWidgetId)
     }
 
-    private suspend fun save(change: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+    private suspend fun save(change: (MutablePreferences) -> Unit) {
         try {
             dataStore.edit(change)
         } catch (e: IOException) {
@@ -110,9 +135,12 @@ class WidgetRepository(context: Context) {
         }
     }
 
-    private fun key(stack: WidgetStack) = stringPreferencesKey("stack_${stack.id}")
-
     private companion object {
         const val TAG = "WidgetRepository"
+        val ROW = stringPreferencesKey("row_main")
+        val PAGE = stringPreferencesKey("stack_page")
+
+        /** The single Main stack before widgets could sit side by side. */
+        val LEGACY_MAIN = stringPreferencesKey("stack_main")
     }
 }

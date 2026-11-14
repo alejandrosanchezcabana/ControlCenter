@@ -33,14 +33,14 @@ class WidgetsViewModel(
 
     val repository = WidgetRepository(application)
 
-    val stacks: StateFlow<Map<WidgetStack, List<Int>>?> =
-        repository.stacks.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val layout: StateFlow<WidgetLayout?> =
+        repository.layout.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Stack the picker is adding to, or null when the picker is closed. */
-    var pickerFor by mutableStateOf<WidgetStack?>(null)
+    /** Where the picker is adding to, or null when the picker is closed. */
+    var pickerFor by mutableStateOf<AddTarget?>(null)
         private set
 
-    private class Pending(val stack: WidgetStack, val id: Int)
+    private class Pending(val target: AddTarget, val id: Int)
 
     /**
      * The add in progress. Kept in saved state: the launcher can be killed while the bind
@@ -49,12 +49,12 @@ class WidgetsViewModel(
     private var pending: Pending?
         get() {
             val id = saved.get<Int>(KEY_PENDING_ID) ?: return null
-            val stack = WidgetStack.entries.firstOrNull { it.id == saved.get<String>(KEY_PENDING_STACK) } ?: return null
-            return Pending(stack, id)
+            val target = AddTarget.decode(saved.get<String>(KEY_PENDING_TARGET)) ?: return null
+            return Pending(target, id)
         }
         set(value) {
             saved[KEY_PENDING_ID] = value?.id
-            saved[KEY_PENDING_STACK] = value?.stack?.id
+            saved[KEY_PENDING_TARGET] = value?.target?.encode()
         }
 
     init {
@@ -62,8 +62,8 @@ class WidgetsViewModel(
         viewModelScope.launch { repository.deleteOrphans(keep = pending?.id) }
     }
 
-    fun openPicker(stack: WidgetStack) {
-        pickerFor = stack
+    fun openPicker(target: AddTarget) {
+        pickerFor = target
     }
 
     fun closePicker() {
@@ -72,11 +72,11 @@ class WidgetsViewModel(
 
     fun options(): List<WidgetOption> = repository.options()
 
-    fun startAdd(stack: WidgetStack, info: AppWidgetProviderInfo): AddStep {
+    fun startAdd(target: AddTarget, info: AppWidgetProviderInfo): AddStep {
         closePicker()
         pending?.let { repository.discard(it.id) }
         val id = repository.allocateId()
-        pending = Pending(stack, id)
+        pending = Pending(target, id)
         if (repository.bindIfAllowed(id, info)) return afterBind(info)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -102,8 +102,12 @@ class WidgetsViewModel(
     /** The configure screen couldn't be started. */
     fun onConfigureFailed() = cancel()
 
-    fun remove(stack: WidgetStack, id: Int) {
-        viewModelScope.launch { repository.remove(stack, id) }
+    fun remove(id: Int) {
+        viewModelScope.launch { repository.remove(id) }
+    }
+
+    fun moveCell(index: Int, delta: Int) {
+        viewModelScope.launch { repository.moveCell(index, delta) }
     }
 
     private fun afterBind(info: AppWidgetProviderInfo): AddStep {
@@ -116,7 +120,7 @@ class WidgetsViewModel(
     private fun commit() {
         val current = pending ?: return
         pending = null
-        viewModelScope.launch { repository.add(current.stack, current.id) }
+        viewModelScope.launch { repository.add(current.target, current.id) }
     }
 
     private fun cancel() {
@@ -127,6 +131,6 @@ class WidgetsViewModel(
 
     private companion object {
         const val KEY_PENDING_ID = "pending_widget_id"
-        const val KEY_PENDING_STACK = "pending_widget_stack"
+        const val KEY_PENDING_TARGET = "pending_widget_target"
     }
 }

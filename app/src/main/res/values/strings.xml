@@ -47,6 +47,10 @@
     <string name="look_industrial">Industrial</string>
     <string name="widget_add">Add widget</string>
     <string name="widget_remove">Remove widget</string>
+    <string name="widget_add_to_stack">Add to this stack</string>
+    <string name="widget_add_beside">Add beside</string>
+    <string name="widget_move_left">Move left</string>
+    <string name="widget_move_right">Move right</string>
     <string name="widget_add_tile">+ Add widget</string>
     <string name="widget_unavailable">Widget unavailable</string>
     <string name="widget_picker_title">Widgets</string>

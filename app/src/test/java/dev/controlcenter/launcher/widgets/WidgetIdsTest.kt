@@ -1,6 +1,7 @@
 package dev.controlcenter.launcher.widgets
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class WidgetIdsTest {
@@ -13,9 +14,12 @@ class WidgetIdsTest {
     }
 
     @Test
-    fun `format round-trips`() {
+    fun `stack and row formats round-trip`() {
         val ids = listOf(12, 5, 40)
         assertEquals(ids, WidgetIds.parse(WidgetIds.format(ids)))
+        val row = listOf(listOf(1, 2), listOf(5), listOf(7, 8))
+        assertEquals(row, WidgetIds.parseRow(WidgetIds.formatRow(row)))
+        assertEquals(listOf(listOf(1), listOf(2)), WidgetIds.parseRow("1;;2;x"))
     }
 
     @Test
@@ -26,8 +30,33 @@ class WidgetIdsTest {
     }
 
     @Test
-    fun `orphans are host ids no stack uses`() {
-        val stacks = listOf(listOf(1, 2), listOf(5))
-        assertEquals(listOf(3, 9), WidgetIds.orphans(intArrayOf(1, 2, 3, 5, 9), stacks))
+    fun `row edits find cells by the widgets they hold`() {
+        val row = listOf(listOf(1), listOf(2, 3))
+        assertEquals(listOf(listOf(1), listOf(2, 3, 9)), WidgetIds.addToCellOf(row, 3, 9))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(9)), WidgetIds.addToCellOf(row, 42, 9))
+        assertEquals(listOf(listOf(1), listOf(9), listOf(2, 3)), WidgetIds.insertCellAfter(row, 1, 9))
+        assertEquals(listOf(listOf(9), listOf(1), listOf(2, 3)), WidgetIds.insertCellAfter(row, null, 9))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(9)), WidgetIds.insertCellAfter(row, 42, 9))
+        assertEquals(listOf(listOf(2, 3)), WidgetIds.removeFromRow(row, 1))
+        assertEquals(listOf(listOf(1), listOf(3)), WidgetIds.removeFromRow(row, 2))
+        assertEquals(listOf(listOf(2, 3), listOf(1)), WidgetIds.moveCell(row, 0, 1))
+        assertEquals(row, WidgetIds.moveCell(row, 0, -1))
+        assertEquals(row, WidgetIds.moveCell(row, 7, 1))
+    }
+
+    @Test
+    fun `orphans are host ids nothing uses`() {
+        val used = listOf(listOf(1, 2), listOf(5))
+        assertEquals(listOf(3, 9), WidgetIds.orphans(intArrayOf(1, 2, 3, 5, 9), used))
+    }
+
+    @Test
+    fun `add targets round-trip through saved state`() {
+        listOf(AddTarget.Page, AddTarget.RowCell(2), AddTarget.RowNewCell(7), AddTarget.RowNewCell(null)).forEach {
+            assertEquals(it, AddTarget.decode(it.encode()))
+        }
+        assertNull(AddTarget.decode(null))
+        assertNull(AddTarget.decode("cell:x"))
+        assertNull(AddTarget.decode("bogus:1"))
     }
 }
