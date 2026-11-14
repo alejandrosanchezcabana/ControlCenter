@@ -6,7 +6,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Principles
 
-1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper, light on dark.
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper: light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
 2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
@@ -36,7 +36,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Accent red | `#E5322D` | Live, selected or actionable: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
 
 - The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
-- Status and system bars always use light icons with no scrim (`SystemBarStyle.dark`, transparent).
+- Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 
 ## Type
@@ -64,7 +64,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **One mark:** at most one accent mark per design, usually a red dot. Dial's pointer is signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper.
 - **Keep the top clear:** marks stay out of the clock and status-bar area, so the clock's red dot stays the only live mark there.
 - **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. Tapping Photo or a design asks where it goes: home screen, lock screen, or both. System opens the system wallpaper screen, which asks for itself.
-- **Light designs:** Grille, Punch card and Data strip are light, and launcher text is always light today, so they suit the lock screen best until the text adapts.
+- **Light designs:** Grille, Punch card and Data strip are light. On the home screen the launcher switches to dark text and icons for them, as it does for any light wallpaper.
 
 ## Layout
 
