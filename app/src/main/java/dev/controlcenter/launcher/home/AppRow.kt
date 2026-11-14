@@ -22,8 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,7 +53,6 @@ fun AppRow(
     canUninstall: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     val look = LocalLook.current
 
     Box(modifier) {
@@ -64,10 +61,8 @@ fun AppRow(
                 .fillMaxWidth()
                 .combinedClickable(
                     onClick = { actions.onLaunch(app) },
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
+                    // combinedClickable already vibrates on long-press.
+                    onLongClick = { menuOpen = true },
                 )
                 .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,

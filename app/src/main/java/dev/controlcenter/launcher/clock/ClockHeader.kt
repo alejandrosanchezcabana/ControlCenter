@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.text.format.DateFormat
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.annotation.StringRes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,13 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,24 +83,24 @@ fun ClockHeader(
 
     when (style) {
         ClockStyle.Classic -> Column(padded) {
-            Part(parts.time, actions.onClock, actions, fontSize = 64.sp, weight = FontWeight.Light)
-            Part(parts.longDate, actions.onCalendar, actions, fontSize = 18.sp, secondary = true)
+            Part(parts.time, actions.onClock, R.string.clock_label, actions, fontSize = 64.sp, weight = FontWeight.Light)
+            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, secondary = true)
             WeatherPart(weather, actions, fontSize = 18.sp)
         }
         ClockStyle.Bold -> Column(padded) {
-            Part(parts.time, actions.onClock, actions, fontSize = 92.sp, weight = FontWeight.Bold, letterSpacing = (-2).sp)
-            Part(parts.longDate, actions.onCalendar, actions, fontSize = 18.sp, weight = FontWeight.Medium)
+            Part(parts.time, actions.onClock, R.string.clock_label, actions, fontSize = 92.sp, weight = FontWeight.Bold, letterSpacing = (-2).sp)
+            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, weight = FontWeight.Medium)
             WeatherPart(weather, actions, fontSize = 18.sp)
         }
         ClockStyle.Stacked -> Column(padded) {
-            Part(parts.hours, actions.onClock, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
-            Part(parts.minutes, actions.onClock, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
-            Part(parts.longDate, actions.onCalendar, actions, fontSize = 18.sp, secondary = true)
+            Part(parts.hours, actions.onClock, R.string.clock_label, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
+            Part(parts.minutes, actions.onClock, R.string.clock_label, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
+            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, secondary = true)
             WeatherPart(weather, actions, fontSize = 18.sp)
         }
         ClockStyle.Centered -> Column(padded.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Part(parts.time, actions.onClock, actions, fontSize = 56.sp, weight = FontWeight.ExtraLight)
-            Part(parts.longDate, actions.onCalendar, actions, fontSize = 16.sp, secondary = true, center = true)
+            Part(parts.time, actions.onClock, R.string.clock_label, actions, fontSize = 56.sp, weight = FontWeight.ExtraLight)
+            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 16.sp, secondary = true, center = true)
             WeatherPart(weather, actions, fontSize = 16.sp, center = true)
         }
         ClockStyle.Compact -> Row(
@@ -109,9 +108,17 @@ fun ClockHeader(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Part(parts.time, actions.onClock, actions, fontSize = 30.sp, weight = FontWeight.Medium)
-            Part(parts.shortDate, actions.onCalendar, actions, fontSize = 16.sp, secondary = true)
-            WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true)
+            // One line: the date gives way (ellipsis) before time or weather wrap.
+            Part(
+                parts.time, actions.onClock, R.string.clock_label, actions,
+                fontSize = 30.sp, weight = FontWeight.Medium, singleLine = true,
+            )
+            Part(
+                parts.shortDate, actions.onCalendar, R.string.calendar_label, actions,
+                fontSize = 16.sp, secondary = true, singleLine = true,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true, singleLine = true)
         }
     }
 }
@@ -146,16 +153,19 @@ private fun WeatherPart(
     fontSize: TextUnit,
     center: Boolean = false,
     temperatureOnly: Boolean = false,
+    singleLine: Boolean = false,
 ) {
     when (weather) {
         WeatherUi.Hidden -> Unit
         WeatherUi.NeedsPermission -> Part(
             text = stringResource(if (temperatureOnly) R.string.weather_label else R.string.weather_enable),
             onClick = actions.onEnableWeather,
+            onClickLabel = R.string.weather_enable,
             actions = actions,
             fontSize = fontSize,
             secondary = true,
             center = center,
+            singleLine = singleLine,
         )
         is WeatherUi.Ready -> Part(
             text = if (temperatureOnly) {
@@ -164,28 +174,31 @@ private fun WeatherPart(
                 stringResource(R.string.weather_summary, weather.temperature, stringResource(weather.label))
             },
             onClick = actions.onWeather,
+            onClickLabel = R.string.weather_label,
             actions = actions,
             fontSize = fontSize,
             secondary = true,
             center = center,
+            singleLine = singleLine,
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Part(
     text: String,
     onClick: () -> Unit,
+    @StringRes onClickLabel: Int,
     actions: HeaderActions,
     fontSize: TextUnit,
+    modifier: Modifier = Modifier,
     weight: FontWeight = FontWeight.Normal,
     secondary: Boolean = false,
     center: Boolean = false,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
+    singleLine: Boolean = false,
 ) {
-    val haptics = LocalHapticFeedback.current
     val color = LocalContentColor.current
     Text(
         text = text,
@@ -195,12 +208,14 @@ private fun Part(
         lineHeight = lineHeight,
         textAlign = if (center) TextAlign.Center else null,
         color = if (secondary) color.copy(alpha = 0.85f) else color,
-        modifier = Modifier.combinedClickable(
+        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        softWrap = !singleLine,
+        overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+        // combinedClickable already vibrates on long-press.
+        modifier = modifier.combinedClickable(
+            onClickLabel = stringResource(onClickLabel),
             onLongClickLabel = stringResource(R.string.style_change),
-            onLongClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                actions.onLongPress()
-            },
+            onLongClick = actions.onLongPress,
             onClick = onClick,
         ),
     )

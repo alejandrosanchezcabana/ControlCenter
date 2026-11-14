@@ -53,8 +53,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val shortcuts = SystemShortcuts(application)
     private val styleStore = StyleStore(application)
 
-    val style: StateFlow<StyleSettings> =
-        styleStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, StyleSettings())
+    /** Null until the saved style has loaded, so the screen never flashes the default one. */
+    val style: StateFlow<StyleSettings?> =
+        styleStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setClockStyle(style: ClockStyle) {
         viewModelScope.launch { styleStore.setClock(style) }

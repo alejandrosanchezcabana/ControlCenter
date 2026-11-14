@@ -69,7 +69,9 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
-    val style by viewModel.style.collectAsStateWithLifecycle()
+    val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
+    // Wallpaper only for the few milliseconds until the saved style is read.
+    val style = loadedStyle ?: return
     val look = style.look.look
     var stylePickerOpen by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
