@@ -63,20 +63,31 @@ class WallpaperRepository(context: Context) {
             } catch (e: IOException) {
                 Log.w(TAG, "Couldn't read the picture", e)
                 null
+            } catch (e: SecurityException) {
+                Log.w(TAG, "No longer allowed to read the picture", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Unusable picture", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Unusable picture", e)
+                null
             }
-        } ?: return false
+        }
+        if (bitmap == null) {
+            toast(appContext.getString(R.string.wallpaper_failed))
+            return false
+        }
         return set(bitmap, target)
     }
 
     /** Opens the system's own wallpaper screen, for live wallpapers and manual cropping. */
     fun openSystemPicker() {
         try {
-            val intent = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), appContext.getString(R.string.wallpaper_more))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            appContext.startActivity(intent)
+            appContext.startActivity(Intent(Intent.ACTION_SET_WALLPAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No wallpaper picker", e)
-            toast(appContext.getString(R.string.cant_open, appContext.getString(R.string.wallpaper_more)))
+            toast(appContext.getString(R.string.cant_open, appContext.getString(R.string.wallpaper_system_picker)))
         }
     }
 

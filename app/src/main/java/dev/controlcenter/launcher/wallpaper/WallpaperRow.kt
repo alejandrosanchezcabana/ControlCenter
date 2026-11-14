@@ -57,7 +57,8 @@ class WallpaperActions(
  */
 @Composable
 fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
-    // The target chosen before the photo picker opens; saved in case the activity is recreated meanwhile.
+    // The target chosen before the photo picker opens. Saved, with the sheet's open state in HomeScreen,
+    // so a result that arrives after the activity was recreated still lands.
     var photoTarget by rememberSaveable { mutableStateOf(WallpaperTarget.Both) }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) actions.onPhoto(uri, photoTarget)
@@ -72,7 +73,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
             TargetTile(label = R.string.wallpaper_photo, onTarget = { target ->
                 photoTarget = target
                 pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }) { TileText(R.string.wallpaper_photo) }
+            }) { TileMark("+") }
         }
         items(DesignWallpaper.entries, key = { it.name }) { design ->
             TargetTile(label = design.label, onTarget = { actions.onDesign(design, it) }) {
@@ -80,7 +81,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
             }
         }
         item(key = "more") {
-            Tile(label = R.string.wallpaper_more, onClick = actions.onMore) { TileText(R.string.wallpaper_more) }
+            Tile(label = R.string.wallpaper_system, onClick = actions.onMore) { TileMark("→") }
         }
     }
 }
@@ -127,14 +128,10 @@ private fun Tile(label: Int, onClick: () -> Unit, content: @Composable () -> Uni
     }
 }
 
+/** A single glyph inside a tile that has no picture; the label underneath says what it is. */
 @Composable
-private fun TileText(label: Int) {
-    Text(
-        text = cased(stringResource(label)),
-        fontSize = 11.sp,
-        letterSpacing = LocalLook.current.letterSpacing,
-        color = LocalContentColor.current.copy(alpha = 0.7f),
-    )
+private fun TileMark(mark: String) {
+    Text(text = mark, fontSize = 20.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
 }
 
 @Composable

@@ -34,7 +34,8 @@
     <string name="style_look">Look</string>
     <string name="style_wallpaper">Wallpaper</string>
     <string name="wallpaper_photo">Photo</string>
-    <string name="wallpaper_more">More</string>
+    <string name="wallpaper_system">System</string>
+    <string name="wallpaper_system_picker">System wallpapers</string>
     <string name="wallpaper_target_home">Home screen</string>
     <string name="wallpaper_target_lock">Lock screen</string>
     <string name="wallpaper_target_both">Home and lock screens</string>

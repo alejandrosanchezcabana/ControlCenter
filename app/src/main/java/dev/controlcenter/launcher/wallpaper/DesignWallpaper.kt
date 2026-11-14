@@ -37,7 +37,9 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
                 y += pitch
             }
             ring(cx, cy, radius + pitch * .8f, gray(40, .25f), w / 300)
-            dot(w * .88f, h * .08f, w * .02f, RED)
+            // The hole nearest the centre is the red one.
+            val steps = kotlin.math.round(radius / pitch)
+            dot(cx - radius + steps * pitch, cy - radius + steps * pitch, pitch * .3f, RED)
         }
     },
     Dial(R.string.wallpaper_dial, 0xFF1C1D20.toInt()) {
@@ -133,7 +135,9 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
                     )
                 }
             }
-            text("0123456789", w * .08f, h * .34f, w * .05f, gray(40, .5f))
+            for (col in 0..9) {
+                text("$col", w * (.08f + col * .087f + .0225f), h * .34f, w * .05f, gray(40, .5f), Paint.Align.CENTER)
+            }
             dot(w * .9f, h * .33f, w * .015f, RED)
         }
     },
@@ -219,7 +223,10 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
                 }
                 y += pitch
             }
-            dot(w - pitch / 2, band(w - pitch / 2), pitch * .32f, RED)
+            // Red replaces the lit dot on the grid row nearest the band's right end.
+            val x = pitch / 2 + kotlin.math.floor((w - pitch) / pitch) * pitch
+            val row = kotlin.math.round((band(x) - pitch / 2) / pitch)
+            dot(x, pitch / 2 + row * pitch, pitch * .32f, RED)
         }
     };
 
