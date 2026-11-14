@@ -16,6 +16,11 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
 import dev.controlcenter.launcher.favorites.FavoritesStore
+import dev.controlcenter.launcher.style.ClockStyle
+import dev.controlcenter.launcher.style.Look
+import dev.controlcenter.launcher.style.LookStyle
+import dev.controlcenter.launcher.style.StyleSettings
+import dev.controlcenter.launcher.style.StyleStore
 import dev.controlcenter.launcher.weather.WeatherRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,11 +46,24 @@ data class HomeState(
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val iconSizePx = (ICON_SIZE_DP * application.resources.displayMetrics.density).toInt()
+    private val iconSizePx = (Look.MAX_ICON_SIZE.value * application.resources.displayMetrics.density).toInt()
     private val repository = AppRepository(application, IconCache(application, iconSizePx))
     private val favoritesStore = FavoritesStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
+    private val styleStore = StyleStore(application)
+
+    /** Null until the saved style has loaded, so the screen never flashes the default one. */
+    val style: StateFlow<StyleSettings?> =
+        styleStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setClockStyle(style: ClockStyle) {
+        viewModelScope.launch { styleStore.setClock(style) }
+    }
+
+    fun setLookStyle(style: LookStyle) {
+        viewModelScope.launch { styleStore.setLook(style) }
+    }
     private val prefs = application.getSharedPreferences("home", Context.MODE_PRIVATE)
 
     val icons: IconCache get() = repository.icons
@@ -157,9 +175,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun uninstall(app: AppInfo) = repository.uninstall(app)
 
-    companion object {
-        const val ICON_SIZE_DP = 36
-        private const val WEATHER_TTL_MS = 30 * 60 * 1000L
-        private const val KEY_LOCATION_DECLINED = "location_declined"
+    private companion object {
+        const val WEATHER_TTL_MS = 30 * 60 * 1000L
+        const val KEY_LOCATION_DECLINED = "location_declined"
     }
 }

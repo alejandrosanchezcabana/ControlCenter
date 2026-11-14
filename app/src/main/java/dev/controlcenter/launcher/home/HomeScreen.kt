@@ -23,9 +23,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -51,6 +53,9 @@ import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.ClockHeader
+import dev.controlcenter.launcher.clock.HeaderActions
+import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.StylePicker
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
@@ -64,6 +69,11 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
+    // Wallpaper only for the few milliseconds until the saved style is read.
+    val style = loadedStyle ?: return
+    val look = style.look.look
+    var stylePickerOpen by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -76,6 +86,7 @@ fun HomeScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.resets.collect {
+            stylePickerOpen = false
             focusManager.clearFocus()
             // Non-suspending: scrollToItem would wait for a list that isn't laid out yet.
             allAppsListState.requestScrollToItem(0)
@@ -96,68 +107,86 @@ fun HomeScreen(
         onUninstall = viewModel::uninstall,
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .imePadding(),
+    CompositionLocalProvider(
+        LocalLook provides look,
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = look.fontFamily),
     ) {
-        if (!isDefaultHome) {
-            TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.set_default_home))
-            }
-        }
-
-        // Resting state only: the all-apps list and search results get the full height.
-        if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
-            ClockHeader(
-                weather = weather,
-                onClock = viewModel::openClock,
-                onCalendar = viewModel::openCalendar,
-                onWeather = viewModel::openWeather,
-                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-            )
-        }
-
-        Row(Modifier.weight(1f)) {
-            Box(Modifier.weight(1f).fillMaxSize()) {
-                when {
-                    viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
-                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
-                    else -> FavoritesList(
-                        state = state,
-                        icons = viewModel.icons,
-                        actions = AppActions(
-                            onLaunch = actions.onLaunch,
-                            onToggleFavorite = actions.onToggleFavorite,
-                            onAppInfo = actions.onAppInfo,
-                            onUninstall = actions.onUninstall,
-                            onMove = viewModel::moveFavorite,
-                        ),
-                        canUninstall = viewModel::canUninstall,
-                    )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .imePadding(),
+        ) {
+            if (!isDefaultHome) {
+                TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(R.string.set_default_home))
                 }
             }
-            val available = remember(state.sections) { state.sections.map { it.first } }
-            AlphabetRail(
-                letters = AppIndex.RAIL,
-                available = available.toSet(),
-                onLetter = { letter ->
-                    val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                    focusManager.clearFocus()
-                    viewModel.onQueryChange("")
-                    viewModel.showAllApps()
-                    allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
-                },
-                modifier = Modifier.padding(vertical = 8.dp),
+
+            // Resting state only: the all-apps list and search results get the full height.
+            if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
+                ClockHeader(
+                    style = style.clock,
+                    weather = weather,
+                    actions = HeaderActions(
+                        onClock = viewModel::openClock,
+                        onCalendar = viewModel::openCalendar,
+                        onWeather = viewModel::openWeather,
+                        onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                        onLongPress = { stylePickerOpen = true },
+                    ),
+                )
+            }
+
+            Row(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    when {
+                        viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
+                        state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
+                        else -> FavoritesList(
+                            state = state,
+                            icons = viewModel.icons,
+                            actions = AppActions(
+                                onLaunch = actions.onLaunch,
+                                onToggleFavorite = actions.onToggleFavorite,
+                                onAppInfo = actions.onAppInfo,
+                                onUninstall = actions.onUninstall,
+                                onMove = viewModel::moveFavorite,
+                            ),
+                            canUninstall = viewModel::canUninstall,
+                        )
+                    }
+                }
+                val available = remember(state.sections) { state.sections.map { it.first } }
+                AlphabetRail(
+                    letters = AppIndex.RAIL,
+                    available = available.toSet(),
+                    onLetter = { letter ->
+                        val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                        focusManager.clearFocus()
+                        viewModel.onQueryChange("")
+                        viewModel.showAllApps()
+                        allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
+                    },
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+
+            SearchField(
+                query = viewModel.query,
+                onQueryChange = viewModel::onQueryChange,
+                onGo = { results.firstOrNull()?.let(viewModel::launch) },
             )
         }
 
-        SearchField(
-            query = viewModel.query,
-            onQueryChange = viewModel::onQueryChange,
-            onGo = { results.firstOrNull()?.let(viewModel::launch) },
-        )
+        if (stylePickerOpen) {
+            StylePicker(
+                settings = style,
+                onClock = viewModel::setClockStyle,
+                onLook = viewModel::setLookStyle,
+                onDismiss = { stylePickerOpen = false },
+            )
+        }
     }
 }
 
@@ -187,7 +216,13 @@ private fun FavoritesList(
         verticalArrangement = Arrangement.Bottom,
     ) {
         items(state.favorites, key = { it.key }) { app ->
-            AppRow(app, icons, isFavorite = true, actions = actions, fontSize = 22.sp, canUninstall = canUninstall(app))
+            AppRow(
+                app, icons,
+                isFavorite = true,
+                actions = actions,
+                fontSize = LocalLook.current.favoriteSize,
+                canUninstall = canUninstall(app),
+            )
         }
     }
 }
@@ -216,7 +251,7 @@ private fun AllAppsList(
                     app, icons,
                     isFavorite = app.key in state.favoriteKeys,
                     actions = actions,
-                    fontSize = 18.sp,
+                    fontSize = LocalLook.current.listSize,
                     canUninstall = canUninstall(app),
                 )
             }
@@ -243,7 +278,7 @@ private fun SearchResults(
                 app, icons,
                 isFavorite = app.key in state.favoriteKeys,
                 actions = actions,
-                fontSize = 20.sp,
+                fontSize = LocalLook.current.favoriteSize,
                 canUninstall = canUninstall(app),
             )
         }
@@ -264,27 +299,33 @@ private fun Hint(text: String) {
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: () -> Unit) {
     val color = LocalContentColor.current
-    val focusRequester = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
+    val look = LocalLook.current
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        textStyle = TextStyle(color = color, fontSize = 18.sp),
+        textStyle = TextStyle(color = color, fontSize = 18.sp, fontFamily = look.fontFamily),
         cursorBrush = SolidColor(color),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onGo() }),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .focusRequester(focusRequester),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         decorationBox = { inner ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            ) {
+            val shape = Modifier
+                .fillMaxWidth()
+                .let {
+                    if (look.pillSearch) {
+                        it.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                    } else {
+                        it.drawBehind {
+                            val stroke = 1.dp.toPx()
+                            drawLine(color.copy(alpha = 0.5f), Offset(0f, size.height - stroke), Offset(size.width, size.height - stroke), stroke)
+                        }
+                    }
+                }
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+            Box(modifier = shape) {
                 if (query.isEmpty()) {
                     Text(stringResource(R.string.search_hint), color = color.copy(alpha = 0.6f), fontSize = 18.sp)
                 }

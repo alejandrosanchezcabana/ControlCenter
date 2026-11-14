@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">ControlCenter</string>
     <string name="search_hint">Search</string>
-    <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.</string>
+    <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.\nLong-press the clock to change the style.</string>
     <string name="no_results">No apps found</string>
     <string name="set_default_home">Set as default home</string>
     <string name="menu_add_favorite">Add to favorites</string>
@@ -16,6 +16,7 @@
     <string name="weather_label">Weather</string>
     <string name="weather_enable">Show weather</string>
     <string name="weather_summary">%1$d° %2$s</string>
+    <string name="weather_temperature">%1$d°</string>
     <string name="weather_sunny">Sunny</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_mostly_sunny">Mostly sunny</string>
@@ -29,4 +30,17 @@
     <string name="weather_snow">Snow</string>
     <string name="weather_thunderstorm">Thunderstorm</string>
     <string name="weather_unknown">—</string>
+    <string name="style_clock">Clock</string>
+    <string name="style_look">Look</string>
+    <string name="style_change">Change style</string>
+    <string name="clock_style_classic">Classic</string>
+    <string name="clock_style_bold">Bold</string>
+    <string name="clock_style_stacked">Stacked</string>
+    <string name="clock_style_centered">Centered</string>
+    <string name="clock_style_compact">Compact</string>
+    <string name="look_default">Default</string>
+    <string name="look_text_only">Text only</string>
+    <string name="look_compact">Compact</string>
+    <string name="look_large">Large</string>
+    <string name="look_serif">Serif</string>
 </resources>

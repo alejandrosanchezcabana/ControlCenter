@@ -1,0 +1,77 @@
+package dev.controlcenter.launcher.style
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import dev.controlcenter.launcher.R
+
+/** Bottom sheet to pick the clock layout and the launcher look; changes apply live. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StylePicker(
+    settings: StyleSettings,
+    onClock: (ClockStyle) -> Unit,
+    onLook: (LookStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+        ) {
+            Section(stringResource(R.string.style_clock), ClockStyle.entries, settings.clock, { it.label }, onClock)
+            Spacer(Modifier.height(8.dp))
+            Section(stringResource(R.string.style_look), LookStyle.entries, settings.look, { it.label }, onLook)
+        }
+    }
+}
+
+@Composable
+private fun <T> Section(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> Int,
+    onSelect: (T) -> Unit,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+    )
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Text(stringResource(label(option)), modifier = Modifier.padding(start = 12.dp))
+            }
+        }
+    }
+}
