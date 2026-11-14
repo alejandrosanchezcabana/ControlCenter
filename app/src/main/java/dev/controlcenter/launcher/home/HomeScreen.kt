@@ -245,6 +245,8 @@ fun HomeScreen(
                 onClock = viewModel::setClockStyle,
                 onLook = viewModel::setLookStyle,
                 onIcons = viewModel::setIconStyle,
+                dotsOn = viewModel.dotsAllowed,
+                onDots = viewModel::openDotsAccess,
                 wallpapers = remember(viewModel) {
                     WallpaperActions(
                         thumbnail = viewModel::wallpaperThumbnail,

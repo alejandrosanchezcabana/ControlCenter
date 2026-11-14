@@ -34,6 +34,7 @@
     <string name="style_look">Look</string>
     <string name="style_wallpaper">Wallpaper</string>
     <string name="style_icons">Icons</string>
+    <string name="notification_dots">Notification dots</string>
     <string name="icons_colour">Colour</string>
     <string name="icons_mono">Mono</string>
     <string name="icons_off">Off</string>

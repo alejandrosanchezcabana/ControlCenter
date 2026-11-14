@@ -16,6 +16,7 @@ ControlCenter is a Niagara-inspired home screen for one phone, a Samsung Galaxy 
   - A widget row: widgets side by side in narrow, half or wide spots, with swipeable stacks.
   - Favorites near the thumb, a search field, and an A-Z rail into the full app list, including work profile and Private Space apps.
   - Long-press an app for its shortcuts (like "New chat" or "Navigate home"), then favorite, reorder, app info or uninstall.
+  - Notification dots: a small accent dot after apps with unread notifications, once notification access is on (style sheet, "Notification dots").
 - **Widgets page:** a full-page widget stack. A picker with previews, and each widget's own settings (opacity, colours), so widgets can match each other.
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** six clock styles and six launcher looks. Industrial is the default. App icons in favorites and the list can be in colour, mono (themed shapes in the text colour) or off.

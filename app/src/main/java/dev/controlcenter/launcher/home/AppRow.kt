@@ -2,6 +2,11 @@ package dev.controlcenter.launcher.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.staticCompositionLocalOf
+import dev.controlcenter.launcher.notifications.NotifiedApp
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -46,6 +51,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Apps that should show a notification dot; empty without notification access. */
+val LocalNotifiedApps = staticCompositionLocalOf { emptySet<NotifiedApp>() }
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -122,7 +130,14 @@ fun AppRow(
                 letterSpacing = look.letterSpacing,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                // Gives way before the dot does.
+                modifier = Modifier.weight(1f, fill = false),
             )
+            if (NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current) {
+                Spacer(Modifier.width(10.dp))
+                // The accent marks something live: here, an unread notification.
+                Box(Modifier.size(NOTIFICATION_DOT).background(MaterialTheme.colorScheme.primary, CircleShape))
+            }
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -188,6 +203,7 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
 }
 
 private val SHORTCUT_ICON_SIZE = 20.dp
+private val NOTIFICATION_DOT = 6.dp
 private const val SHORTCUTS_TIMEOUT_MS = 300L
 
 @Composable

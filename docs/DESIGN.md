@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper: light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
-2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
+2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -52,7 +52,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches One UI widgets.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). The search field is an underline with end ticks, not a filled pill.
-- **Dots:** the accent dot is 7dp, and stack position dots are 5dp.
+- **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
 
 ## Wallpapers
 

@@ -18,11 +18,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.controlcenter.launcher.home.HomeScreen
 import dev.controlcenter.launcher.home.HomeViewModel
+import dev.controlcenter.launcher.home.LocalNotifiedApps
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.controlcenter.launcher.notifications.NotificationDots
 import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.ui.theme.ControlCenterTheme
 import dev.controlcenter.launcher.widgets.AddStep
@@ -61,15 +65,19 @@ class MainActivity : ComponentActivity() {
         wallpaperManager.addOnColorsChangedListener(wallpaperColorsListener, Handler(Looper.getMainLooper()))
         setContent {
             ControlCenterTheme(lightWallpaper = lightWallpaper) {
-                HomeScreen(
-                    viewModel = viewModel,
-                    widgets = widgets,
-                    news = news,
-                    isDefaultHome = isDefaultHome,
-                    onSetDefaultHome = ::requestDefaultHome,
-                    onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
-                    onWidgetSettings = ::openWidgetSettings,
-                )
+                val notified by NotificationDots.apps.collectAsStateWithLifecycle()
+                // No access, no dots: a stale set from before access was revoked is ignored.
+                CompositionLocalProvider(LocalNotifiedApps provides if (viewModel.dotsAllowed) notified else emptySet()) {
+                    HomeScreen(
+                        viewModel = viewModel,
+                        widgets = widgets,
+                        news = news,
+                        isDefaultHome = isDefaultHome,
+                        onSetDefaultHome = ::requestDefaultHome,
+                        onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
+                        onWidgetSettings = ::openWidgetSettings,
+                    )
+                }
             }
         }
     }
@@ -109,6 +117,8 @@ class MainActivity : ComponentActivity() {
         // Cheap and conflated; also catches HOME role changes, which decide Private Space visibility.
         viewModel.refreshApps()
         viewModel.refreshWeather()
+        // Notification access may have just been granted or revoked in Settings.
+        viewModel.refreshDotsAllowed()
     }
 
     /** Home pressed while the launcher is already open: go back to favorites. */

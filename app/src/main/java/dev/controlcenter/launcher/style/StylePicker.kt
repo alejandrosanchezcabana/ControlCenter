@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,6 +36,8 @@ fun StylePicker(
     onClock: (ClockStyle) -> Unit,
     onLook: (LookStyle) -> Unit,
     onIcons: (IconStyle) -> Unit,
+    dotsOn: Boolean,
+    onDots: () -> Unit,
     wallpapers: WallpaperActions,
     onDismiss: () -> Unit,
 ) {
@@ -49,6 +53,7 @@ fun StylePicker(
             Section(stringResource(R.string.style_look), LookStyle.entries, settings.look, { it.label }, onLook)
             Spacer(Modifier.height(8.dp))
             Section(stringResource(R.string.style_icons), IconStyle.entries, settings.icons, { it.label }, onIcons)
+            DotsSwitch(dotsOn, onDots)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
@@ -82,6 +87,29 @@ private fun <T> Section(
                 )
             }
         }
+    }
+}
+
+/**
+ * Notification dots follow the system's notification access for the launcher, so the switch
+ * shows that and opens the system screen to change it. It updates when the launcher resumes.
+ */
+@Composable
+private fun DotsSwitch(on: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = cased(stringResource(R.string.notification_dots)),
+            style = MaterialTheme.typography.titleMedium,
+            letterSpacing = LocalLook.current.letterSpacing,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 

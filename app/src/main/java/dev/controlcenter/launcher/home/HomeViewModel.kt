@@ -21,6 +21,7 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
 import dev.controlcenter.launcher.favorites.FavoritesStore
+import dev.controlcenter.launcher.notifications.NotificationDots
 import dev.controlcenter.launcher.style.ClockStyle
 import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.Look
@@ -194,6 +195,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun launch(app: AppInfo) {
         if (repository.launch(app)) reset()
     }
+
+    /** Whether the user has granted notification access, so dots can show. Rechecked on resume. */
+    var dotsAllowed by mutableStateOf(NotificationDots.isAllowed(application))
+        private set
+
+    fun refreshDotsAllowed() {
+        dotsAllowed = NotificationDots.isAllowed(getApplication())
+    }
+
+    fun openDotsAccess() = NotificationDots.openAccessSettings(getApplication())
 
     suspend fun shortcuts(app: AppInfo): List<AppShortcut> = appShortcuts.load(app)
 
