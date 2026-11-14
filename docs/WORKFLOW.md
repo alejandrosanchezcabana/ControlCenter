@@ -16,7 +16,7 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
   git -C $R worktree add <scratch-dir>/wt-<short-name> -b <short-name> origin/main
   cp $R/local.properties <scratch-dir>/wt-<short-name>/
   ```
-  Then edit, build, commit and push inside that worktree. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
+  Then edit, build, commit and push inside that worktree. In Claude Code the working directory doesn't carry over between Bash calls when it's outside the session's folders, so start every command with `cd <scratch-dir>/wt-<short-name> &&`. Otherwise `./gradlew`, `adb install` and `gh` silently act on the shared checkout. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
 - **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
 
 ## 2. Build
@@ -78,7 +78,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 - **Push and open the PR:**
   ```bash
   git push -u origin <branch>
-  gh pr create -B main -t "…" -b "…"
+  gh pr create -B main -H <branch> -t "…" -b "…"
   ```
   The body says what changed, how it was checked (build/tests/lint, on the device or not), and what's left. It links the issue.
 
