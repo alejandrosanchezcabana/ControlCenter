@@ -64,7 +64,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **One mark:** at most one accent mark per design, usually a red dot. Dial's pointer is signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper.
 - **Keep the top clear:** marks stay out of the clock and status-bar area, so the clock's red dot stays the only live mark there.
 - **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. Tapping Photo or a design asks where it goes: home screen, lock screen, or both. System opens the system wallpaper screen, which asks for itself.
-- **Light designs:** Grille, Punch card and Data strip are light. On the home screen the launcher switches to dark text and icons for them, as it does for any light wallpaper.
+- **Light designs:** Grille, Punch card and Data strip are light. On the home screen the launcher switches to dark text and icons when Android reports the wallpaper supports dark text. Android decides that from the picture (overall lightness, and how much of it is dark), so a light design with many dark marks, like Grille, may still get light text.
 
 ## Layout
 
