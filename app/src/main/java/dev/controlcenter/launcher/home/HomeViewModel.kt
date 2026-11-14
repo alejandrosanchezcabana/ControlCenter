@@ -21,6 +21,9 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
 import dev.controlcenter.launcher.favorites.FavoritesStore
+import dev.controlcenter.launcher.media.MediaActions
+import dev.controlcenter.launcher.media.MediaWatcher
+import dev.controlcenter.launcher.media.NowPlaying
 import dev.controlcenter.launcher.notifications.NotificationDots
 import dev.controlcenter.launcher.style.ClockStyle
 import dev.controlcenter.launcher.style.IconStyle
@@ -59,6 +62,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val iconSizePx = (Look.MAX_ICON_SIZE.value * application.resources.displayMetrics.density).toInt()
     private val repository = AppRepository(application, IconCache(application, iconSizePx))
     private val appShortcuts = AppShortcuts(application, iconSizePx)
+    private val media = MediaWatcher(application)
+
+    /** What's playing, for the strip under the clock; null when nothing is (or without notification access). */
+    val nowPlaying: StateFlow<NowPlaying?> = media.nowPlaying
+
+    val mediaActions = MediaActions(
+        onOpen = media::open,
+        onPrevious = media::previous,
+        onPlayPause = media::playPause,
+        onNext = media::next,
+    )
+
+    /** Media sessions are only followed while the launcher is visible. */
+    fun startMedia() = media.start()
+
+    fun stopMedia() = media.stop()
     private val favoritesStore = FavoritesStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
@@ -226,6 +245,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun canUninstall(app: AppInfo): Boolean = repository.canUninstall(app)
 
     fun uninstall(app: AppInfo) = repository.uninstall(app)
+
+    override fun onCleared() {
+        media.stop()
+    }
 
     private companion object {
         const val WEATHER_TTL_MS = 30 * 60 * 1000L
