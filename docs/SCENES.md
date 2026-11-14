@@ -18,10 +18,10 @@ Tracked in #61. One issue per phase (see [Phases](#phases)).
 ```kotlin
 data class SceneConfig(val groups: List<Group>)   // in display order, Always included exactly once
 
-sealed interface Group { val apps: List<String> }  // app keys, ordered (AppInfo.key)
-data class Always(override val apps: List<String>) : Group
+sealed interface Group { val id: String; val apps: List<String> }  // apps: AppInfo.key, ordered
+data class Always(override val apps: List<String>) : Group { override val id = ALWAYS_ID }  // "always"
 data class Scene(
-    val id: String,              // stable random id, survives renames
+    override val id: String,     // stable random id, survives renames
     val name: String,
     override val apps: List<String>,
     val rules: Rules,
@@ -46,7 +46,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 - `active(config, now: ZonedDateTime, signals: Signals): Set<String>`, where `Signals(androidAuto: Boolean?, location: Fix?)`. A `null` signal means unknown, and a rule on an unknown signal doesn't match.
 - `favorites(config, active, override): List<String>`: walk the groups in order, keep Always and active scenes (or only Always and the override scene, while an override is set), and drop keys already shown.
-- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup`, `moveApp(config, groupId, key, delta, visible)` (reuses `FavoritesOrder.move` within one group), `addScene`, `renameScene`, `deleteScene` (its apps simply leave the list), `setRules`.
+- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup(config, groupId, delta)`, `moveApp(config, groupId, key, delta, visible)` (Always is addressed as `ALWAYS_ID`) (reuses `FavoritesOrder.move` within one group), `addScene`, `renameScene`, `deleteScene` (its apps simply leave the list), `setRules`.
 - `encode` / `decode` to JSON (`org.json`), with a `version` field. Garbage or an unknown version decodes to "nothing saved" so the launcher still starts.
 - `migrate(oldKeys)`: `SceneConfig(listOf(Always(oldKeys)))`.
 
@@ -55,7 +55,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 `SceneStore` in `scenes/`, using DataStore Preferences in the same `favorites` file, with a new `scenes` key holding the JSON. The usual conventions apply: `resilient()` reads, `ReplaceFileCorruptionHandler`, and writes catch `IOException`.
 
 - First read with no `scenes` key: build the config from the old `keys` value with `migrate` and save it. The old `keys` value is left in place for one release, so going back to an older build doesn't lose favorites, then it's removed.
-- The manual override (scene id plus the moment it was set) is stored in the same file, so it survives the launcher process being killed.
+- The manual override is stored in the same file, so it survives the launcher process being killed. It holds the scene id and the set of automatically active scenes at the moment it was set (see [Manual override](#manual-override)).
 
 ## Signals
 
@@ -65,17 +65,17 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
 | --- | --- | --- | --- |
 | Clock | `ZonedDateTime.now()` | When the launcher comes to the front, then at the next window start or end (a delay to that minute, not a ticker), and on `TIME_SET` and `TIMEZONE_CHANGED` broadcasts | None |
 | Android Auto | `androidx.car.app.connection.CarConnection.type` (LiveData: not connected, native, projection) | Observed while started; it updates by itself on connect and disconnect | None |
-| Place | `LocationManager` fused provider: last known fix if it's under 2 minutes old, else `getCurrentLocation` with a 10 s timeout (the same pattern as `WeatherRepository`) | When the launcher comes to the front, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
+| Place | `LocationManager` fused provider: last known fix if it's under 2 minutes old, else `getCurrentLocation` with a 10 s timeout. Unlike `WeatherRepository`, there's no fallback to an older fix: a timeout means unknown | When the launcher comes to the front, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
 
 ### Notes per signal
 
 - **Android Auto:** adds `androidx.car.app:app` (the `CarConnection` class only, no car app). Check on the phone in phase 2 that it reports projection for both wired and wireless Android Auto. If it doesn't, the fallback is `UiModeManager` car mode (`ACTION_ENTER_CAR_MODE` / `ACTION_EXIT_CAR_MODE`).
-- **Place, accuracy:** the radius can be big (I chose GPS over Wi-Fi for the gym), so a fix is good enough when its accuracy is under the radius. A fix worse than that counts as unknown.
+- **Place, accuracy:** the radius can be big (I chose GPS over Wi-Fi for the gym), so a fix is good enough when its accuracy is at most the radius. A fix worse than that counts as unknown.
 - **Place, flicker:** the scene enters at `radius` and only leaves beyond `radius × 1.25`, so standing at the edge doesn't make it flicker. The last place result is kept for 15 minutes while no new fix arrives (indoors, a gym roof), so the scene doesn't drop out mid-session.
 - **Place, permissions:**
-  - Weather only needs coarse location. Precise location is asked for the first time I add a place, not at startup.
-  - If only coarse is granted, place rules still work with radiuses of 2 km or more, and the editor says so.
-  - Without any location permission, place rules are unknown. The editor shows "Needs location" on them.
+  - Weather only needs coarse location. `ACCESS_FINE_LOCATION` is added to the manifest and requested together with `ACCESS_COARSE_LOCATION` (Android ignores a request for fine alone) the first time I add a place, not at startup.
+  - Place rules need precise location. Approximate fixes are snapped to a grid with an accuracy of 2 km or worse, which is too rough both for saving a place's centre and for the check. With only approximate location granted, place rules are unknown and the editor shows "Needs precise location" with a button to ask again.
+  - Without any location permission, place rules are unknown too, with the same note.
 
 ## Manual override
 
@@ -84,7 +84,8 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
   - Every scene by name.
   - **Edit scenes…**
 - While overridden, the list shows Always plus that scene only, and the line shows its name with a marker (for example `GYM ·  MANUAL`).
-- **The override ends** when I pick Auto, or when the set of automatically active scenes changes after the override was set (I pick Gym, then later Android Auto connects: back to Auto). So a forgotten override never sticks for days.
+- **The override ends** when I pick Auto, or when the set of automatically active scenes changes from the stored one (I pick Gym, then later Android Auto connects: back to Auto). So a forgotten override never sticks for days.
+- **Only real changes count.** A signal going from unknown to known (right after a cold start, before Android Auto or location report) or from known to unknown (the place hold running out) doesn't end the override. The comparison is only made once every signal a scene depends on is known, and only against scenes whose signals were known when the override was set.
 
 ## UI
 
@@ -104,7 +105,7 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
   - Scene detail: name, apps (reorder or remove), and rules.
     - **Times:** add a window with day chips plus start and end pickers.
     - **Android Auto:** a switch.
-    - **Places:** "Add current location" with a name and a radius slider from 200 m to 5 km, defaulting to 1 km. The place's coordinates are only kept on the phone.
+    - **Places:** "Add current location" (needs a precise fix, see [Notes per signal](#notes-per-signal)) with a name and a radius slider from 200 m to 5 km, defaulting to 1 km. The place's coordinates are only kept on the phone.
   - Delete scene (asks first).
 
 ## Phases
