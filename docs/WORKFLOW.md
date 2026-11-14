@@ -8,7 +8,16 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
 
 - Every change has a GitHub issue. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
 - Put a short checklist in the issue body. Comment on milestone issues when a part lands.
-- Work on a branch, never directly on `main`: `git switch -c <short-name>`.
+- Work on a branch, never directly on `main`. Never push to `main` either: changes reach it only by merging a reviewed PR.
+- **Work in your own git worktree.** Several sessions often run at once, and `~/dev/ControlCenter` is shared, so don't edit or build there:
+  ```bash
+  R=~/dev/ControlCenter
+  git -C $R fetch -q origin
+  git -C $R worktree add <scratch-dir>/wt-<short-name> -b <short-name> origin/main
+  cp $R/local.properties <scratch-dir>/wt-<short-name>/
+  ```
+  Then edit, build, commit and push inside that worktree. In Claude Code the working directory doesn't carry over between Bash calls when it's outside the session's folders, so start every command with `cd <scratch-dir>/wt-<short-name> &&`. Otherwise `./gradlew`, `adb install` and `gh` silently act on the shared checkout. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
+- **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
 
 ## 2. Build
 
@@ -69,7 +78,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 - **Push and open the PR:**
   ```bash
   git push -u origin <branch>
-  gh pr create -B main -t "…" -b "…"
+  gh pr create -B main -H <branch> -t "…" -b "…"
   ```
   The body says what changed, how it was checked (build/tests/lint, on the device or not), and what's left. It links the issue.
 
@@ -77,21 +86,30 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 
 Every PR gets reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git diff main...<branch>`, describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, build, push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask Alex whether to fold it in, split it out or leave it. Don't fix it silently.
 
 ## 6. Merge
 
+Merge from outside any checkout, so `gh` doesn't try to switch the shared folder (or your worktree) to `main`. Then remove your worktree and its branch:
+
 ```bash
-gh pr merge <N> --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
-git pull --ff-only
+cd <scratch-dir>
+gh pr merge <N> -R alejandrosanchezcabana/ControlCenter --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
+git -C ~/dev/ControlCenter worktree remove <scratch-dir>/wt-<short-name>
+git -C ~/dev/ControlCenter branch -D <short-name>
 ```
 
-Run from the PR branch, `gh pr merge --delete-branch` already switches to `main` and deletes the local branch, so only the pull is left.
+Then install the merged build on the phone, and update or close the issue. Build it from a fresh detached worktree of `main`, and remove that worktree afterwards:
 
-Then install the merged build on the phone, and update or close the issue.
+```bash
+git -C ~/dev/ControlCenter fetch -q origin
+git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-main origin/main
+# copy local.properties, build, install
+git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
+```
 
 ## Conventions
 
