@@ -17,6 +17,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- The clock app, found through its alarms screen. -->
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
         <!-- Widget providers, to read their settings-screen declarations. -->
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -18,9 +18,21 @@ class SystemShortcuts(private val context: Context) {
 
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
 
+    /**
+     * Opens the clock app like its icon would. Its SHOW_ALARMS screen can't be started directly:
+     * Samsung Clock requires the SET_ALARM permission for it. That intent stays as the fallback,
+     * for when no single app handles it or the handler has no launcher activity.
+     */
     fun openClock() {
         start(R.string.clock_label) {
-            context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val handler = context.packageManager.resolveActivity(showAlarms, 0)?.activityInfo?.packageName
+            val app = handler?.let { launcherApps.getActivityList(it, Process.myUserHandle()).firstOrNull() }
+            if (app != null) {
+                launcherApps.startMainActivity(app.componentName, app.user, null, null)
+            } else {
+                context.startActivity(showAlarms)
+            }
         }
     }
 
