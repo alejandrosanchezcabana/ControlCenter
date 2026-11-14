@@ -133,7 +133,7 @@ fun ClockHeader(
                 AccentDot()
                 Spacer(Modifier.width(10.dp))
                 Part(
-                    parts.shortDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
+                    parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
                     fontSize = 14.sp, secondary = true, singleLine = true,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
                 )
