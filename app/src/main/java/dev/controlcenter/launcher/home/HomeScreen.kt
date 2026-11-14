@@ -55,6 +55,7 @@ import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.AddTarget
 import dev.controlcenter.launcher.widgets.WidgetPageStack
@@ -236,6 +237,14 @@ fun HomeScreen(
                 settings = style,
                 onClock = viewModel::setClockStyle,
                 onLook = viewModel::setLookStyle,
+                wallpapers = remember(viewModel) {
+                    WallpaperActions(
+                        thumbnail = viewModel::wallpaperThumbnail,
+                        onDesign = viewModel::setWallpaper,
+                        onPhoto = viewModel::setWallpaper,
+                        onMore = viewModel::openWallpaperPicker,
+                    )
+                },
                 onDismiss = { stylePickerOpen = false },
             )
         }

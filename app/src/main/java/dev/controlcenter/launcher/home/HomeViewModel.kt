@@ -2,10 +2,13 @@ package dev.controlcenter.launcher.home
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +24,9 @@ import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.LookStyle
 import dev.controlcenter.launcher.style.StyleSettings
 import dev.controlcenter.launcher.style.StyleStore
+import dev.controlcenter.launcher.wallpaper.DesignWallpaper
+import dev.controlcenter.launcher.wallpaper.WallpaperRepository
+import dev.controlcenter.launcher.wallpaper.WallpaperTarget
 import dev.controlcenter.launcher.weather.WeatherRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -52,6 +58,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
     private val styleStore = StyleStore(application)
+    private val wallpapers = WallpaperRepository(application)
+    private var wallpaperJob: Job? = null
 
     /** Null until the saved style has loaded, so the screen never flashes the default one. */
     val style: StateFlow<StyleSettings?> =
@@ -63,6 +71,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLookStyle(style: LookStyle) {
         viewModelScope.launch { styleStore.setLook(style) }
+    }
+
+    suspend fun wallpaperThumbnail(design: DesignWallpaper, widthPx: Int): ImageBitmap =
+        wallpapers.thumbnail(design, widthPx).asImageBitmap()
+
+    fun setWallpaper(design: DesignWallpaper, target: WallpaperTarget) {
+        applyWallpaper { wallpapers.apply(design, target) }
+    }
+
+    fun setWallpaper(picture: Uri, target: WallpaperTarget) {
+        applyWallpaper { wallpapers.apply(picture, target) }
+    }
+
+    fun openWallpaperPicker() = wallpapers.openSystemPicker()
+
+    /** One at a time: a second tap while a full-size wallpaper is still being set is ignored. */
+    private fun applyWallpaper(block: suspend () -> Unit) {
+        if (wallpaperJob?.isActive == true) return
+        wallpaperJob = viewModelScope.launch { block() }
     }
     private val prefs = application.getSharedPreferences("home", Context.MODE_PRIVATE)
 

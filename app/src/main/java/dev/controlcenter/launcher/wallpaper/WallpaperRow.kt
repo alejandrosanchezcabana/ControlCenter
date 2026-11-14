@@ -1,0 +1,161 @@
+package dev.controlcenter.launcher.wallpaper
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.cased
+
+/** What the wallpaper row can do; the work happens in the view model. */
+class WallpaperActions(
+    val thumbnail: suspend (DesignWallpaper, widthPx: Int) -> ImageBitmap,
+    val onDesign: (DesignWallpaper, WallpaperTarget) -> Unit,
+    val onPhoto: (Uri, WallpaperTarget) -> Unit,
+    val onMore: () -> Unit,
+)
+
+/**
+ * A row of wallpaper tiles: a photo of your own, the bundled designs, then the system picker.
+ * Tapping a tile asks where it goes (home, lock or both).
+ */
+@Composable
+fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
+    // The target chosen before the photo picker opens; saved in case the activity is recreated meanwhile.
+    var photoTarget by rememberSaveable { mutableStateOf(WallpaperTarget.Both) }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) actions.onPhoto(uri, photoTarget)
+    }
+
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "photo") {
+            TargetTile(label = R.string.wallpaper_photo, onTarget = { target ->
+                photoTarget = target
+                pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }) { TileText(R.string.wallpaper_photo) }
+        }
+        items(DesignWallpaper.entries, key = { it.name }) { design ->
+            TargetTile(label = design.label, onTarget = { actions.onDesign(design, it) }) {
+                DesignThumbnail(design, actions)
+            }
+        }
+        item(key = "more") {
+            Tile(label = R.string.wallpaper_more, onClick = actions.onMore) { TileText(R.string.wallpaper_more) }
+        }
+    }
+}
+
+/** A tile whose tap opens a home / lock / both menu. */
+@Composable
+private fun TargetTile(label: Int, onTarget: (WallpaperTarget) -> Unit, content: @Composable () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Tile(label = label, onClick = { menuOpen = true }, content = content)
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            for ((target, text) in TARGETS) {
+                DropdownMenuItem(
+                    text = { Text(cased(stringResource(text)), letterSpacing = LocalLook.current.letterSpacing) },
+                    onClick = {
+                        menuOpen = false
+                        onTarget(target)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tile(label: Int, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val hairline = LocalContentColor.current.copy(alpha = 0.3f)
+    Column(Modifier.width(TILE_WIDTH).clickable(onClick = onClick)) {
+        Box(
+            Modifier
+                .aspectRatio(SCREEN_ASPECT)
+                .clip(TILE_SHAPE)
+                .border(1.dp, hairline, TILE_SHAPE),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+        Text(
+            text = cased(stringResource(label)),
+            fontSize = 11.sp,
+            letterSpacing = LocalLook.current.letterSpacing,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun TileText(label: Int) {
+    Text(
+        text = cased(stringResource(label)),
+        fontSize = 11.sp,
+        letterSpacing = LocalLook.current.letterSpacing,
+        color = LocalContentColor.current.copy(alpha = 0.7f),
+    )
+}
+
+@Composable
+private fun DesignThumbnail(design: DesignWallpaper, actions: WallpaperActions) {
+    val widthPx = with(LocalDensity.current) { TILE_WIDTH.roundToPx() }
+    val thumbnail by produceState<ImageBitmap?>(null, design, widthPx) {
+        value = actions.thumbnail(design, widthPx)
+    }
+    thumbnail?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+}
+
+private val TARGETS = listOf(
+    WallpaperTarget.Home to R.string.wallpaper_target_home,
+    WallpaperTarget.Lock to R.string.wallpaper_target_lock,
+    WallpaperTarget.Both to R.string.wallpaper_target_both,
+)
+
+private val TILE_WIDTH = 64.dp
+
+/** Thumbnails keep a phone's proportions; close enough to the S26 Ultra's 1440 × 3120. */
+private const val SCREEN_ASPECT = 9f / 19.5f
+
+/** Near-square, like menus and sheets (docs/DESIGN.md). */
+private val TILE_SHAPE = RoundedCornerShape(2.dp)

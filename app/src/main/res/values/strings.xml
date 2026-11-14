@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">ControlCenter</string>
     <string name="search_hint">Search</string>
-    <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.\nLong-press the clock to change the style.</string>
+    <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.\nLong-press the clock to change the style and wallpaper.</string>
     <string name="no_results">No apps found</string>
     <string name="set_default_home">Set as default home</string>
     <string name="menu_add_favorite">Add to favorites</string>
@@ -32,6 +32,25 @@
     <string name="weather_unknown">—</string>
     <string name="style_clock">Clock</string>
     <string name="style_look">Look</string>
+    <string name="style_wallpaper">Wallpaper</string>
+    <string name="wallpaper_photo">Photo</string>
+    <string name="wallpaper_more">More</string>
+    <string name="wallpaper_target_home">Home screen</string>
+    <string name="wallpaper_target_lock">Lock screen</string>
+    <string name="wallpaper_target_both">Home and lock screens</string>
+    <string name="wallpaper_set">Wallpaper set</string>
+    <string name="wallpaper_failed">Can\'t set the wallpaper</string>
+    <string name="wallpaper_grille">Grille</string>
+    <string name="wallpaper_dial">Dial</string>
+    <string name="wallpaper_rack">Rack</string>
+    <string name="wallpaper_blueprint">Blueprint</string>
+    <string name="wallpaper_oscilloscope">Oscilloscope</string>
+    <string name="wallpaper_punch_card">Punch card</string>
+    <string name="wallpaper_knurl">Knurl</string>
+    <string name="wallpaper_isometric">Isometric</string>
+    <string name="wallpaper_data_strip">Data strip</string>
+    <string name="wallpaper_orbit">Orbit</string>
+    <string name="wallpaper_matrix_field">Matrix field</string>
     <string name="style_change">Change style</string>
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_bold">Bold</string>

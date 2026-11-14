@@ -23,14 +23,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.wallpaper.WallpaperActions
+import dev.controlcenter.launcher.wallpaper.WallpaperRow
 
-/** Bottom sheet to pick the clock layout and the launcher look; changes apply live. */
+/** Bottom sheet to pick the clock layout, the launcher look (both apply live) and the wallpaper. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StylePicker(
     settings: StyleSettings,
     onClock: (ClockStyle) -> Unit,
     onLook: (LookStyle) -> Unit,
+    wallpapers: WallpaperActions,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -43,6 +46,9 @@ fun StylePicker(
             Section(stringResource(R.string.style_clock), ClockStyle.entries, settings.clock, { it.label }, onClock)
             Spacer(Modifier.height(8.dp))
             Section(stringResource(R.string.style_look), LookStyle.entries, settings.look, { it.label }, onLook)
+            Spacer(Modifier.height(8.dp))
+            SectionTitle(stringResource(R.string.style_wallpaper))
+            WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
     }
 }
@@ -55,12 +61,7 @@ private fun <T> Section(
     label: (T) -> Int,
     onSelect: (T) -> Unit,
 ) {
-    Text(
-        text = cased(title),
-        style = MaterialTheme.typography.titleMedium,
-        letterSpacing = LocalLook.current.letterSpacing,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-    )
+    SectionTitle(title)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
@@ -79,4 +80,14 @@ private fun <T> Section(
             }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        text = cased(title),
+        style = MaterialTheme.typography.titleMedium,
+        letterSpacing = LocalLook.current.letterSpacing,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+    )
 }
