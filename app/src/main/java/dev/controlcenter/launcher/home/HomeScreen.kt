@@ -86,6 +86,7 @@ fun HomeScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.resets.collect {
+            stylePickerOpen = false
             focusManager.clearFocus()
             // Non-suspending: scrollToItem would wait for a list that isn't laid out yet.
             allAppsListState.requestScrollToItem(0)
