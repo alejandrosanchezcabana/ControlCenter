@@ -15,6 +15,8 @@ import androidx.lifecycle.viewModelScope
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.AppRepository
+import dev.controlcenter.launcher.apps.AppShortcut
+import dev.controlcenter.launcher.apps.AppShortcuts
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
@@ -55,6 +57,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val iconSizePx = (Look.MAX_ICON_SIZE.value * application.resources.displayMetrics.density).toInt()
     private val repository = AppRepository(application, IconCache(application, iconSizePx))
+    private val appShortcuts = AppShortcuts(application, iconSizePx)
     private val favoritesStore = FavoritesStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
@@ -190,6 +193,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun launch(app: AppInfo) {
         if (repository.launch(app)) reset()
+    }
+
+    suspend fun shortcuts(app: AppInfo): List<AppShortcut> = appShortcuts.load(app)
+
+    fun launchShortcut(shortcut: AppShortcut) {
+        if (appShortcuts.start(shortcut)) reset()
     }
 
     fun toggleFavorite(app: AppInfo) {

@@ -15,6 +15,7 @@ ControlCenter is a Niagara-inspired home screen for one phone, a Samsung Galaxy 
   - A clock header with the full date and the weather (Open-Meteo). The clock opens the clock app, the date opens the calendar, and the weather opens the weather app.
   - A widget row: widgets side by side in narrow, half or wide spots, with swipeable stacks.
   - Favorites near the thumb, a search field, and an A-Z rail into the full app list, including work profile and Private Space apps.
+  - Long-press an app for its shortcuts (like "New chat" or "Navigate home"), then favorite, reorder, app info or uninstall.
 - **Widgets page:** a full-page widget stack. A picker with previews, and each widget's own settings (opacity, colours), so widgets can match each other.
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** six clock styles and six launcher looks. Industrial is the default. App icons in favorites and the list can be in colour, mono (themed shapes in the text colour) or off.

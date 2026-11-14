@@ -134,6 +134,8 @@ fun HomeScreen(
         onToggleFavorite = viewModel::toggleFavorite,
         onAppInfo = viewModel::openAppInfo,
         onUninstall = viewModel::uninstall,
+        shortcuts = viewModel::shortcuts,
+        onShortcut = viewModel::launchShortcut,
     )
 
     LookTheme(look) {
@@ -200,6 +202,8 @@ fun HomeScreen(
                                         onToggleFavorite = actions.onToggleFavorite,
                                         onAppInfo = actions.onAppInfo,
                                         onUninstall = actions.onUninstall,
+                                        shortcuts = actions.shortcuts,
+                                        onShortcut = actions.onShortcut,
                                         onMove = viewModel::moveFavorite,
                                     ),
                                     canUninstall = viewModel::canUninstall,

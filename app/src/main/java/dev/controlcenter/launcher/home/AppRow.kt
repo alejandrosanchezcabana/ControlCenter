@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIcon
 import dev.controlcenter.launcher.apps.AppInfo
+import dev.controlcenter.launcher.apps.AppShortcut
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.cased
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
@@ -45,6 +48,9 @@ class AppActions(
     val onToggleFavorite: (AppInfo) -> Unit,
     val onAppInfo: (AppInfo) -> Unit,
     val onUninstall: ((AppInfo) -> Unit)?,
+    /** The app's shortcuts, shown at the top of its menu. */
+    val shortcuts: (suspend (AppInfo) -> List<AppShortcut>)? = null,
+    val onShortcut: ((AppShortcut) -> Unit)? = null,
     val onMove: ((AppInfo, Int) -> Unit)? = null,
 )
 
@@ -90,6 +96,20 @@ fun AppRow(
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            // Loaded each time the menu opens, since an app can change its shortcuts at any time.
+            val shortcuts by produceState(emptyList<AppShortcut>(), app, menuOpen) {
+                value = if (menuOpen) actions.shortcuts?.invoke(app).orEmpty() else emptyList()
+            }
+            val onShortcut = actions.onShortcut
+            if (shortcuts.isNotEmpty() && onShortcut != null) {
+                shortcuts.forEach { shortcut ->
+                    ShortcutItem(shortcut, look) {
+                        menuOpen = false
+                        onShortcut(shortcut)
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = LocalContentColor.current.copy(alpha = 0.18f))
+            }
             MenuItem(if (isFavorite) R.string.menu_remove_favorite else R.string.menu_add_favorite) {
                 menuOpen = false
                 actions.onToggleFavorite(app)
@@ -118,6 +138,30 @@ fun AppRow(
         }
     }
 }
+
+/** A shortcut: the app's own label, cased like the rest of the menu, with its icon per the icon setting. */
+@Composable
+private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit) {
+    val icon = shortcut.icon
+    DropdownMenuItem(
+        text = { Text(cased(shortcut.label), letterSpacing = look.letterSpacing, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = if (icon != null && look.showIcons) {
+            {
+                Image(
+                    bitmap = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(SHORTCUT_ICON_SIZE),
+                    colorFilter = if (look.icons == IconStyle.Mono) GREYSCALE else null,
+                )
+            }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
+}
+
+private val SHORTCUT_ICON_SIZE = 20.dp
 
 @Composable
 private fun MenuItem(label: Int, onClick: () -> Unit) {
