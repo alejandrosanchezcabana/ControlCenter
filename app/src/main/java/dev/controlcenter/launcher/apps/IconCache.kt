@@ -1,8 +1,10 @@
 package dev.controlcenter.launcher.apps
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,14 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
-/** An icon ready to draw. A [mask] is a one-colour shape for the caller to tint; otherwise it's the full icon. */
-class AppIcon(val bitmap: ImageBitmap, val mask: Boolean)
+/**
+ * An icon ready to draw. A [mask] is a one-colour shape for the caller to tint; otherwise it's the full icon.
+ * A mask's work-profile [badge], if any, is kept apart so it can be drawn on top untinted.
+ */
+class AppIcon(val bitmap: ImageBitmap, val mask: Boolean, val badge: ImageBitmap? = null)
 
 /** Loads app icons off the main thread and keeps the recent ones in memory, in colour or mono. */
 class IconCache(context: Context, private val sizePx: Int) {
 
     private val densityDpi = context.resources.displayMetrics.densityDpi
     private val packageManager = context.applicationContext.packageManager
+    private val resources = context.applicationContext.resources
     private val cache = LruCache<String, AppIcon>(MAX_ICONS)
 
     /** Bumped on every eviction so a load that started before it doesn't re-cache a stale icon. */
@@ -49,11 +55,17 @@ class IconCache(context: Context, private val sizePx: Int) {
         val monochrome = if (mono) (app.info.getIcon(densityDpi) as? AdaptiveIconDrawable)?.monochrome else null
         if (monochrome != null) {
             val shaped = AdaptiveIconDrawable(ColorDrawable(Color.TRANSPARENT), monochrome)
-            // The work-profile badge comes along and is tinted with the rest.
-            val badged = packageManager.getUserBadgedIcon(shaped, app.user)
-            return AppIcon(badged.toBitmap(sizePx, sizePx).asImageBitmap(), mask = true)
+            return AppIcon(shaped.toBitmap(sizePx, sizePx).asImageBitmap(), mask = true, badge = badge(app))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
+    }
+
+    /** The work-profile (or Private Space) badge alone, on a transparent icon-sized square; null for personal apps. */
+    private fun badge(app: AppInfo): ImageBitmap? {
+        val blank = BitmapDrawable(resources, Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888))
+        val badged = packageManager.getUserBadgedIcon(blank, app.user)
+        // The same drawable back means the user has no badge.
+        return if (badged === blank) null else badged.toBitmap(sizePx, sizePx).asImageBitmap()
     }
 
     private fun cacheKey(app: AppInfo, mono: Boolean) = (if (mono) "mono|" else "colour|") + app.key

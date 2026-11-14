@@ -129,6 +129,8 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 @Composable
 private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
     val icon: AppIcon? by produceState(icons.peek(app, mono), app, mono) {
+        // Drop the other mode's icon at once, so it's never drawn under this mode's filter.
+        value = icons.peek(app, mono)
         value = icons.load(app, mono)
     }
     val size = Modifier.size(iconSize)
@@ -139,7 +141,10 @@ private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean)
             mono -> GREYSCALE
             else -> null
         }
-        Image(bitmap = it.bitmap, contentDescription = null, modifier = size, colorFilter = filter)
+        Box(size) {
+            Image(bitmap = it.bitmap, contentDescription = null, modifier = size, colorFilter = filter)
+            it.badge?.let { badge -> Image(bitmap = badge, contentDescription = null, modifier = size) }
+        }
     } ?: Spacer(size)
 }
 
