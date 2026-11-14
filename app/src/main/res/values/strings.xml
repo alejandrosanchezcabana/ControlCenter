@@ -58,6 +58,7 @@
     <string name="widget_add_tile">+ Add widget</string>
     <string name="widget_unavailable">Widget unavailable</string>
     <string name="widget_picker_title">Widgets</string>
+    <string name="widget_picker_no_match">No widgets match</string>
     <string name="news_title">News</string>
     <string name="news_feeds">Feeds</string>
     <string name="news_empty">No articles yet.\nPull down to refresh.</string>

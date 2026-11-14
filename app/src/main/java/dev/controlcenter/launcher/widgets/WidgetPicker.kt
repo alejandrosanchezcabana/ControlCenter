@@ -12,23 +12,33 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.home.SearchField
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
 
-/** Bottom sheet listing installed widgets by app; tapping one starts adding it. */
+/** Bottom sheet listing installed widgets by app, with search; tapping one starts adding it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetPicker(
@@ -37,16 +47,52 @@ fun WidgetPicker(
     onDismiss: () -> Unit,
 ) {
     val options = remember { loadOptions() }
-    val byApp = remember(options) { options.groupBy { it.appLabel }.toList() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val byApp = remember(options, query) {
+        WidgetSearch.filter(options, query, WidgetOption::appLabel, WidgetOption::label)
+            .groupBy { it.appLabel }
+            .toList()
+    }
     val spacing = LocalLook.current.letterSpacing
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+    // New results start from the top, not wherever the full list was scrolled to.
+    // Saved, so a recreation with the same query keeps the restored scroll position.
+    var scrolledFor by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != scrolledFor) {
+            scrolledFor = query
+            listState.scrollToItem(0)
+        }
+    }
+    // Open fully, so the search field stays above the keyboard.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Text(
             text = cased(stringResource(R.string.widget_picker_title)),
             style = MaterialTheme.typography.titleMedium,
             letterSpacing = spacing,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
-        LazyColumn(Modifier.navigationBarsPadding()) {
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            onGo = { focusManager.clearFocus() },
+            modifier = Modifier.padding(horizontal = 8.dp),
+            imeAction = ImeAction.Search,
+        )
+        // Full height even with few results, so the sheet doesn't jump while typing.
+        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), state = listState) {
+            if (byApp.isEmpty() && query.isNotBlank()) {
+                item(key = "empty") {
+                    Text(
+                        text = cased(stringResource(R.string.widget_picker_no_match)),
+                        letterSpacing = spacing,
+                        color = LocalContentColor.current.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    )
+                }
+            }
             byApp.forEach { (app, widgets) ->
                 item(key = "app-$app") {
                     Text(
