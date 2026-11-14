@@ -70,7 +70,7 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
 | --- | --- | --- | --- |
 | Clock | `ZonedDateTime.now()` | When the launcher comes to the front, then at the next of: a window start or end, a place hold running out, or the override's 04:00 end (a delay to that moment, not a ticker), and on `TIME_SET` and `TIMEZONE_CHANGED` broadcasts | None |
 | Android Auto | `androidx.car.app.connection.CarConnection.type` (LiveData: not connected, native, projection) | Observed while started; it updates by itself on connect and disconnect | None |
-| Place | `LocationManager` fused provider: last known fix if it's under 2 minutes old, else `getCurrentLocation` with a 10 s timeout. Unlike `WeatherRepository`, there's no fallback to an older fix: a timeout counts as no new fix | When the launcher comes to the front, and 2 minutes before a place hold runs out while it stays there, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
+| Place | `LocationManager` fused provider: last known fix only if it's under 30 s old and its accuracy is within the smallest place radius, else `getCurrentLocation` with a 10 s timeout. Unlike `WeatherRepository`, there's no fallback to an older fix: a timeout counts as no new fix | When the launcher comes to the front, and 2 minutes before a place hold runs out while it stays there, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
 
 ### Notes per signal
 
