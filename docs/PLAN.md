@@ -71,7 +71,7 @@ The launcher's own RSS/Atom reader. The feed list is configurable in its setting
 2. **M1 - Launcher basics:** default home, app list, favorites, A-Z rail, search. Done.
 3. **M2 - Pager and widget host:** three pages, widget stacks with widths and heights, and the real widgets tested (Outlook, Finance, Calendar, Samsung gauges, activity rings, Health, Duolingo), plus the nested swipe. Done.
 4. **M3 - Weather and news:** the Open-Meteo header and the RSS reader with settings. Done.
-5. **M4 - Extras:** added pages with an indicator, and a polish pass. Pages are done, and the polish pass is in progress.
+5. **M4 - Extras:** added pages with an indicator, and a polish pass. Done.
 6. **Done along the way:**
    - styles and looks
    - the Industrial design and the app icon
