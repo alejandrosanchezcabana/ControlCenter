@@ -68,13 +68,13 @@ fun NowPlayingStrip(now: NowPlaying, actions: MediaActions, modifier: Modifier =
     }
 }
 
-/** A 40dp touch target around a 12dp drawn mark, named [label] for accessibility. */
+/** A 48dp touch target (the accessibility minimum) around a 12dp drawn mark, named [label] for accessibility. */
 @Composable
 private fun Mark(label: Int, color: Color, onClick: () -> Unit, draw: DrawScope.(Color) -> Unit) {
     val name = stringResource(label)
     Box(
         Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             // The mark is only drawn, so the button needs its name for TalkBack.
             .semantics { contentDescription = name },
