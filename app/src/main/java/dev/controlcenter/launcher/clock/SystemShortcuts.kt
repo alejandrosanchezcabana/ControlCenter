@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.os.Process
 import android.provider.AlarmClock
 import android.provider.CalendarContract
@@ -20,14 +21,22 @@ class SystemShortcuts(private val context: Context) {
 
     /**
      * Opens the clock app like its icon would. Its SHOW_ALARMS screen can't be started directly:
-     * Samsung Clock requires the SET_ALARM permission for it. That intent stays as the fallback,
-     * for when no single app handles it or the handler has no launcher activity.
+     * Samsung Clock requires the SET_ALARM permission for it, also when picked from a chooser.
+     * So pick the clock app ourselves: the default SHOW_ALARMS handler if one is set, else the
+     * first handler with a launcher activity. The intent itself is only the last resort.
      */
     fun openClock() {
         start(R.string.clock_label) {
             val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val handler = context.packageManager.resolveActivity(showAlarms, 0)?.activityInfo?.packageName
-            val app = handler?.let { launcherApps.getActivityList(it, Process.myUserHandle()).firstOrNull() }
+            val pm = context.packageManager
+            // With several handlers and no default, resolveActivity returns the system chooser ("android").
+            val default = pm.resolveActivity(showAlarms, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName?.takeIf { it != "android" }
+            val handlers = pm.queryIntentActivities(showAlarms, PackageManager.MATCH_DEFAULT_ONLY)
+                .map { it.activityInfo.packageName }
+            val app = (listOfNotNull(default) + handlers).distinct().firstNotNullOfOrNull { packageName ->
+                launcherApps.getActivityList(packageName, Process.myUserHandle()).firstOrNull()
+            }
             if (app != null) {
                 launcherApps.startMainActivity(app.componentName, app.user, null, null)
             } else {
