@@ -12,6 +12,7 @@ class WidgetSearchTest {
         W("Outlook", "Agenda"),
         W("Samsung Health", "Daily activity"),
         W("Météo", "Prévisions"),
+        W("Coffee", "Cafe menu"),
     )
 
     private fun search(query: String) = WidgetSearch.filter(items, query, W::app, W::label)
@@ -31,13 +32,13 @@ class WidgetSearchTest {
     @Test
     fun `ignores accents both ways`() {
         assertEquals(listOf(items[3]), search("meteo"))
-        assertEquals(listOf(items[3]), search("prévi"))
+        assertEquals(listOf(items[4]), search("café"))
     }
 
     @Test
     fun `keeps original order across matches`() {
-        // "o": Google Calendar, Outlook and Météo match; Samsung Health's labels have no "o".
-        assertEquals(listOf(items[0], items[1], items[3]), search("o"))
+        // "o": Google Calendar, Outlook, Météo and Coffee match; Samsung Health's labels have no "o".
+        assertEquals(listOf(items[0], items[1], items[3], items[4]), search("o"))
     }
 
     @Test

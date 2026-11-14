@@ -57,7 +57,14 @@ fun WidgetPicker(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     // New results start from the top, not wherever the full list was scrolled to.
-    LaunchedEffect(query) { listState.scrollToItem(0) }
+    // Saved, so a recreation with the same query keeps the restored scroll position.
+    var scrolledFor by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != scrolledFor) {
+            scrolledFor = query
+            listState.scrollToItem(0)
+        }
+    }
     // Open fully, so the search field stays above the keyboard.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
