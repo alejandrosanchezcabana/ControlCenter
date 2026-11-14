@@ -45,4 +45,11 @@
     <string name="look_large">Large</string>
     <string name="look_serif">Serif</string>
     <string name="look_industrial">Industrial</string>
+    <string name="widget_add">Add widget</string>
+    <string name="widget_remove">Remove widget</string>
+    <string name="widget_add_tile">+ Add widget</string>
+    <string name="widget_unavailable">Widget unavailable</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="news_title">News</string>
+    <string name="news_coming">Feeds arrive in M3</string>
 </resources>

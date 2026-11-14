@@ -1,6 +1,7 @@
 package dev.controlcenter.launcher.home
 
 import android.Manifest
+import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +65,11 @@ import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.widgets.WidgetPicker
+import dev.controlcenter.launcher.widgets.WidgetStack
+import dev.controlcenter.launcher.widgets.WidgetStackView
+import dev.controlcenter.launcher.widgets.WidgetsViewModel
+import kotlinx.coroutines.launch
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
@@ -68,14 +78,20 @@ import dev.controlcenter.launcher.style.StylePicker
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    widgets: WidgetsViewModel,
     isDefaultHome: Boolean,
     onSetDefaultHome: () -> Unit,
+    onAddWidget: (WidgetStack, AppWidgetProviderInfo) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
-    // Wallpaper only for the few milliseconds until the saved style is read.
+    val loadedStacks by widgets.stacks.collectAsStateWithLifecycle()
+    // Wallpaper only for the few milliseconds until the saved style and widgets are read.
     val style = loadedStyle ?: return
+    val stacks = loadedStacks ?: return
+    val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { PAGE_COUNT }
+    val scope = rememberCoroutineScope()
     val look = style.look.look
     var stylePickerOpen by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -91,14 +107,20 @@ fun HomeScreen(
     LaunchedEffect(viewModel) {
         viewModel.resets.collect {
             stylePickerOpen = false
+            widgets.closePicker()
+            if (pagerState.currentPage != MAIN_PAGE) scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
             focusManager.clearFocus()
             // Non-suspending: scrollToItem would wait for a list that isn't laid out yet.
             allAppsListState.requestScrollToItem(0)
         }
     }
 
-    // A launcher never exits on Back; it only steps back to favorites.
+    // A launcher never exits on Back; it steps back to Main, then to favorites.
     BackHandler {
+        if (pagerState.currentPage != MAIN_PAGE) {
+            scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
+            return@BackHandler
+        }
         if (viewModel.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
         if (viewModel.query.isNotEmpty()) focusManager.clearFocus()
         viewModel.back()
@@ -112,72 +134,92 @@ fun HomeScreen(
     )
 
     LookTheme(look) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .imePadding(),
-        ) {
-            if (!isDefaultHome) {
-                TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
-                }
-            }
+        HorizontalPager(
+            state = pagerState,
+            // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxSize(),
+        ) { page ->
+            when (page) {
+                NEWS_PAGE -> NewsPage()
+                WIDGETS_PAGE -> WidgetsPage(stacks[WidgetStack.Page].orEmpty(), widgets)
+                else ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .systemBarsPadding()
+                        .imePadding(),
+                ) {
+                    if (!isDefaultHome) {
+                        TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                        }
+                    }
 
-            // Resting state only: the all-apps list and search results get the full height.
-            if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
-                ClockHeader(
-                    style = style.clock,
-                    weather = weather,
-                    actions = HeaderActions(
-                        onClock = viewModel::openClock,
-                        onCalendar = viewModel::openCalendar,
-                        onWeather = viewModel::openWeather,
-                        onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                        onLongPress = { stylePickerOpen = true },
-                    ),
-                )
-            }
-
-            Row(Modifier.weight(1f)) {
-                Box(Modifier.weight(1f).fillMaxSize()) {
-                    when {
-                        viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
-                        state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
-                        else -> FavoritesList(
-                            state = state,
-                            icons = viewModel.icons,
-                            actions = AppActions(
-                                onLaunch = actions.onLaunch,
-                                onToggleFavorite = actions.onToggleFavorite,
-                                onAppInfo = actions.onAppInfo,
-                                onUninstall = actions.onUninstall,
-                                onMove = viewModel::moveFavorite,
+                    // Resting state only: the all-apps list and search results get the full height.
+                    if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
+                        ClockHeader(
+                            style = style.clock,
+                            weather = weather,
+                            actions = HeaderActions(
+                                onClock = viewModel::openClock,
+                                onCalendar = viewModel::openCalendar,
+                                onWeather = viewModel::openWeather,
+                                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                                onLongPress = { stylePickerOpen = true },
                             ),
-                            canUninstall = viewModel::canUninstall,
+                        )
+                        WidgetStackView(
+                            stack = WidgetStack.Main,
+                            ids = stacks[WidgetStack.Main].orEmpty(),
+                            repository = widgets.repository,
+                            onAdd = widgets::openPicker,
+                            onRemove = widgets::remove,
+                            modifier = Modifier.fillMaxWidth().height(MAIN_STACK_HEIGHT),
                         )
                     }
-                }
-                val available = remember(state.sections) { state.sections.map { it.first } }
-                AlphabetRail(
-                    letters = AppIndex.RAIL,
-                    available = available.toSet(),
-                    onLetter = { letter ->
-                        val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                        focusManager.clearFocus()
-                        viewModel.onQueryChange("")
-                        viewModel.showAllApps()
-                        allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
-                    },
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            }
 
-            SearchField(
-                query = viewModel.query,
-                onQueryChange = viewModel::onQueryChange,
-                onGo = { results.firstOrNull()?.let(viewModel::launch) },
-            )
+                    Row(Modifier.weight(1f)) {
+                        Box(Modifier.weight(1f).fillMaxSize()) {
+                            when {
+                                viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
+                                state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
+                                else -> FavoritesList(
+                                    state = state,
+                                    icons = viewModel.icons,
+                                    actions = AppActions(
+                                        onLaunch = actions.onLaunch,
+                                        onToggleFavorite = actions.onToggleFavorite,
+                                        onAppInfo = actions.onAppInfo,
+                                        onUninstall = actions.onUninstall,
+                                        onMove = viewModel::moveFavorite,
+                                    ),
+                                    canUninstall = viewModel::canUninstall,
+                                )
+                            }
+                        }
+                        val available = remember(state.sections) { state.sections.map { it.first } }
+                        AlphabetRail(
+                            letters = AppIndex.RAIL,
+                            available = available.toSet(),
+                            onLetter = { letter ->
+                                val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                focusManager.clearFocus()
+                                viewModel.onQueryChange("")
+                                viewModel.showAllApps()
+                                allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
+                            },
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+
+                    SearchField(
+                        query = viewModel.query,
+                        onQueryChange = viewModel::onQueryChange,
+                        onGo = { results.firstOrNull()?.let(viewModel::launch) },
+                    )
+                }
+            }
         }
 
         if (stylePickerOpen) {
@@ -188,8 +230,52 @@ fun HomeScreen(
                 onDismiss = { stylePickerOpen = false },
             )
         }
+        widgets.pickerFor?.let { stack ->
+            WidgetPicker(
+                loadOptions = widgets::options,
+                onPick = { info -> onAddWidget(stack, info) },
+                onDismiss = widgets::closePicker,
+            )
+        }
     }
 }
+
+@Composable
+private fun NewsPage() {
+    val look = LocalLook.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(24.dp),
+    ) {
+        Text(cased(stringResource(R.string.news_title)), fontSize = 28.sp, letterSpacing = look.letterSpacing)
+        Text(
+            text = cased(stringResource(R.string.news_coming)),
+            color = LocalContentColor.current.copy(alpha = 0.6f),
+            letterSpacing = look.letterSpacing,
+        )
+    }
+}
+
+@Composable
+private fun WidgetsPage(ids: List<Int>, widgets: WidgetsViewModel) {
+    WidgetStackView(
+        stack = WidgetStack.Page,
+        ids = ids,
+        repository = widgets.repository,
+        onAdd = widgets::openPicker,
+        onRemove = widgets::remove,
+        // Fills the page down to the bottom edge: there's no dock.
+        modifier = Modifier.fillMaxSize().systemBarsPadding(),
+    )
+}
+
+private const val NEWS_PAGE = 0
+private const val MAIN_PAGE = 1
+private const val WIDGETS_PAGE = 2
+private const val PAGE_COUNT = 3
+private val MAIN_STACK_HEIGHT = 168.dp
 
 /** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
 private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {
