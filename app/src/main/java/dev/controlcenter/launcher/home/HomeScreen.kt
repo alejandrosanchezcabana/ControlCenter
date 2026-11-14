@@ -96,6 +96,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val look = style.look.look
     var stylePickerOpen by remember { mutableStateOf(false) }
+    var railHoldsLayout by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -159,7 +160,9 @@ fun HomeScreen(
                     }
 
                     // Resting state only: the all-apps list and search results get the full height.
-                    if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
+                    // While a finger is on the rail the header stays, so the rail doesn't grow
+                    // under the finger and land on another letter; it hides on release.
+                    if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) || railHoldsLayout) {
                         ClockHeader(
                             style = style.clock,
                             weather = weather,
@@ -206,6 +209,11 @@ fun HomeScreen(
                         AlphabetRail(
                             letters = AppIndex.RAIL,
                             available = available.toSet(),
+                            onTouching = { touching ->
+                                // Only hold a layout that has the header: from search or the
+                                // list there is nothing to keep.
+                                railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty()
+                            },
                             onLetter = { letter ->
                                 val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
                                 focusManager.clearFocus()

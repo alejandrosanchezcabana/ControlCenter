@@ -37,9 +37,12 @@ fun AlphabetRail(
     available: Set<Char>,
     onLetter: (Char) -> Unit,
     modifier: Modifier = Modifier,
+    /** Finger down (true) and up (false); callers keep the layout still in between. */
+    onTouching: (Boolean) -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
     val currentOnLetter by rememberUpdatedState(onLetter)
+    val currentOnTouching by rememberUpdatedState(onTouching)
     var active by remember { mutableStateOf<Char?>(null) }
     var heightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -70,16 +73,22 @@ fun AlphabetRail(
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    select(letterAt(down.position.y))
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (change.pressed) {
-                            change.consume()
-                            select(letterAt(change.position.y))
-                        }
-                    } while (change.pressed)
-                    active = null
+                    currentOnTouching(true)
+                    try {
+                        select(letterAt(down.position.y))
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.pressed) {
+                                change.consume()
+                                select(letterAt(change.position.y))
+                            }
+                        } while (change.pressed)
+                    } finally {
+                        // Also on cancellation, so the caller never stays stuck holding its layout.
+                        active = null
+                        currentOnTouching(false)
+                    }
                 }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
