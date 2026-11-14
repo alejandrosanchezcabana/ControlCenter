@@ -19,8 +19,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** What's playing, for the strip under the clock. */
-class NowPlaying(val title: String, val artist: String?, val playing: Boolean, internal val controller: MediaController)
+/** What's playing, for the strip under the clock. [canPrevious] and [canNext] say whether the app can skip. */
+class NowPlaying(
+    val title: String,
+    val artist: String?,
+    val playing: Boolean,
+    val canPrevious: Boolean,
+    val canNext: Boolean,
+    internal val controller: MediaController,
+)
 
 /**
  * Follows the phone's media sessions (Spotify, YouTube Music, podcasts...) and exposes the one to
@@ -117,10 +124,13 @@ class MediaWatcher(context: Context) {
     private fun update() {
         val picked = MediaPick.choose(controllers, { it.playbackState?.state }, { title(it) != null })
         _nowPlaying.value = picked?.let { controller ->
+            val actions = controller.playbackState?.actions ?: 0L
             NowPlaying(
                 title = title(controller).orEmpty(),
                 artist = controller.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() },
                 playing = MediaPick.isPlaying(controller.playbackState?.state),
+                canPrevious = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L,
+                canNext = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L,
                 controller = controller,
             )
         }

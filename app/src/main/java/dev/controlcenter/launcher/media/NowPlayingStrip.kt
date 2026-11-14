@@ -38,7 +38,8 @@ class MediaActions(
 
 /**
  * One line under the clock while something plays (or is paused): "TITLE · ARTIST" in the
- * header's secondary text, then previous, play/pause and next as plain drawn marks. The marks
+ * header's secondary text, then previous, play/pause and next (skips only when the app supports
+ * them) as plain drawn marks. The marks
  * are drawn rather than typed, since media symbols can turn into colour emoji.
  */
 @Composable
@@ -58,11 +59,12 @@ fun NowPlayingStrip(now: NowPlaying, actions: MediaActions, modifier: Modifier =
                 .clickable(onClickLabel = stringResource(R.string.media_open)) { actions.onOpen(now) }
                 .padding(vertical = 10.dp),
         )
-        Mark(R.string.media_previous, color, { actions.onPrevious(now) }) { previous(it) }
+        // Skips only show when the app supports them (live radio, for one, doesn't).
+        if (now.canPrevious) Mark(R.string.media_previous, color, { actions.onPrevious(now) }) { previous(it) }
         Mark(if (now.playing) R.string.media_pause else R.string.media_play, color, { actions.onPlayPause(now) }) {
             if (now.playing) pause(it) else play(it)
         }
-        Mark(R.string.media_next, color, { actions.onNext(now) }) { next(it) }
+        if (now.canNext) Mark(R.string.media_next, color, { actions.onNext(now) }) { next(it) }
     }
 }
 
