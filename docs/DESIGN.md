@@ -32,7 +32,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Brand white | `#F2F2F2` | The icon mark only. UI text uses the dynamic (wallpaper-based) theme's `onBackground`, not this value. |
 | Faint | content colour (`onBackground`) at 12%; white at 14% in the icon | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
-| Hairline | content colour at 30–50% | Tick rules, search underline |
+| Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
 | Accent red | `#E5322D` | Live, selected or actionable: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
 
 - The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
