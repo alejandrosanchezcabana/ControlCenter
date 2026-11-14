@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper, light on dark.
-2. **One accent.** Red is the only colour the launcher adds, and it only means state: what's live (the clock's dot) or selected (the current stack dot, the touched letter). Each control has at most one red mark. Red is never decoration.
+2. **One accent.** Red is the only colour the launcher adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration.
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -33,7 +33,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Faint | content colour (`onBackground`) at 12%; white at 14% in the icon | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at 30–50% | Tick rules, search underline |
-| Accent red | `#E5322D` | Live or selected only: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons |
+| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
 
 - The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
 - Status and system bars always use light icons with no scrim (`SystemBarStyle.dark`, transparent).
@@ -64,7 +64,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Motion and feedback
 
 - Motion is short and functional: page swipes and list jumps. There are no decorative animations, bounces or parallax.
-- Haptics are reserved for long-press (built into `combinedClickable`) and letter changes on the rail.
+- Haptics are reserved for long-press (from `combinedClickable`, or `HapticFeedbackConstants.LONG_PRESS` on widget host views) and letter changes on the rail.
 
 ## Copy
 
@@ -77,7 +77,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Do | Don't |
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content |
-| Use red only for live or selected state, one per control | Use red for decoration or emphasis |
+| Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
 | Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |
 | Keep the layout still under a finger | Hide or resize content mid-gesture |
