@@ -51,7 +51,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   $ADB connect $C
   ```
   If nothing shows up, wireless debugging is off. Ask Alex to turn it on in **Developer options → Wireless debugging**. A new pairing is only needed if the Mac was never paired or the pairing was revoked. In that case, ask for the six-digit code and pair with `$ADB pair <ip>:<pairing-port> <code>`. `mdns services` also lists the pairing port.
-- **The phone is shared too.** Other sessions may be testing their build on it. Before `adb install`, message the other sessions on this repo, say what you're installing, and wait for them to be free. Tell them when you're done.
+- **The phone is shared too.** Other sessions may be testing their build on it. Before any `adb install` (including the post-merge one), message the other sessions on this repo the same way as above (`ListAgents`, then `SendMessage`), say what you're installing, and wait for them to be free. If no other session is running on this repo, go ahead. If one doesn't answer, ask Alex. Tell them when you're done.
 - **Install and launch:**
   ```bash
   $ADB -s $C install -r app/build/outputs/apk/debug/app-debug.apk
