@@ -33,6 +33,10 @@
     <string name="style_clock">Clock</string>
     <string name="style_look">Look</string>
     <string name="style_wallpaper">Wallpaper</string>
+    <string name="style_icons">Icons</string>
+    <string name="icons_colour">Colour</string>
+    <string name="icons_mono">Mono</string>
+    <string name="icons_off">Off</string>
     <string name="wallpaper_photo">Photo</string>
     <string name="wallpaper_system">System</string>
     <string name="wallpaper_system_picker">System wallpapers</string>
@@ -60,7 +64,7 @@
     <string name="clock_style_compact">Compact</string>
     <string name="clock_style_industrial">Industrial</string>
     <string name="look_default">Default</string>
-    <string name="look_text_only">Text only</string>
+    <string name="look_text_only">Light</string>
     <string name="look_compact">Compact</string>
     <string name="look_large">Large</string>
     <string name="look_serif">Serif</string>

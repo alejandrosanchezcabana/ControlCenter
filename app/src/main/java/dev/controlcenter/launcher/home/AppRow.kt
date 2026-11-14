@@ -15,13 +15,16 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,8 +32,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.apps.AppIcon
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
+import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
 
@@ -71,7 +76,7 @@ fun AppRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (look.showIcons) {
-                AppIcon(app, icons, look.iconSize)
+                AppIcon(app, icons, look.iconSize, mono = look.icons == IconStyle.Mono)
                 Spacer(Modifier.width(16.dp))
             }
             Text(
@@ -123,10 +128,24 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp) {
-    val icon: ImageBitmap? by produceState(icons.peek(app), app) {
-        value = icons.load(app)
+private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
+    // A fresh state per app and mode, so the other mode's icon is never drawn under this mode's filter.
+    val icon: AppIcon? = key(app, mono) {
+        produceState(icons.peek(app, mono)) { value = icons.load(app, mono) }.value
     }
     val size = Modifier.size(iconSize)
-    icon?.let { Image(bitmap = it, contentDescription = null, modifier = size) } ?: Spacer(size)
+    val tint = LocalContentColor.current
+    icon?.let {
+        val filter = when {
+            it.mask -> ColorFilter.tint(tint)
+            mono -> GREYSCALE
+            else -> null
+        }
+        Box(size) {
+            Image(bitmap = it.bitmap, contentDescription = null, modifier = size, colorFilter = filter)
+            it.badge?.let { badge -> Image(bitmap = badge, contentDescription = null, modifier = size) }
+        }
+    } ?: Spacer(size)
 }
+
+private val GREYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })

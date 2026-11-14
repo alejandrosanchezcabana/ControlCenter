@@ -20,6 +20,7 @@ import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
 import dev.controlcenter.launcher.favorites.FavoritesStore
 import dev.controlcenter.launcher.style.ClockStyle
+import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.LookStyle
 import dev.controlcenter.launcher.style.StyleSettings
@@ -71,6 +72,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLookStyle(style: LookStyle) {
         viewModelScope.launch { styleStore.setLook(style) }
+    }
+
+    fun setIconStyle(style: IconStyle) {
+        viewModelScope.launch { styleStore.setIcons(style) }
     }
 
     suspend fun wallpaperThumbnail(design: DesignWallpaper, widthPx: Int): ImageBitmap =
