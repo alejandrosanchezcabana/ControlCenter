@@ -124,7 +124,7 @@ fun ClockHeader(
             )
             WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true, singleLine = true)
         }
-        ClockStyle.Tech -> Column(padded) {
+        ClockStyle.Industrial -> Column(padded) {
             DotMatrixText(parts.time, Modifier.headerClick(actions.onClock, R.string.clock_label, actions))
             Spacer(Modifier.height(14.dp))
             TickRule()
@@ -135,21 +135,21 @@ fun ClockHeader(
                 Part(
                     parts.shortDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
                     fontSize = 14.sp, secondary = true, singleLine = true,
-                    fontFamily = FontFamily.Monospace, letterSpacing = TECH_TRACKING,
+                    fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
                 )
             }
             Spacer(Modifier.height(2.dp))
             Row {
                 // Lines up with the date, past the accent dot.
                 Spacer(Modifier.width(17.dp))
-                WeatherPart(weather, actions, fontSize = 14.sp, singleLine = true, tech = true)
+                WeatherPart(weather, actions, fontSize = 14.sp, singleLine = true, industrial = true)
             }
         }
     }
 }
 
-/** Letter spacing for the Tech style's small monospace capitals. */
-private val TECH_TRACKING = 2.sp
+/** Letter spacing for the Industrial style's small monospace capitals. */
+private val INDUSTRIAL_TRACKING = 2.sp
 
 private class HeaderParts(
     val time: String,
@@ -182,12 +182,12 @@ private fun WeatherPart(
     center: Boolean = false,
     temperatureOnly: Boolean = false,
     singleLine: Boolean = false,
-    tech: Boolean = false,
+    industrial: Boolean = false,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val caps: (String) -> String = { if (tech) it.uppercase(locale) else it }
-    val family = if (tech) FontFamily.Monospace else null
-    val spacing = if (tech) TECH_TRACKING else TextUnit.Unspecified
+    val caps: (String) -> String = { if (industrial) it.uppercase(locale) else it }
+    val family = if (industrial) FontFamily.Monospace else null
+    val spacing = if (industrial) INDUSTRIAL_TRACKING else TextUnit.Unspecified
     when (weather) {
         WeatherUi.Hidden -> Unit
         WeatherUi.NeedsPermission -> Part(

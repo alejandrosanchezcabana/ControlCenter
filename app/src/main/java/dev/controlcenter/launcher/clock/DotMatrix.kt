@@ -1,6 +1,6 @@
 package dev.controlcenter.launcher.clock
 
-/** 5x7 dot-matrix glyphs for the Tech clock ('#' = lit dot). */
+/** 5x7 dot-matrix glyphs for the Industrial clock ('#' = lit dot). */
 object DotMatrix {
 
     const val ROWS = 7

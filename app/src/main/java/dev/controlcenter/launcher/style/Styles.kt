@@ -18,7 +18,7 @@ enum class ClockStyle(@param:StringRes val label: Int) {
     Stacked(R.string.clock_style_stacked),
     Centered(R.string.clock_style_centered),
     Compact(R.string.clock_style_compact),
-    Tech(R.string.clock_style_tech),
+    Industrial(R.string.clock_style_industrial),
 }
 
 /** Whole-launcher preset: typeface, text sizes, icons, spacing and search field. */
@@ -49,11 +49,11 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
         R.string.look_serif,
         Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, search = SearchStyle.Line),
     ),
-    Tech(
-        R.string.look_tech,
+    Industrial(
+        R.string.look_industrial,
         Look(
             FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 0.dp, rowPadding = 10.dp,
-            uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = TechRed,
+            uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = IndustrialRed,
         ),
     ),
 }
@@ -70,8 +70,8 @@ enum class SearchStyle {
     Ticks,
 }
 
-/** The one accent colour of the Tech style. */
-val TechRed = Color(0xFFE5322D)
+/** The one accent colour of the Industrial style. */
+val IndustrialRed = Color(0xFFE5322D)
 
 data class Look(
     val fontFamily: FontFamily,

@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.controlcenter.launcher.style.TechRed
+import dev.controlcenter.launcher.style.IndustrialRed
 
 /** LED-panel style text: lit dots for the glyph, faint dots for the rest of the grid. */
 @Composable
@@ -65,5 +65,5 @@ fun TickRule(modifier: Modifier = Modifier, color: Color = LocalContentColor.cur
 /** The single red accent: a small "recording" dot. */
 @Composable
 fun AccentDot(modifier: Modifier = Modifier) {
-    Box(modifier.size(7.dp).background(TechRed, CircleShape))
+    Box(modifier.size(7.dp).background(IndustrialRed, CircleShape))
 }

@@ -38,11 +38,11 @@
     <string name="clock_style_stacked">Stacked</string>
     <string name="clock_style_centered">Centered</string>
     <string name="clock_style_compact">Compact</string>
-    <string name="clock_style_tech">Tech</string>
+    <string name="clock_style_industrial">Industrial</string>
     <string name="look_default">Default</string>
     <string name="look_text_only">Text only</string>
     <string name="look_compact">Compact</string>
     <string name="look_large">Large</string>
     <string name="look_serif">Serif</string>
-    <string name="look_tech">Tech</string>
+    <string name="look_industrial">Industrial</string>
 </resources>
