@@ -12,6 +12,7 @@
     <string name="menu_uninstall">Uninstall</string>
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="clock_label">Clock</string>
+    <string name="calendar_label">Calendar</string>
     <string name="weather_label">Weather</string>
     <string name="weather_enable">Show weather</string>
     <string name="weather_summary">%1$d° %2$s</string>
