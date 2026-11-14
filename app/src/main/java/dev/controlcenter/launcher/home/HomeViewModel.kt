@@ -1,6 +1,10 @@
 package dev.controlcenter.launcher.home
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.controlcenter.launcher.apps.AppIndex
@@ -39,7 +43,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val icons: IconCache get() = repository.icons
 
-    private val query = MutableStateFlow("")
+    /**
+     * Search text. Snapshot state, not a flow, so the text field reads it back synchronously;
+     * a round trip through a flow drops keystrokes on fast or predictive input.
+     */
+    var query by mutableStateOf("")
+        private set
+
     private val mode = MutableStateFlow(HomeMode.Favorites)
 
     private val _resets = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -50,7 +60,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val apps = repository.apps().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val state: StateFlow<HomeState> =
-        combine(apps, favoritesStore.keys, query, mode) { apps, favoriteKeys, query, mode ->
+        combine(apps, favoritesStore.keys, snapshotFlow { query }, mode) { apps, favoriteKeys, query, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
             HomeState(
@@ -64,8 +74,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
-    fun setQuery(value: String) {
-        query.value = value
+    fun onQueryChange(value: String) {
+        query = value
     }
 
     fun showAllApps() {
@@ -75,13 +85,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Back: clear the search first, then leave the all-apps list. */
     fun back() {
         when {
-            query.value.isNotEmpty() -> query.value = ""
+            query.isNotEmpty() -> query = ""
             else -> mode.value = HomeMode.Favorites
         }
     }
 
     fun reset() {
-        query.value = ""
+        query = ""
         mode.value = HomeMode.Favorites
         _resets.tryEmit(Unit)
     }

@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +47,6 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
-import kotlinx.coroutines.launch
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
@@ -63,19 +61,19 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     val allAppsListState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
         viewModel.resets.collect {
             focusManager.clearFocus()
-            allAppsListState.scrollToItem(0)
+            // Non-suspending: scrollToItem would wait for a list that isn't laid out yet.
+            allAppsListState.requestScrollToItem(0)
         }
     }
 
     // A launcher never exits on Back; it only steps back to favorites.
     BackHandler {
-        if (state.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
-        if (state.query.isNotEmpty()) focusManager.clearFocus()
+        if (viewModel.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
+        if (viewModel.query.isNotEmpty()) focusManager.clearFocus()
         viewModel.back()
     }
 
@@ -101,7 +99,7 @@ fun HomeScreen(
         Row(Modifier.weight(1f)) {
             Box(Modifier.weight(1f).fillMaxSize()) {
                 when {
-                    state.query.isNotBlank() -> SearchResults(state, viewModel.icons, actions, viewModel::canUninstall)
+                    viewModel.query.isNotBlank() -> SearchResults(state, viewModel.icons, actions, viewModel::canUninstall)
                     state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
                     else -> FavoritesList(
                         state = state,
@@ -124,17 +122,17 @@ fun HomeScreen(
                 onLetter = { letter ->
                     val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
                     focusManager.clearFocus()
-                    viewModel.setQuery("")
+                    viewModel.onQueryChange("")
                     viewModel.showAllApps()
-                    scope.launch { allAppsListState.scrollToItem(sectionStartIndex(state.sections, section)) }
+                    allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
                 },
                 modifier = Modifier.padding(vertical = 8.dp),
             )
         }
 
         SearchField(
-            query = state.query,
-            onQueryChange = viewModel::setQuery,
+            query = viewModel.query,
+            onQueryChange = viewModel::onQueryChange,
             onGo = { state.results.firstOrNull()?.let(viewModel::launch) },
         )
     }
