@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,8 @@ import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.cased
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -66,6 +69,8 @@ fun AppRow(
     canUninstall: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var shortcuts by remember(app) { mutableStateOf(emptyList<AppShortcut>()) }
+    val scope = rememberCoroutineScope()
     val look = LocalLook.current
     val locale = LocalConfiguration.current.locales[0]
 
@@ -76,7 +81,15 @@ fun AppRow(
                 .combinedClickable(
                     onClick = { actions.onLaunch(app) },
                     // combinedClickable already vibrates on long-press.
-                    onLongClick = { menuOpen = true },
+                    onLongClick = {
+                        // Shortcuts load before the menu opens, so it opens at its final size and no item
+                        // moves under a finger. Fresh each time: apps change their shortcuts. A slow load
+                        // opens the menu without them rather than keeping the finger waiting.
+                        scope.launch {
+                            shortcuts = withTimeoutOrNull(SHORTCUTS_TIMEOUT_MS) { actions.shortcuts?.invoke(app) }.orEmpty()
+                            menuOpen = true
+                        }
+                    },
                 )
                 .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -96,10 +109,6 @@ fun AppRow(
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            // Loaded each time the menu opens, since an app can change its shortcuts at any time.
-            val shortcuts by produceState(emptyList<AppShortcut>(), app, menuOpen) {
-                value = if (menuOpen) actions.shortcuts?.invoke(app).orEmpty() else emptyList()
-            }
             val onShortcut = actions.onShortcut
             if (shortcuts.isNotEmpty() && onShortcut != null) {
                 shortcuts.forEach { shortcut ->
@@ -162,6 +171,7 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
 }
 
 private val SHORTCUT_ICON_SIZE = 20.dp
+private const val SHORTCUTS_TIMEOUT_MS = 300L
 
 @Composable
 private fun MenuItem(label: Int, onClick: () -> Unit) {
