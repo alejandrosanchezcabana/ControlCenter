@@ -110,6 +110,10 @@ class WidgetsViewModel(
         viewModelScope.launch { repository.setCellWidth(anchor, width) }
     }
 
+    fun setRowHeight(height: RowHeight) {
+        viewModelScope.launch { repository.setRowHeight(height) }
+    }
+
     fun moveCell(index: Int, delta: Int) {
         viewModelScope.launch { repository.moveCell(index, delta) }
     }

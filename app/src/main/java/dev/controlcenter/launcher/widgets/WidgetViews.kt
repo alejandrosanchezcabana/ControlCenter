@@ -46,7 +46,7 @@ import dev.controlcenter.launcher.style.cased
 class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
 
 /**
- * Main's widget row: cells side by side, each a swipeable stack. A cell's width follows
+ * Main's widget row: cells side by side, each a swipeable stack, all at the row's [RowHeight]. A cell's width follows
  * the widest default size of its widgets, so a 2x1 gauge and a 4x2 calendar share fairly.
  */
 @Composable
@@ -57,6 +57,7 @@ fun WidgetRow(
     onRemove: (Int) -> Unit,
     onMoveCell: (Int, Int) -> Unit,
     onResize: (Int, CellWidth) -> Unit,
+    onHeight: (RowHeight) -> Unit,
     onSettings: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +86,9 @@ fun WidgetRow(
                                 CellWidth.entries.filter { it != width }.forEach { option ->
                                     add(WidgetMenuItem(option.label) { onResize(id, option) })
                                 }
+                            }
+                            RowHeight.entries.filter { it != layout.height }.forEach { option ->
+                                add(WidgetMenuItem(option.label) { onHeight(option) })
                             }
                             if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
                             if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
@@ -275,6 +279,13 @@ private val DOTS_HEIGHT = 17.dp
  */
 private fun settingsItem(repository: WidgetRepository, id: Int, onSettings: (Int) -> Unit): WidgetMenuItem? =
     repository.info(id)?.let(repository::settingsActivity)?.let { WidgetMenuItem(R.string.widget_settings) { onSettings(id) } }
+
+private val RowHeight.label: Int
+    get() = when (this) {
+        RowHeight.Short -> R.string.widget_height_short
+        RowHeight.Medium -> R.string.widget_height_medium
+        RowHeight.Tall -> R.string.widget_height_tall
+    }
 
 private val CellWidth.label: Int
     get() = when (this) {

@@ -181,8 +181,9 @@ fun HomeScreen(
                             onRemove = widgets::remove,
                             onMoveCell = widgets::moveCell,
                             onResize = widgets::setCellWidth,
+                            onHeight = widgets::setRowHeight,
                             onSettings = onWidgetSettings,
-                            modifier = Modifier.fillMaxWidth().height(MAIN_ROW_HEIGHT),
+                            modifier = Modifier.fillMaxWidth().height(widgetLayout.height.dp.dp),
                         )
                     }
 
@@ -278,7 +279,6 @@ private const val NEWS_PAGE = 0
 private const val MAIN_PAGE = 1
 private const val WIDGETS_PAGE = 2
 private const val PAGE_COUNT = 3
-private val MAIN_ROW_HEIGHT = 168.dp
 
 /** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
 private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {

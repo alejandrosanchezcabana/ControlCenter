@@ -10,6 +10,8 @@ data class WidgetLayout(
     val page: List<Int> = emptyList(),
     /** Row cell widths, keyed by a widget in the cell; see [WidgetIds.widthOf]. */
     val widths: Map<Int, CellWidth> = emptyMap(),
+    /** Height of Main's widget row; every cell shares it. */
+    val height: RowHeight = RowHeight.Medium,
 ) {
     val allIds: List<List<Int>> get() = row + listOf(page)
 
@@ -21,6 +23,19 @@ enum class CellWidth(val weight: Int) {
     Narrow(3),
     Half(5),
     Wide(7),
+}
+
+/** Height of Main's widget row, in dp. Medium is the original fixed height. */
+enum class RowHeight(val dp: Int) {
+    Short(128),
+    Medium(168),
+    Tall(224),
+    ;
+
+    companion object {
+        /** A stored name back to a height; unknown or missing falls back to [Medium]. */
+        fun parse(name: String?): RowHeight = entries.firstOrNull { it.name == name } ?: Medium
+    }
 }
 
 /** Where a widget being added will go. */
