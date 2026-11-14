@@ -17,27 +17,30 @@ sealed interface AddTarget {
     /** The Widgets page stack. */
     data object Page : AddTarget
 
-    /** Into the existing row cell at [cell], as another page of its stack. */
-    data class RowCell(val cell: Int) : AddTarget
+    /**
+     * Into the row cell that holds widget [anchor], as another page of its stack. Cells are
+     * found by a widget they contain, not by position, because the row can change while the
+     * widget's setup screen is open.
+     */
+    data class RowCell(val anchor: Int) : AddTarget
 
-    /** A new row cell inserted at [index], beside the others. */
-    data class RowNewCell(val index: Int) : AddTarget
+    /** A new row cell right after the cell holding widget [after]; null means first. */
+    data class RowNewCell(val after: Int?) : AddTarget
 
     /** Compact form for saved state. */
     fun encode(): String = when (this) {
         Page -> "page"
-        is RowCell -> "cell:$cell"
-        is RowNewCell -> "new:$index"
+        is RowCell -> "cell:$anchor"
+        is RowNewCell -> "new:${after ?: "start"}"
     }
 
     companion object {
         fun decode(value: String?): AddTarget? {
             if (value == "page") return Page
-            val (kind, number) = value?.split(':')?.takeIf { it.size == 2 } ?: return null
-            val index = number.toIntOrNull()?.takeIf { it >= 0 } ?: return null
+            val (kind, arg) = value?.split(':')?.takeIf { it.size == 2 } ?: return null
             return when (kind) {
-                "cell" -> RowCell(index)
-                "new" -> RowNewCell(index)
+                "cell" -> arg.toIntOrNull()?.let(::RowCell)
+                "new" -> if (arg == "start") RowNewCell(null) else arg.toIntOrNull()?.let(::RowNewCell)
                 else -> null
             }
         }

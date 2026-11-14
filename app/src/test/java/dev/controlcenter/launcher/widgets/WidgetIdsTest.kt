@@ -30,12 +30,13 @@ class WidgetIdsTest {
     }
 
     @Test
-    fun `row edits`() {
+    fun `row edits find cells by the widgets they hold`() {
         val row = listOf(listOf(1), listOf(2, 3))
-        assertEquals(listOf(listOf(1, 9), listOf(2, 3)), WidgetIds.addToCell(row, 0, 9))
-        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(9)), WidgetIds.addToCell(row, 5, 9))
-        assertEquals(listOf(listOf(1), listOf(9), listOf(2, 3)), WidgetIds.insertCell(row, 1, 9))
-        assertEquals(listOf(listOf(9), listOf(1), listOf(2, 3)), WidgetIds.insertCell(row, -4, 9))
+        assertEquals(listOf(listOf(1), listOf(2, 3, 9)), WidgetIds.addToCellOf(row, 3, 9))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(9)), WidgetIds.addToCellOf(row, 42, 9))
+        assertEquals(listOf(listOf(1), listOf(9), listOf(2, 3)), WidgetIds.insertCellAfter(row, 1, 9))
+        assertEquals(listOf(listOf(9), listOf(1), listOf(2, 3)), WidgetIds.insertCellAfter(row, null, 9))
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(9)), WidgetIds.insertCellAfter(row, 42, 9))
         assertEquals(listOf(listOf(2, 3)), WidgetIds.removeFromRow(row, 1))
         assertEquals(listOf(listOf(1), listOf(3)), WidgetIds.removeFromRow(row, 2))
         assertEquals(listOf(listOf(2, 3), listOf(1)), WidgetIds.moveCell(row, 0, 1))
@@ -51,11 +52,11 @@ class WidgetIdsTest {
 
     @Test
     fun `add targets round-trip through saved state`() {
-        listOf(AddTarget.Page, AddTarget.RowCell(2), AddTarget.RowNewCell(0)).forEach {
+        listOf(AddTarget.Page, AddTarget.RowCell(2), AddTarget.RowNewCell(7), AddTarget.RowNewCell(null)).forEach {
             assertEquals(it, AddTarget.decode(it.encode()))
         }
         assertNull(AddTarget.decode(null))
-        assertNull(AddTarget.decode("cell:-1"))
+        assertNull(AddTarget.decode("cell:x"))
         assertNull(AddTarget.decode("bogus:1"))
     }
 }

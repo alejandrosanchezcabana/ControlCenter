@@ -20,13 +20,17 @@ object WidgetIds {
 
     fun formatRow(row: List<List<Int>>): String = row.filter { it.isNotEmpty() }.joinToString(";", transform = ::format)
 
-    /** Adds [id] to the stack in [cell]; a cell that no longer exists becomes a new one at the end. */
-    fun addToCell(row: List<List<Int>>, cell: Int, id: Int): List<List<Int>> =
-        if (cell in row.indices) row.mapIndexed { i, ids -> if (i == cell) add(ids, id) else ids } else row + listOf(listOf(id))
+    /** Adds [id] to the cell holding [anchor]; if that widget is gone, [id] gets a new cell at the end. */
+    fun addToCellOf(row: List<List<Int>>, anchor: Int, id: Int): List<List<Int>> {
+        val cell = row.indexOfFirst { anchor in it }
+        return if (cell >= 0) row.mapIndexed { i, ids -> if (i == cell) add(ids, id) else ids } else row + listOf(listOf(id))
+    }
 
-    /** A new cell holding [id], inserted at [index] (clamped). */
-    fun insertCell(row: List<List<Int>>, index: Int, id: Int): List<List<Int>> =
-        row.toMutableList().apply { add(index.coerceIn(0, size), listOf(id)) }
+    /** A new cell holding [id] right after the cell holding [after] (null: first; gone: last). */
+    fun insertCellAfter(row: List<List<Int>>, after: Int?, id: Int): List<List<Int>> {
+        val index = if (after == null) 0 else row.indexOfFirst { after in it }.let { if (it < 0) row.size else it + 1 }
+        return row.toMutableList().apply { add(index, listOf(id)) }
+    }
 
     /** Removes [id] wherever it is; a cell left empty disappears. */
     fun removeFromRow(row: List<List<Int>>, id: Int): List<List<Int>> =

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +58,7 @@ fun WidgetRow(
     modifier: Modifier = Modifier,
 ) {
     if (row.isEmpty()) {
-        AddTile(onClick = { onAdd(AddTarget.RowNewCell(0)) }, modifier = modifier.padding(horizontal = 16.dp))
+        AddTile(onClick = { onAdd(AddTarget.RowNewCell(null)) }, modifier = modifier.padding(horizontal = 16.dp))
         return
     }
     Row(
@@ -65,24 +66,27 @@ fun WidgetRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         row.forEachIndexed { index, cell ->
-            val weight = remember(cell) {
-                cell.maxOfOrNull { repository.info(it)?.targetCellWidth?.takeIf { w -> w > 0 } ?: DEFAULT_CELLS }
-                    ?.coerceIn(1, 4) ?: DEFAULT_CELLS
+            // Keyed by a widget it holds, so a cell's pager position and views move with it.
+            key(cell.first()) {
+                val weight = remember(cell) {
+                    cell.maxOfOrNull { repository.info(it)?.targetCellWidth?.takeIf { w -> w > 0 } ?: DEFAULT_CELLS }
+                        ?.coerceIn(1, 4) ?: DEFAULT_CELLS
+                }
+                WidgetCell(
+                    ids = cell,
+                    repository = repository,
+                    menu = { id ->
+                        buildList {
+                            add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
+                            add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
+                            if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
+                            if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
+                            add(WidgetMenuItem(R.string.widget_remove) { onRemove(id) })
+                        }
+                    },
+                    modifier = Modifier.weight(weight.toFloat()).fillMaxHeight(),
+                )
             }
-            WidgetCell(
-                ids = cell,
-                repository = repository,
-                menu = { id ->
-                    buildList {
-                        add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(index)) })
-                        add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(index + 1)) })
-                        if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
-                        if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
-                        add(WidgetMenuItem(R.string.widget_remove) { onRemove(id) })
-                    }
-                },
-                modifier = Modifier.weight(weight.toFloat()).fillMaxHeight(),
-            )
         }
     }
 }

@@ -88,8 +88,8 @@ class WidgetRepository(context: Context) {
         prefs.write(
             when (target) {
                 AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
-                is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCell(layout.row, target.cell, id))
-                is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCell(layout.row, target.index, id))
+                is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
+                is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
             },
         )
     }
