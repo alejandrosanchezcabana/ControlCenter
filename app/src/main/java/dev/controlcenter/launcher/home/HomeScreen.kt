@@ -1,6 +1,9 @@
 package dev.controlcenter.launcher.home
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +50,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
+import dev.controlcenter.launcher.clock.ClockHeader
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
@@ -59,6 +63,10 @@ fun HomeScreen(
     onSetDefaultHome: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.onLocationPermissionResult(it)
+    }
     val focusManager = LocalFocusManager.current
     // Computed here from the live query so results never lag the text field.
     val results = remember(state.apps, viewModel.query) {
@@ -98,6 +106,16 @@ fun HomeScreen(
             TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.set_default_home))
             }
+        }
+
+        // Resting state only: the all-apps list and search results get the full height.
+        if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
+            ClockHeader(
+                weather = weather,
+                onClock = viewModel::openClock,
+                onWeather = viewModel::openWeather,
+                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+            )
         }
 
         Row(Modifier.weight(1f)) {

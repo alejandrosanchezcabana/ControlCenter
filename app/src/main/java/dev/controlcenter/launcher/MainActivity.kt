@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         refreshDefaultHome()
         // Cheap and conflated; also catches HOME role changes, which decide Private Space visibility.
         viewModel.refreshApps()
+        viewModel.refreshWeather()
     }
 
     /** Home pressed while the launcher is already open: go back to favorites. */

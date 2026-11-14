@@ -1,16 +1,23 @@
 package dev.controlcenter.launcher.home
 
 import android.app.Application
+import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.AppRepository
 import dev.controlcenter.launcher.apps.IconCache
+import dev.controlcenter.launcher.clock.SystemShortcuts
+import dev.controlcenter.launcher.clock.WeatherUi
 import dev.controlcenter.launcher.favorites.FavoritesStore
+import dev.controlcenter.launcher.weather.WeatherRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -37,6 +44,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val iconSizePx = (ICON_SIZE_DP * application.resources.displayMetrics.density).toInt()
     private val repository = AppRepository(application, IconCache(application, iconSizePx))
     private val favoritesStore = FavoritesStore(application)
+    private val weatherRepository = WeatherRepository(application)
+    private val shortcuts = SystemShortcuts(application)
+    private val prefs = application.getSharedPreferences("home", Context.MODE_PRIVATE)
 
     val icons: IconCache get() = repository.icons
 
@@ -70,6 +80,39 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
     fun refreshApps() = repository.refresh()
+
+    private val _weather = MutableStateFlow<WeatherUi>(WeatherUi.Hidden)
+    val weather: StateFlow<WeatherUi> = _weather
+    private var weatherJob: Job? = null
+    private var weatherFetchedAt = 0L
+
+    /** Fetches weather if allowed and the last result is older than [WEATHER_TTL_MS] (or [force]). */
+    fun refreshWeather(force: Boolean = false) {
+        if (!weatherRepository.hasPermission()) {
+            val declined = prefs.getBoolean(KEY_LOCATION_DECLINED, false)
+            _weather.value = if (declined) WeatherUi.Hidden else WeatherUi.NeedsPermission
+            return
+        }
+        if (weatherJob?.isActive == true) return
+        val fresh = SystemClock.elapsedRealtime() - weatherFetchedAt < WEATHER_TTL_MS
+        if (!force && _weather.value is WeatherUi.Ready && fresh) return
+        if (_weather.value == WeatherUi.NeedsPermission) _weather.value = WeatherUi.Hidden
+        weatherJob = viewModelScope.launch {
+            val current = weatherRepository.fetch() ?: return@launch
+            _weather.value = WeatherUi.Ready(current.temperature, current.condition.label(current.isDay))
+            weatherFetchedAt = SystemClock.elapsedRealtime()
+        }
+    }
+
+    /** Declining hides the prompt for good; granting later in Settings brings weather back. */
+    fun onLocationPermissionResult(granted: Boolean) {
+        if (!granted) prefs.edit { putBoolean(KEY_LOCATION_DECLINED, true) }
+        refreshWeather(force = true)
+    }
+
+    fun openClock() = shortcuts.openClock()
+
+    fun openWeather() = shortcuts.openWeather()
 
     fun onQueryChange(value: String) {
         query = value
@@ -114,5 +157,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         const val ICON_SIZE_DP = 36
+        private const val WEATHER_TTL_MS = 30 * 60 * 1000L
+        private const val KEY_LOCATION_DECLINED = "location_declined"
     }
 }

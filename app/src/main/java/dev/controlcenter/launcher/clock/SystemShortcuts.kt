@@ -1,0 +1,68 @@
+package dev.controlcenter.launcher.clock
+
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.os.Process
+import android.provider.AlarmClock
+import android.util.Log
+import android.widget.Toast
+import dev.controlcenter.launcher.R
+
+/** Opens the system clock and weather apps from the header. */
+class SystemShortcuts(private val context: Context) {
+
+    private val launcherApps = context.getSystemService(LauncherApps::class.java)
+
+    fun openClock() {
+        start(R.string.clock_label) {
+            context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    /**
+     * There's no standard "show weather" intent, so look for a known weather app
+     * (Samsung Weather first) and fall back to a web search.
+     */
+    fun openWeather() {
+        start(R.string.weather_label) {
+            val app = WEATHER_PACKAGES.firstNotNullOfOrNull { packageName ->
+                launcherApps.getActivityList(packageName, Process.myUserHandle()).firstOrNull()
+            }
+            if (app != null) {
+                launcherApps.startMainActivity(app.componentName, app.user, null, null)
+            } else {
+                val search = Intent(Intent.ACTION_WEB_SEARCH)
+                    .putExtra(SearchManager.QUERY, context.getString(R.string.weather_label))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(search)
+            }
+        }
+    }
+
+    private inline fun start(label: Int, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: ActivityNotFoundException) {
+            failed(label, e)
+        } catch (e: SecurityException) {
+            failed(label, e)
+        }
+    }
+
+    private fun failed(label: Int, e: Exception) {
+        val name = context.getString(label)
+        Log.w(TAG, "Couldn't open $name", e)
+        Toast.makeText(context, context.getString(R.string.cant_open, name), Toast.LENGTH_SHORT).show()
+    }
+
+    private companion object {
+        const val TAG = "SystemShortcuts"
+        val WEATHER_PACKAGES = listOf(
+            "com.sec.android.daemonapp", // Samsung Weather
+            "com.google.android.apps.weather",
+        )
+    }
+}
