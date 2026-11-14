@@ -4,7 +4,7 @@ Context for picking this project up in a new session (e.g. Claude Code). Read th
 
 ## Status (2026-11-14, end of day)
 
-M0 and M1 are done and running on the S26 as the default home. The header has a clock, date and weather. There are styles, with Industrial as the default. The first part of M2 is in: three pages, a widget row with stacks and widths, the Widgets page, picker previews, and widget settings.
+M0 is done (#1 closed). M1 works on the S26 as the default home; its issue (#2) stays open until Alex has signed it off. The header has a clock, date and weather. There are styles, with Industrial as the default. The first part of M2 is in: three pages, a widget row with stacks and widths, the Widgets page, picker previews, and widget settings.
 
 **How to work:** see [WORKFLOW.md](WORKFLOW.md). It covers issue, branch, build, phone, PR, the review loop and merge.
 

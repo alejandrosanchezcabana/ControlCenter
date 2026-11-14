@@ -2,7 +2,7 @@
 
 How changes get made in this repo, end to end: change → build → test on the phone → issue/PR → fresh review loop → merge. Written for Claude Code sessions, but it's the same for a human.
 
-Alex has said yes, once and for all, to creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#phone)).
+Alex has said yes, once and for all, to creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
 
 ## 1. Track it
 
