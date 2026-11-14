@@ -2,10 +2,12 @@ package dev.controlcenter.launcher.apps
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Path
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -52,19 +54,39 @@ class IconCache(context: Context, private val sizePx: Int) {
      * caller greys out.
      */
     private fun render(app: AppInfo, mono: Boolean): AppIcon {
-        val monochrome = if (mono) (app.info.getIcon(densityDpi) as? AdaptiveIconDrawable)?.monochrome else null
+        val adaptive = if (mono) app.info.getIcon(densityDpi) as? AdaptiveIconDrawable else null
+        val monochrome = adaptive?.monochrome
         if (monochrome != null) {
-            val shaped = AdaptiveIconDrawable(ColorDrawable(Color.TRANSPARENT), monochrome)
-            return AppIcon(shaped.toBitmap(sizePx, sizePx).asImageBitmap(), mask = true, badge = badge(app))
+            return AppIcon(monochromeMask(adaptive, monochrome).asImageBitmap(), mask = true, badge = badge(app))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
     }
 
+    /**
+     * Draws [monochrome] the way an adaptive icon draws its layers (a quarter of the size beyond each
+     * edge, clipped to the icon shape), but on a transparent bitmap. Wrapping it in a new
+     * AdaptiveIconDrawable instead would paint its layers over black, leaving an opaque square.
+     */
+    private fun monochromeMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable): Bitmap {
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        // The icon mask path is in a 100 × 100 space.
+        val shape = Path(adaptive.iconMask).apply {
+            transform(Matrix().apply { setScale(sizePx / MASK_SIZE, sizePx / MASK_SIZE) })
+        }
+        canvas.clipPath(shape)
+        val inset = sizePx / 4
+        monochrome.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
+        monochrome.draw(canvas)
+        return bitmap
+    }
+
     /** The work-profile (or Private Space) badge alone, on a transparent icon-sized square; null for personal apps. */
     private fun badge(app: AppInfo): ImageBitmap? {
-        val blank = BitmapDrawable(resources, Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888))
+        // Immutable, so a badge can't be drawn into it in place: a badged user always gets a new drawable
+        // back, and the same one back reliably means no badge.
+        val blank = BitmapDrawable(resources, Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, false))
         val badged = packageManager.getUserBadgedIcon(blank, app.user)
-        // The same drawable back means the user has no badge.
         return if (badged === blank) null else badged.toBitmap(sizePx, sizePx).asImageBitmap()
     }
 
@@ -72,5 +94,6 @@ class IconCache(context: Context, private val sizePx: Int) {
 
     private companion object {
         const val MAX_ICONS = 300
+        const val MASK_SIZE = 100f
     }
 }

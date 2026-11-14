@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -128,10 +129,9 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 
 @Composable
 private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
-    val icon: AppIcon? by produceState(icons.peek(app, mono), app, mono) {
-        // Drop the other mode's icon at once, so it's never drawn under this mode's filter.
-        value = icons.peek(app, mono)
-        value = icons.load(app, mono)
+    // A fresh state per app and mode, so the other mode's icon is never drawn under this mode's filter.
+    val icon: AppIcon? = key(app, mono) {
+        produceState(icons.peek(app, mono)) { value = icons.load(app, mono) }.value
     }
     val size = Modifier.size(iconSize)
     val tint = LocalContentColor.current
