@@ -4,7 +4,7 @@ Context for picking this project up in a new session (e.g. Claude Code). Read th
 
 ## Status (2026-11-14, evening)
 
-- **Original plan:** M0 to M3 are done and closed. Of M4, added pages and the page indicator are done, and the polish pass is in progress (#5). From the "later" list, media controls and icon packs remain.
+- **Original plan:** M0 to M3 are done and closed. Of M4, added pages and the page indicator are done, and the polish pass is in progress (#5). From the "later" list, only icon packs remain.
 - **Built beyond the plan:**
   - styles and looks, with Industrial as the default
   - the dot-matrix icon and docs/DESIGN.md
@@ -12,6 +12,7 @@ Context for picking this project up in a new session (e.g. Claude Code). Read th
   - app icons (Colour, Mono or Off)
   - app shortcuts
   - notification dots
+  - media controls
   - widget row heights
   - widget picker search
 - **Where things stand:** [PLAN.md](PLAN.md) describes the launcher as built, and the GitHub issues list what's open.

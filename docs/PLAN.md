@@ -79,7 +79,8 @@ The launcher's own RSS/Atom reader. The feed list is configurable in its setting
    - app icons
    - app shortcuts
    - notification dots
-7. **Later:** media controls and icon packs. Mono icons may cover what icon packs were for, but that's not decided.
+   - media controls
+7. **Later:** icon packs. Mono icons may cover what icon packs were for, but that's not decided.
 
 ## Risks (from the start, now settled)
 

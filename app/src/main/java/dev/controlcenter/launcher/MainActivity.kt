@@ -104,11 +104,14 @@ class MainActivity : ComponentActivity() {
         // Widgets only update while the host listens.
         runCatching { widgets.repository.host.startListening() }
             .onFailure { Log.w(TAG, "Widget host couldn't start listening", it) }
+        // Also picks up notification access granted while the launcher was hidden.
+        viewModel.startMedia()
     }
 
     override fun onStop() {
         super.onStop()
         runCatching { widgets.repository.host.stopListening() }
+        viewModel.stopMedia()
     }
 
     override fun onResume() {

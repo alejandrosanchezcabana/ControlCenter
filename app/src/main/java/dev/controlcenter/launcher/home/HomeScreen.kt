@@ -64,6 +64,7 @@ import dev.controlcenter.launcher.news.NewsPage
 import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
+import dev.controlcenter.launcher.media.NowPlayingStrip
 import dev.controlcenter.launcher.style.StylePicker
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
@@ -91,6 +92,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
     val loadedLayout by widgets.layout.collectAsStateWithLifecycle()
     // Wallpaper only for the few milliseconds until the saved style and widgets are read.
@@ -227,6 +229,7 @@ fun HomeScreen(
                                     onLongPress = { stylePickerOpen = true },
                                 ),
                             )
+                            nowPlaying?.let { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) }
                             WidgetRow(
                                 layout = widgetLayout,
                                 repository = widgets.repository,

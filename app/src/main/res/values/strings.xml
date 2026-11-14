@@ -35,6 +35,11 @@
     <string name="style_wallpaper">Wallpaper</string>
     <string name="style_icons">Icons</string>
     <string name="notification_dots">Notification dots</string>
+    <string name="media_open">Open the playing app</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
     <string name="icons_colour">Colour</string>
     <string name="icons_mono">Mono</string>
     <string name="icons_off">Off</string>
