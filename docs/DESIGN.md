@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper, light on dark.
-2. **One accent.** Red marks the one thing that's live or selected. Never use it for decoration, and never show two red elements competing in one view.
+2. **One accent.** Red is the only colour the launcher adds, and it only means state: what's live (the clock's dot) or selected (the current stack dot, the touched letter). Each control has at most one red mark. Red is never decoration.
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -77,7 +77,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Do | Don't |
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content |
-| Use red for the one live or selected thing | Use red for decoration, or two reds at once |
+| Use red only for live or selected state, one per control | Use red for decoration or emphasis |
 | Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |
 | Keep the layout still under a finger | Hide or resize content mid-gesture |
