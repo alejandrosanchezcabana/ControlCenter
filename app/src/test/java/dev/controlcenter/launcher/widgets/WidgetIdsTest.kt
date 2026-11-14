@@ -61,7 +61,7 @@ class WidgetIdsTest {
     }
 
     @Test
-    fun `cell widths follow the cell and survive removing its first widget`() {
+    fun `cell widths follow the cell`() {
         val row = listOf(listOf(1, 2), listOf(3))
         val wide = WidgetIds.setWidth(row, emptyMap(), anchor = 2, width = CellWidth.Wide)
         assertEquals(CellWidth.Wide, WidgetIds.widthOf(listOf(1, 2), wide))
@@ -79,5 +79,16 @@ class WidgetIdsTest {
         assertEquals(widths, WidgetIds.parseWidths(WidgetIds.formatWidths(widths)))
         assertEquals(mapOf(1 to CellWidth.Wide), WidgetIds.parseWidths("1:Wide,x:Half,2:Huge"))
         assertEquals(mapOf(1 to CellWidth.Wide), WidgetIds.pruneWidths(listOf(listOf(1)), widths))
+    }
+
+    @Test
+    fun `removing the widget a width is stored under keeps the cell's width`() {
+        val row = listOf(listOf(1, 2), listOf(3))
+        val widths = mapOf(2 to CellWidth.Wide)
+        val after = WidgetIds.pruneWidths(WidgetIds.removeFromRow(row, 2), WidgetIds.rekeyWidth(row, widths, 2))
+        assertEquals(CellWidth.Wide, WidgetIds.widthOf(listOf(1), after))
+        // Last widget of its cell: nothing to move to, the cell is gone anyway.
+        assertEquals(mapOf(3 to CellWidth.Narrow), WidgetIds.rekeyWidth(row, mapOf(3 to CellWidth.Narrow), 3))
+        assertEquals(widths, WidgetIds.rekeyWidth(row, widths, 1))
     }
 }

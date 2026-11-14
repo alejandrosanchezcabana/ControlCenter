@@ -54,7 +54,7 @@ object WidgetIds {
     fun formatWidths(widths: Map<Int, CellWidth>): String =
         widths.entries.joinToString(",") { "${it.key}:${it.value.name}" }
 
-    /** A cell's width is stored under one of its widgets; any of them counts, so removing one keeps it. */
+    /** A cell's width is stored under one of its widgets; see [rekeyWidth] for removals. */
     fun widthOf(cell: List<Int>, widths: Map<Int, CellWidth>): CellWidth =
         cell.firstNotNullOfOrNull { widths[it] } ?: CellWidth.Half
 
@@ -62,6 +62,16 @@ object WidgetIds {
     fun setWidth(row: List<List<Int>>, widths: Map<Int, CellWidth>, anchor: Int, width: CellWidth): Map<Int, CellWidth> {
         val cell = row.firstOrNull { anchor in it } ?: return widths
         return widths - cell.toSet() + (anchor to width)
+    }
+
+    /**
+     * Before [id] is removed: if the cell's width is stored under it, move the width to another
+     * widget of the same cell so the cell keeps its size.
+     */
+    fun rekeyWidth(row: List<List<Int>>, widths: Map<Int, CellWidth>, id: Int): Map<Int, CellWidth> {
+        val width = widths[id] ?: return widths
+        val other = row.firstOrNull { id in it }?.firstOrNull { it != id } ?: return widths
+        return widths - id + (other to width)
     }
 
     /** Drops widths of widgets no longer in the row. */

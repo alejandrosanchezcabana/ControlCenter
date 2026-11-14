@@ -98,7 +98,13 @@ class WidgetRepository(context: Context) {
     suspend fun remove(id: Int) {
         save { prefs ->
             val layout = decode(prefs)
-            prefs.write(layout.copy(row = WidgetIds.removeFromRow(layout.row, id), page = WidgetIds.remove(layout.page, id)))
+            prefs.write(
+                layout.copy(
+                    row = WidgetIds.removeFromRow(layout.row, id),
+                    page = WidgetIds.remove(layout.page, id),
+                    widths = WidgetIds.rekeyWidth(layout.row, layout.widths, id),
+                ),
+            )
         }
         host.deleteAppWidgetId(id)
     }
