@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +55,9 @@ fun WidgetPicker(
     }
     val spacing = LocalLook.current.letterSpacing
     val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+    // New results start from the top, not wherever the full list was scrolled to.
+    LaunchedEffect(query) { listState.scrollToItem(0) }
     // Open fully, so the search field stays above the keyboard.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -70,8 +75,8 @@ fun WidgetPicker(
             imeAction = ImeAction.Search,
         )
         // Full height even with few results, so the sheet doesn't jump while typing.
-        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
-            if (byApp.isEmpty()) {
+        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), state = listState) {
+            if (byApp.isEmpty() && query.isNotBlank()) {
                 item(key = "empty") {
                     Text(
                         text = cased(stringResource(R.string.widget_picker_no_match)),
