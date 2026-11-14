@@ -4,6 +4,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.xmlpull.v1.XmlPullParserException
 
 class FeedParserTest {
 
@@ -80,6 +81,33 @@ class FeedParserTest {
             </channel></rss>""",
         )
         assertEquals(listOf("https://example.com/ok"), feed.items.map { it.link })
+    }
+
+    @Test(expected = XmlPullParserException::class)
+    fun `rejects a doctype before expanding entities`() {
+        parse(
+            """<?xml version="1.0"?>
+            <!DOCTYPE rss [ <!ENTITY big "xxxxxxxxxxxxxxxx"> ]>
+            <rss><channel><title>&big;&big;&big;</title></channel></rss>""",
+        )
+    }
+
+    @Test
+    fun `accepts a plain public doctype`() {
+        val feed = parse(
+            """<?xml version="1.0"?>
+            <!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+            <rss version="0.91"><channel><title>Old</title>
+              <item><title>Still here</title><link>https://example.com/old</link></item>
+            </channel></rss>""",
+        )
+        assertEquals("Old", feed.title)
+        assertEquals(listOf("Still here"), feed.items.map { it.title })
+    }
+
+    @Test(expected = XmlPullParserException::class)
+    fun `rejects a page that isn't a feed`() {
+        parse("<html><head><title>Hotel Wi-Fi login</title></head><body><p>Sign in</p></body></html>")
     }
 
     @Test
