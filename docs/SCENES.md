@@ -38,15 +38,17 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 - **A scene is active when every rule type it uses matches** (AND across types). Within a type, any entry matches (OR): two time windows, two gyms. "Work" is `times = [Mon–Fri 9:00–18:00]`. "Driving" is `androidAuto = true`. "Gym" is `places = [gym, 1 km]`, and can also have a time window if I want.
 - **A scene with no rules is never active automatically.** It's only reachable through the manual override (useful for "Travel", say).
-- **Time windows:** `end` before `start` crosses midnight. The window belongs to the day it starts on, so "Fri 22:00–02:00" covers early Saturday too. `start == end` means the whole day.
+- **Time windows:** `end` before `start` crosses midnight. The window belongs to the day it starts on, so "Fri 22:00–02:00" covers early Saturday too. `start == end` must be `00:00–00:00` and means the whole of each selected day (00:00–24:00); the editor offers it as an "All day" toggle rather than letting other equal times through.
 
 ### Pure logic (JVM unit tests)
 
 `Scenes` object in `scenes/`, like `FavoritesOrder` and `News`:
 
-- `active(config, now: ZonedDateTime, signals: Signals): Set<String>`, where `Signals(androidAuto: Boolean?, location: Fix?)`. A `null` signal means unknown, and a rule on an unknown signal doesn't match.
-- `favorites(config, active, override): List<String>`: walk the groups in order, keep Always and active scenes (or only Always and the override scene, while an override is set), and drop keys already shown.
-- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup(config, groupId, delta)`, `moveApp(config, groupId, key, delta, visible)` (Always is addressed as `ALWAYS_ID`) (reuses `FavoritesOrder.move` within one group), `addScene`, `renameScene`, `deleteScene` (its apps simply leave the list), `setRules`.
+- `states(config, now: ZonedDateTime, signals: Signals): Map<String, SceneState>`, with `SceneState` one of `On`, `Off` or `Unknown` per scene. `Signals(androidAuto: Boolean?, places: Map<Place, PlaceMatch>)`, where `PlaceMatch` is `Inside`, `Outside` or `Unknown`. A rule on an unknown signal makes the scene `Unknown` (shown as not active) unless another of its rules is already known not to match, which makes it `Off`.
+- `Places.next(previous: PlaceTrack?, place, fix: Fix?, now): PlaceTrack`: the per-place hysteresis and hold (see [Notes per signal](#notes-per-signal)). `PlaceTrack` is the current `PlaceMatch` plus when it was last confirmed by a good fix. `SceneSignals` keeps one per place in memory and passes the matches to `states`. Pure, so the hysteresis and hold are unit-tested too.
+- `favorites(config, states, override): List<String>`: walk the groups in order, keep Always and `On` scenes (or only Always and the override scene, while an override is set), and drop keys already shown. An override pointing at a scene that no longer exists counts as Auto.
+- `overrideEnded(override, states, now): Boolean`: see [Manual override](#manual-override).
+- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup(config, groupId, delta)`, `moveApp(config, groupId, key, delta, visible)` (Always is addressed as `ALWAYS_ID`) (reuses `FavoritesOrder.move` within one group), `addScene`, `renameScene`, `deleteScene` (its apps simply leave the list, and an override pointing at it is cleared), `setRules`.
 - `encode` / `decode` to JSON (`org.json`), with a `version` field. Garbage or an unknown version decodes to "nothing saved" so the launcher still starts.
 - `migrate(oldKeys)`: `SceneConfig(listOf(Always(oldKeys)))`.
 
@@ -55,7 +57,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 `SceneStore` in `scenes/`, using DataStore Preferences in the same `favorites` file, with a new `scenes` key holding the JSON. The usual conventions apply: `resilient()` reads, `ReplaceFileCorruptionHandler`, and writes catch `IOException`.
 
 - First read with no `scenes` key: build the config from the old `keys` value with `migrate` and save it. The old `keys` value is left in place for one release, so going back to an older build doesn't lose favorites, then it's removed.
-- The manual override is stored in the same file, so it survives the launcher process being killed. It holds the scene id and the set of automatically active scenes at the moment it was set (see [Manual override](#manual-override)).
+- The manual override is stored in the same file, so it survives the launcher process being killed. It holds the scene id, when it was set, and a snapshot of every scene's `SceneState` at that moment (see [Manual override](#manual-override)).
 
 ## Signals
 
@@ -70,11 +72,11 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
 ### Notes per signal
 
 - **Android Auto:** adds `androidx.car.app:app` (the `CarConnection` class only, no car app). Check on the phone in phase 2 that it reports projection for both wired and wireless Android Auto. If it doesn't, the fallback is `UiModeManager` car mode (`ACTION_ENTER_CAR_MODE` / `ACTION_EXIT_CAR_MODE`).
-- **Place, accuracy:** the radius can be big (I chose GPS over Wi-Fi for the gym), so a fix is good enough when its accuracy is at most the radius. A fix worse than that counts as unknown.
-- **Place, flicker:** the scene enters at `radius` and only leaves beyond `radius × 1.25`, so standing at the edge doesn't make it flicker. The last place result is kept for 15 minutes while no new fix arrives (indoors, a gym roof), so the scene doesn't drop out mid-session.
+- **Place, accuracy:** the radius can be big (I chose GPS over Wi-Fi for the gym), so a fix is good enough when its accuracy is at most the radius. A worse fix, or a timeout, counts as no new fix: it doesn't change the place's current match.
+- **Place, flicker:** the scene enters at `radius` and only leaves beyond `radius × 1.25`, so standing at the edge doesn't make it flicker. The last match is kept for 15 minutes after the last good fix (indoors, a gym roof), so the scene doesn't drop out mid-session. Only when that hold runs out does the place become `Unknown`.
 - **Place, permissions:**
   - Weather only needs coarse location. `ACCESS_FINE_LOCATION` is added to the manifest and requested together with `ACCESS_COARSE_LOCATION` (Android ignores a request for fine alone) the first time I add a place, not at startup.
-  - Place rules need precise location. Approximate fixes are snapped to a grid with an accuracy of 2 km or worse, which is too rough both for saving a place's centre and for the check. With only approximate location granted, place rules are unknown and the editor shows "Needs precise location" with a button to ask again.
+  - Place rules need precise location. Approximate fixes are snapped to a grid with an accuracy of 2 km or worse, which is too rough both for saving a place's centre and for the check. With only approximate location granted, place rules are unknown and the editor shows "Needs precise location" with a button to ask again. If Android no longer shows the dialog (denied twice, so `shouldShowRequestPermissionRationale` is false and the request comes back denied at once), the button opens the app's page in system settings (`ACTION_APPLICATION_DETAILS_SETTINGS`) instead.
   - Without any location permission, place rules are unknown too, with the same note.
 
 ## Manual override
@@ -84,8 +86,10 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
   - Every scene by name.
   - **Edit scenes…**
 - While overridden, the list shows Always plus that scene only, and the line shows its name with a marker (for example `GYM ·  MANUAL`).
-- **The override ends** when I pick Auto, or when the set of automatically active scenes changes from the stored one (I pick Gym, then later Android Auto connects: back to Auto). So a forgotten override never sticks for days.
-- **Only real changes count.** A signal going from unknown to known (right after a cold start, before Android Auto or location report) or from known to unknown (the place hold running out) doesn't end the override. The comparison is only made once every signal a scene depends on is known, and only against scenes whose signals were known when the override was set.
+- **The override ends** at the first of:
+  - I pick Auto, or delete the overridden scene.
+  - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (I pick Gym, then later Android Auto connects: back to Auto). A scene that was `Unknown` in the snapshot, or is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out), is ignored. Since the snapshot is stored, this works the same after the process is killed.
+  - **The next 04:00 local time** after it was set. So a forgotten override, such as Travel on a weekend with nothing else changing, lasts one day at most.
 
 ## UI
 
@@ -113,12 +117,12 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
 Each phase is its own issue and PR, built, tested on the phone and reviewed as in [WORKFLOW.md](WORKFLOW.md).
 
 1. **Scenes with time rules.** This already covers Outlook during work hours.
-   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight windows, migration, decode of garbage).
+   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, override ending).
    - `SceneStore` with migration.
    - Clock signal.
    - Scene line, manual override, the Favorites… sheet, and Scenes settings with the time rule editor.
 2. **Android Auto.** `CarConnection` signal and the switch in the editor. Checked in the car: Waze appears when Android Auto connects and goes away when it disconnects.
-3. **Places.** Location signal with accuracy check, hysteresis and the 15-minute hold. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
+3. **Places.** Location signal and `Places.next` (accuracy check, hysteresis and the 15-minute hold) with tests. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
 
 ## Later
 
