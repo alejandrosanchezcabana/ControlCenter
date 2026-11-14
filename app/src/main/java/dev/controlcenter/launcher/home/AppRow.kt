@@ -72,9 +72,10 @@ fun AppRow(
                 Spacer(Modifier.width(16.dp))
             }
             Text(
-                text = app.label,
+                text = if (look.uppercase) app.label.uppercase() else app.label,
                 fontSize = fontSize,
                 fontWeight = look.labelWeight,
+                letterSpacing = look.letterSpacing,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

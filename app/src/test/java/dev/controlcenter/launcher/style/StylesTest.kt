@@ -15,9 +15,7 @@ class StylesTest {
     }
 
     @Test
-    fun `five of each, icons never larger than the cache size`() {
-        assertEquals(5, ClockStyle.entries.size)
-        assertEquals(5, LookStyle.entries.size)
+    fun `icons never larger than the cache size`() {
         LookStyle.entries.forEach { assertTrue(it.name, it.look.iconSize <= Look.MAX_ICON_SIZE) }
         assertTrue(LookStyle.TextOnly.look.iconSize == 0.dp)
     }

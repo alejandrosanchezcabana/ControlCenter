@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.controlcenter.launcher.style.LocalLook
 
 /**
  * Vertical A-Z scroller. Touching or dragging over it reports the letter under the finger;
@@ -74,13 +75,18 @@ fun AlphabetRail(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val color = LocalContentColor.current
+        val accent = LocalLook.current.accent
         letters.forEach { letter ->
             val isActive = letter == active
             Text(
                 text = letter.toString(),
                 fontSize = if (isActive) 16.sp else 11.sp,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                color = color.copy(alpha = if (letter in available) 0.9f else 0.3f),
+                color = if (isActive && accent != null) {
+                    accent
+                } else {
+                    color.copy(alpha = if (letter in available) 0.9f else 0.3f)
+                },
             )
         }
     }

@@ -2,6 +2,7 @@ package dev.controlcenter.launcher.style
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -17,6 +18,7 @@ enum class ClockStyle(@param:StringRes val label: Int) {
     Stacked(R.string.clock_style_stacked),
     Centered(R.string.clock_style_centered),
     Compact(R.string.clock_style_compact),
+    Tech(R.string.clock_style_tech),
 }
 
 /** Whole-launcher preset: typeface, text sizes, icons, spacing and search field. */
@@ -29,7 +31,7 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
         R.string.look_text_only,
         Look(
             FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 20.sp, iconSize = 0.dp, rowPadding = 8.dp,
-            labelWeight = FontWeight.Light, pillSearch = false,
+            labelWeight = FontWeight.Light, search = SearchStyle.Line,
         ),
     ),
     Compact(
@@ -45,9 +47,31 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
     ),
     Serif(
         R.string.look_serif,
-        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, pillSearch = false),
+        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, search = SearchStyle.Line),
+    ),
+    Tech(
+        R.string.look_tech,
+        Look(
+            FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 0.dp, rowPadding = 10.dp,
+            uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = TechRed,
+        ),
     ),
 }
+
+/** Search field shape. */
+enum class SearchStyle {
+    /** Rounded, softly filled. */
+    Pill,
+
+    /** Thin underline. */
+    Line,
+
+    /** Underline with end ticks, like a technical drawing. */
+    Ticks,
+}
+
+/** The one accent colour of the Tech style. */
+val TechRed = Color(0xFFE5322D)
 
 data class Look(
     val fontFamily: FontFamily,
@@ -57,8 +81,12 @@ data class Look(
     val iconSize: Dp,
     val rowPadding: Dp,
     val labelWeight: FontWeight = FontWeight.Normal,
-    /** Rounded filled search field; false draws a thin underline. */
-    val pillSearch: Boolean = true,
+    val search: SearchStyle = SearchStyle.Pill,
+    /** App labels in capitals. */
+    val uppercase: Boolean = false,
+    val letterSpacing: TextUnit = TextUnit.Unspecified,
+    /** Highlight for the active A-Z letter; null uses the text colour. */
+    val accent: Color? = null,
 ) {
     val showIcons: Boolean get() = iconSize > 0.dp
 

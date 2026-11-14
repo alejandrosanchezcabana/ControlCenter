@@ -55,6 +55,7 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.ClockHeader
 import dev.controlcenter.launcher.clock.HeaderActions
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.StylePicker
 
 /**
@@ -315,19 +316,31 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: ()
             val shape = Modifier
                 .fillMaxWidth()
                 .let {
-                    if (look.pillSearch) {
-                        it.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                    } else {
-                        it.drawBehind {
+                    when (look.search) {
+                        SearchStyle.Pill -> it.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                        SearchStyle.Line, SearchStyle.Ticks -> it.drawBehind {
                             val stroke = 1.dp.toPx()
-                            drawLine(color.copy(alpha = 0.5f), Offset(0f, size.height - stroke), Offset(size.width, size.height - stroke), stroke)
+                            val y = size.height - stroke
+                            val lineColor = color.copy(alpha = 0.5f)
+                            drawLine(lineColor, Offset(0f, y), Offset(size.width, y), stroke)
+                            if (look.search == SearchStyle.Ticks) {
+                                val tick = 6.dp.toPx()
+                                drawLine(lineColor, Offset(stroke / 2, y - tick), Offset(stroke / 2, y), stroke)
+                                drawLine(lineColor, Offset(size.width - stroke / 2, y - tick), Offset(size.width - stroke / 2, y), stroke)
+                            }
                         }
                     }
                 }
                 .padding(horizontal = 20.dp, vertical = 14.dp)
             Box(modifier = shape) {
                 if (query.isEmpty()) {
-                    Text(stringResource(R.string.search_hint), color = color.copy(alpha = 0.6f), fontSize = 18.sp)
+                    val hint = stringResource(R.string.search_hint)
+                    Text(
+                        text = if (look.uppercase) hint.uppercase() else hint,
+                        color = color.copy(alpha = 0.6f),
+                        fontSize = 18.sp,
+                        letterSpacing = look.letterSpacing,
+                    )
                 }
                 inner()
             }
