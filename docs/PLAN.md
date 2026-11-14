@@ -1,53 +1,88 @@
 # Plan
 
+What ControlCenter is meant to be, how it's built, and where it stands. The look is in [DESIGN.md](DESIGN.md), and the way of working is in [WORKFLOW.md](WORKFLOW.md).
+
 ## Goals
 
-- Simple, minimalist look (Niagara-style), my own decisions.
-- Three fixed pages by default: **News** (left), **Main** (center, start page), **Widgets** (right).
-- Option to add more pages to the right later; a page indicator appears only when there are more than 3 pages. No indicator otherwise.
-- No gestures required.
-- No dock: Phone, Camera, Spotify, browser, WhatsApp, Claude, etc. live in the favorites list.
+- A simple, minimalist launcher (Niagara-style), built on my own decisions.
+- Three fixed pages: **News** (left), **Main** (centre, start page) and **Widgets** (right). More widget pages can be added to the right. A page indicator appears only when there are more than three pages.
+- No gestures required, and no dock. Phone, Camera, Spotify, the browser, WhatsApp, Claude and so on live in the favorites list.
 
 ## Pages
 
-### Main (center)
-Top to bottom:
-1. Native date + weather pill (Open-Meteo, coarse location). Replaces Google At a Glance.
-2. Compact widget row (hosted widgets): activity rings, Samsung battery gauges, and a stack (Google Health + Duolingo).
-3. Favorites list (Niagara-style, text-first) with A-Z scroller and search. Favorites are pinned and reorderable.
+### Main (centre)
 
-### Widgets (right)
-One full-screen widget stack: Google Calendar (personal), Outlook Agenda (work), Google Finance (watchlist).
-The stack gets the full page area (down to the bottom edge, since there is no dock).
+From top to bottom:
+
+1. **Clock header:** the clock, the full date ("Saturday 14th of November") and the weather from Open-Meteo, with coarse location. Tapping them opens the clock, calendar and weather apps. It replaces Google At a Glance. There are six clock styles, and Industrial is the default.
+2. **Widget row:**
+   - Hosted widgets sit side by side in narrow, half or wide spots.
+   - Each spot is a swipeable stack.
+   - The row is short, medium or tall.
+3. **Favorites list:**
+   - It's text-first, with Colour, Mono or no icons.
+   - Favorites are pinned and reorderable.
+   - It has an A-Z rail into the full app list (including work profile and Private Space) and search.
+   - Long-press shows the app's shortcuts and actions.
+   - A dot marks apps with unread notifications.
+
+### Widgets (right), and added pages
+
+The Widgets page is one full-page widget stack. It's meant for Google Calendar (personal), Outlook Agenda (work) and Google Finance (watchlist), and it fills the page to the bottom edge.
+
+Added pages, created with "Add page", are more stacks of the same kind to its right. An empty added page can be removed.
 
 ### News (left)
-Own feed reader. User-configurable list of RSS/Atom URLs (add, remove, reorder) in a settings screen. Cached locally, refreshed in the background. Topic filters later.
+
+The launcher's own RSS/Atom reader. The feed list is configurable in its settings: feeds can be added, removed, reordered and switched on or off. Articles are cached locally and refreshed hourly in the background.
+
+## Look
+
+- **Default look:** industrial minimalism, the "Industrial" look and clock. See [DESIGN.md](DESIGN.md).
+- **Style sheet** (long-press the clock):
+  - six clock styles
+  - six launcher looks
+  - icons (Colour, Mono or Off)
+  - notification dots (needs notification access)
+  - wallpapers: eleven designs drawn in code, any photo, or the system picker
+- **Text colour:** the launcher draws no background, and its text follows the wallpaper, light or dark.
 
 ## Architecture
 
-- **Shell:** Home activity (`MAIN` + `HOME` + `DEFAULT` intent filter, `singleTask`), `HorizontalPager` with a page list stored in settings. Home press returns to Main.
-- **Apps:** `LauncherApps` for the app list, live updates on install/uninstall.
-- **Widget host:** `AppWidgetHost` wrapped in Compose `AndroidView`; one reusable `WidgetStack` component. Size passed via `updateAppWidgetSize` so widgets pick the right layout. Widget IDs persisted in Room. System bind dialog is shown once per widget. Long-press menu for add/remove/resize.
-- **Stack navigation:** horizontal swipe (matches Samsung muscle memory), implemented as a nested pager inside the page pager; at the first/last widget the gesture hands off to the outer pager. Small dots on the stack show position. Fallback if janky: vertical swipe inside stacks only.
-- **Data:** DataStore (settings, widget placements, feed list); cached articles in a small JSON file (`news_cache.json`, written atomically). No Room: the data is small and this avoids a KSP setup.
-- **Background:** WorkManager for feed refresh.
-- **Wallpaper:** transparent launcher background, system wallpaper shows through.
+- **Shell:** a home activity (`MAIN` + `HOME` + `DEFAULT`, `singleTask`) with a `HorizontalPager`. Home and Back return to Main.
+- **Apps:** `LauncherApps` across profiles, updated live on install and uninstall. Shortcuts come from `LauncherApps.getShortcuts` and need the HOME role.
+- **Widget host:** `AppWidgetHost` hosted in Compose (`AndroidView`), with a reusable stack (`WidgetCell`) that has position dots.
+  - Each widget gets its size through `updateAppWidgetSize`.
+  - Binding and configuration follow the system flow.
+  - Samsung's own widget settings screens are found through their metadata.
+  - The long-press menu covers settings, add, add beside, widths, heights, move, add page and remove.
+- **Stack navigation:** horizontal swipe in a pager nested in the page pager. At the first or last widget, the swipe hands off to the page pager.
+- **Data:**
+  - DataStore Preferences holds settings, favorites, widget placements (row, page, extra pages, widths and height), styles and the feed list. Every read is crash-proofed (`resilient()` and corruption handlers).
+  - Cached articles live in `news_cache.json`, written atomically.
+  - There's no Room: the data is small, and this avoids a KSP setup.
+- **Background:** WorkManager refreshes the feeds hourly.
+- **Notifications:** a `NotificationListenerService` records only which apps have notifications, never their content.
+- **Wallpaper:** `WallpaperManager` sets the designs and photos. The launcher's text and bar icons follow the wallpaper's `HINT_SUPPORTS_DARK_TEXT`.
 
 ## Milestones
 
-1. **M0 - Setup:** Android Studio on the Mac, wireless debugging to the S26, empty app running.
-2. **M1 - Launcher basics:** become default home; app list, favorites, A-Z scroller, search.
-3. **M2 - Pager + widget host (riskiest):** three pages, `WidgetStack`, test the real widgets (Outlook, Finance, Samsung gauges, Health, Duolingo) and the nested-swipe handoff.
-4. **M3 - Weather + news:** Open-Meteo pill, RSS feed with settings.
-5. **M4 - Extras:** add-pages option with indicator, polish.
-6. Later: notification badges, media controls, shortcuts, icon packs.
+1. **M0 - Setup:** Android Studio, wireless debugging to the S26, empty app running. Done.
+2. **M1 - Launcher basics:** default home, app list, favorites, A-Z rail, search. Done.
+3. **M2 - Pager and widget host:** three pages, widget stacks with widths and heights, and the real widgets tested (Outlook, Finance, Calendar, Samsung gauges, activity rings, Health, Duolingo), plus the nested swipe. Done.
+4. **M3 - Weather and news:** the Open-Meteo header and the RSS reader with settings. Done.
+5. **M4 - Extras:** added pages with an indicator, and a polish pass. Pages are done, and the polish pass is in progress.
+6. **Done along the way:**
+   - styles and looks
+   - the Industrial design and the app icon
+   - wallpapers, with text that follows them
+   - app icons
+   - app shortcuts
+   - notification dots
+7. **Later:** media controls.
 
-## Risks
+## Risks (from the start, now settled)
 
-- Outlook and Finance widgets not resizing to full page.
-- Samsung gauge widgets behaving oddly in a third-party host.
-- Nested horizontal swipe handoff feeling janky.
-
-## Open questions
-
-- Which news sources to start with (configurable, so can change later).
+- **Outlook and Finance widgets not resizing to a full page:** they resize fine.
+- **Samsung gauge widgets misbehaving in a third-party host:** they work, and their settings screens are reachable.
+- **A janky nested swipe handoff:** Alex finds it smooth.
