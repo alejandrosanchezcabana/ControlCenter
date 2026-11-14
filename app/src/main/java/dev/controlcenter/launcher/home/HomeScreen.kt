@@ -122,12 +122,12 @@ fun HomeScreen(
         }
     }
 
-    // A launcher never exits on Back; it steps back to Main, then to favorites.
     // Opening News refreshes it when the cache is more than a few minutes old.
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage == NEWS_PAGE) news.refresh(force = false)
     }
 
+    // A launcher never exits on Back; it steps back to Main, then to favorites.
     BackHandler {
         if (pagerState.currentPage != MAIN_PAGE) {
             scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }

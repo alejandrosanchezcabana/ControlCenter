@@ -7,6 +7,7 @@ import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 
 /** A feed as downloaded: its own title and its items in document order. */
@@ -18,7 +19,9 @@ data class FeedItem(val title: String, val link: String, val publishedAt: Long?)
 /**
  * Reads RSS 2.0, RSS 1.0 (RDF) and Atom. Lenient on purpose: real feeds are often slightly
  * broken, so unknown elements are skipped and items without a title or usable link are dropped.
- * Doctype declarations aren't processed, so external entities are never fetched.
+ * Documents with a doctype are rejected before it's read (no entity expansion, internal or
+ * external), and so is anything whose root isn't rss, RDF or feed (an HTML captive portal, say),
+ * so the caller keeps its old articles instead of replacing them with nothing.
  */
 object FeedParser {
 
@@ -33,12 +36,19 @@ object FeedParser {
         val path = ArrayList<String>()
         var item: ItemBuilder? = null
         var itemDepth = -1
+        var sawRoot = false
 
         while (true) {
-            when (parser.next()) {
+            // nextToken, not next, so a doctype shows up as DOCDECL before any entity is expanded.
+            when (parser.nextToken()) {
                 XmlPullParser.END_DOCUMENT -> break
+                XmlPullParser.DOCDECL -> throw XmlPullParserException("Doctype not allowed in a feed")
                 XmlPullParser.START_TAG -> {
                     val name = parser.name
+                    if (!sawRoot) {
+                        if (name !in ROOTS) throw XmlPullParserException("Not a feed: <$name>")
+                        sawRoot = true
+                    }
                     val depth = path.size
                     val current = item
                     when {
@@ -68,6 +78,7 @@ object FeedParser {
                 }
             }
         }
+        if (!sawRoot) throw XmlPullParserException("Empty document")
         return ParsedFeed(feedTitle, items)
     }
 
@@ -133,6 +144,7 @@ object FeedParser {
     private const val ATOM = "http://www.w3.org/2005/Atom"
     private const val DC = "http://purl.org/dc/elements/1.1/"
     private val FEED_PARENTS = setOf("channel", "feed")
+    private val ROOTS = setOf("rss", "RDF", "feed")
 }
 
 /** [href] made absolute against [base]; null unless the result is http or https. */
