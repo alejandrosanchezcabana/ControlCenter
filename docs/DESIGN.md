@@ -63,7 +63,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Palette:** near-blacks, greys and warm off-whites, each design with its own. Text lives in the interface, so wallpaper text is only small monospace labels that belong to the object (rack labels, a serial plate, a dimension).
 - **One mark:** at most one accent mark per design, usually a red dot. Dial's pointer is signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper.
 - **Keep the top clear:** marks stay out of the clock and status-bar area, so the clock's red dot stays the only live mark there.
-- **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. A tap asks where it goes: home screen, lock screen, or both.
+- **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. Tapping Photo or a design asks where it goes: home screen, lock screen, or both. System opens the system wallpaper screen, which asks for itself.
 - **Light designs:** Grille, Punch card and Data strip are light, and launcher text is always light today, so they suit the lock screen best until the text adapts.
 
 ## Layout

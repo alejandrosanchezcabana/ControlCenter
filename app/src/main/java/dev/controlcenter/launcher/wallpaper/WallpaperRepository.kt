@@ -120,10 +120,13 @@ class WallpaperRepository(context: Context) {
         return bitmap
     }
 
-    /** The panel's full resolution in portrait, whatever the display size setting. */
+    /**
+     * The panel's full resolution in portrait: the largest supported mode, not the current one,
+     * so a design stays sharp if the screen resolution setting is raised later.
+     */
     private fun screenSize(): Pair<Int, Int> {
         val display = appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-        val mode = display.mode
+        val mode = display.supportedModes.maxByOrNull { it.physicalWidth.toLong() * it.physicalHeight } ?: display.mode
         return min(mode.physicalWidth, mode.physicalHeight) to max(mode.physicalWidth, mode.physicalHeight)
     }
 

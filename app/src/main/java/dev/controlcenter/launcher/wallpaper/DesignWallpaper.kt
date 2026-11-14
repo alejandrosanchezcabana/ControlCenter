@@ -15,6 +15,9 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Isometric's background, also the fill that hides the edges behind nearer cubes. */
+private const val BACKGROUND_ISOMETRIC = 0xFF202125.toInt()
+
 /**
  * The bundled wallpapers. Each is drawn in code at whatever size it's asked for, so it's sharp
  * at the phone's full resolution and the same drawing serves as its own thumbnail. All sizes
@@ -138,7 +141,8 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
             for (col in 0..9) {
                 text("$col", w * (.08f + col * .087f + .0225f), h * .34f, w * .05f, gray(40, .5f), Paint.Align.CENTER)
             }
-            dot(w * .9f, h * .33f, w * .015f, RED)
+            // Above the last column, clear of its numeral.
+            dot(w * .8855f, h * .305f, w * .015f, RED)
         }
     },
     Knurl(R.string.wallpaper_knurl, 0xFF2B2C2F.toInt()) {
@@ -161,20 +165,22 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
             dot(w * .92f, h * .47f, w * .014f, RED)
         }
     },
-    Isometric(R.string.wallpaper_isometric, 0xFF202125.toInt()) {
+    Isometric(R.string.wallpaper_isometric, BACKGROUND_ISOMETRIC) {
         override fun Pen.paint() {
             val unit = w * .18f
             fun iso(x: Float, y: Float, z: Float) =
                 (w * .5f + (x - y) * unit * .87f) to (h * .62f + (x + y) * unit * .5f - z * unit)
-            val corners = listOf(
-                Triple(0f, 0f, 1f), Triple(1f, 0f, 1f), Triple(1f, 1f, 1f), Triple(0f, 1f, 1f),
-                Triple(1f, 0f, 0f), Triple(1f, 1f, 0f), Triple(0f, 1f, 0f),
+            // The three faces the viewer sees: top, then the two facing down-right and down-left.
+            val faces = listOf(
+                listOf(Triple(0f, 0f, 1f), Triple(1f, 0f, 1f), Triple(1f, 1f, 1f), Triple(0f, 1f, 1f)),
+                listOf(Triple(1f, 0f, 0f), Triple(1f, 1f, 0f), Triple(1f, 1f, 1f), Triple(1f, 0f, 1f)),
+                listOf(Triple(0f, 1f, 0f), Triple(1f, 1f, 0f), Triple(1f, 1f, 1f), Triple(0f, 1f, 1f)),
             )
-            val edges = listOf(0 to 1, 1 to 2, 2 to 3, 3 to 0, 1 to 4, 2 to 5, 3 to 6, 4 to 5, 5 to 6)
-            for ((bx, by, bz) in listOf(Triple(0f, 0f, 0f), Triple(1f, 0f, 0f), Triple(0f, 1f, 0f), Triple(0f, 0f, 1f))) {
-                val points = corners.map { (x, y, z) -> iso(bx + x, by + y, bz + z) }
-                for ((a, b) in edges) {
-                    line(points[a].first, points[a].second, points[b].first, points[b].second, gray(230, .45f), w / 320)
+            // Back to front, each face filled with the background first, so nearer cubes hide what's behind them.
+            val cubes = listOf(Triple(0f, 0f, 0f), Triple(1f, 0f, 0f), Triple(0f, 1f, 0f), Triple(0f, 0f, 1f))
+            for ((bx, by, bz) in cubes) {
+                for (face in faces) {
+                    polygon(face.map { (x, y, z) -> iso(bx + x, by + y, bz + z) }, BACKGROUND_ISOMETRIC, gray(230, .45f), w / 320)
                 }
             }
             val (x, y) = iso(.5f, .5f, 2f)
@@ -224,7 +230,7 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
                 y += pitch
             }
             // Red replaces the lit dot on the grid row nearest the band's right end.
-            val x = pitch / 2 + kotlin.math.floor((w - pitch) / pitch) * pitch
+            val x = pitch / 2 + (kotlin.math.round(w / pitch) - 1) * pitch
             val row = kotlin.math.round((band(x) - pitch / 2) / pitch)
             dot(x, pitch / 2 + row * pitch, pitch * .32f, RED)
         }
@@ -270,6 +276,16 @@ class Pen(val canvas: Canvas, val w: Float, val h: Float) {
         outline(color, width)
         rect.set(cx - radius, cy - radius, cx + radius, cy + radius)
         canvas.drawArc(rect, startDegrees, sweepDegrees, false, paint)
+    }
+
+    /** A closed shape, filled with [fillColor] and outlined in [strokeColor]. */
+    fun polygon(points: List<Pair<Float, Float>>, fillColor: Int, strokeColor: Int, width: Float) {
+        val path = Path()
+        points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+        path.close()
+        fill(fillColor)
+        canvas.drawPath(path, paint)
+        stroke(path, strokeColor, width)
     }
 
     fun stroke(path: Path, color: Int, width: Float) {
