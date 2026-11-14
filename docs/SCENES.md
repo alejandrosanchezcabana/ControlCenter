@@ -6,6 +6,7 @@ Tracked in #61. One issue per phase (see [Phases](#phases)).
 
 ## Decisions
 
+- **Scenes are mine to define.** The launcher ships with no scenes and no built-in apps or rules. Work, Driving and Gym, and the apps in them, are only examples. In Scenes settings I can create as many scenes as I need, name them, pick their apps and rules, reorder them and delete them at any time.
 - **Order sets precedence.** Scenes are kept in an order I choose, and Always is one entry in that order. The favorites list follows that order, so a scene above Always shows its apps first.
 - **Always and scenes never share an app.** Putting an app in Always takes it out of every scene. While it's in Always, the scene checkboxes for it are disabled.
 - **An app can be in several scenes.** If two of its scenes are active, it shows once, in the group of the scene ranked higher.
