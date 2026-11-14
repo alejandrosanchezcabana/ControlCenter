@@ -1,5 +1,12 @@
 package dev.controlcenter.launcher.scenes
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,12 +51,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -60,6 +72,9 @@ import dev.controlcenter.launcher.style.cased
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
+import java.util.UUID
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Everything the scene sheets can change. */
 class SceneActions(
@@ -70,9 +85,19 @@ class SceneActions(
     val deleteScene: (sceneId: String) -> Unit,
     val setTimes: (sceneId: String, times: List<TimeWindow>) -> Unit,
     val setAndroidAuto: (sceneId: String, on: Boolean) -> Unit,
+    val setPlaces: (sceneId: String, places: List<Place>) -> Unit,
+    val places: PlaceActions,
     val moveGroup: (groupId: String, delta: Int) -> Unit,
     val moveInGroup: (groupId: String, key: String, delta: Int) -> Unit,
     val pick: (sceneId: String?) -> Unit,
+)
+
+/** Location for place rules: permission state, asking for it, and a fix to save a place at. */
+class PlaceActions(
+    val hasPrecise: () -> Boolean,
+    val asked: () -> Boolean,
+    val onPermissionResult: () -> Unit,
+    val currentFix: suspend () -> Fix?,
 )
 
 /** From an app's long-press menu: which groups it's in. Always excludes every scene. */
@@ -196,6 +221,7 @@ private fun ColumnScope.GroupList(
 @Composable
 private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: SceneActions, onBack: () -> Unit) {
     var addingTime by rememberSaveable { mutableStateOf(false) }
+    var addingPlace by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val spacing = LocalLook.current.letterSpacing
     LazyColumn(Modifier.fillMaxWidth()) {
@@ -237,13 +263,28 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
                 },
             )
         }
+        item(key = "add-time") {
+            TextButton(onClick = { addingTime = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(cased(stringResource(R.string.scenes_add_time)), letterSpacing = spacing)
+            }
+        }
+        header("places", R.string.scenes_places)
+        if (scene.places.isEmpty()) item(key = "no-places") { Note(stringResource(R.string.scenes_no_places)) }
+        itemsIndexed(scene.places, key = { _, place -> "place:${place.id}" }) { _, place ->
+            MenuRow(
+                title = stringResource(R.string.scenes_place_summary, place.name, radiusText(place.radiusMeters)),
+                remove = stringResource(R.string.scenes_remove_place) to {
+                    actions.setPlaces(scene.id, scene.places.filterNot { it.id == place.id })
+                },
+            )
+        }
+        item(key = "add-place") {
+            PlaceButtons(scene.places.isNotEmpty(), actions.places, onAdd = { addingPlace = true })
+        }
         item(key = "actions") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 TextButton(onClick = onBack) { Text("‹ " + cased(stringResource(R.string.scenes_title)), letterSpacing = spacing) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { addingTime = true }) {
-                    Text(cased(stringResource(R.string.scenes_add_time)), letterSpacing = spacing)
-                }
                 TextButton(onClick = { confirmDelete = true }) {
                     Text(cased(stringResource(R.string.scenes_delete)), letterSpacing = spacing, color = MaterialTheme.colorScheme.error)
                 }
@@ -256,6 +297,16 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             onAdd = { window ->
                 addingTime = false
                 actions.setTimes(scene.id, scene.times + window)
+            },
+        )
+    }
+    if (addingPlace) {
+        AddPlaceDialog(
+            currentFix = actions.places.currentFix,
+            onDismiss = { addingPlace = false },
+            onAdd = { place ->
+                addingPlace = false
+                actions.setPlaces(scene.id, scene.places + place)
             },
         )
     }
@@ -278,6 +329,116 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
         )
     }
 }
+
+/**
+ * "Add place", which first asks for precise location if needed. Once Android stops asking
+ * (denied twice), it opens the app's settings page instead. A note says when existing places
+ * can't work for lack of precise location.
+ */
+@Composable
+private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () -> Unit) {
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val spacing = LocalLook.current.letterSpacing
+    // Re-read on every composition: it changes in the system dialog and in Settings.
+    var precise by remember { mutableStateOf(actions.hasPrecise()) }
+    LifecycleResumeEffect(Unit) {
+        precise = actions.hasPrecise()
+        onPauseOrDispose {}
+    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        actions.onPermissionResult()
+        precise = actions.hasPrecise()
+        if (precise) onAdd()
+    }
+    val ask: () -> Unit = {
+        val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == true
+        if (actions.asked() && !rationale) {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(intent) }
+        } else {
+            // Android ignores a request for fine location alone.
+            request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    Column {
+        if (hasPlaces && !precise) Note(stringResource(R.string.scenes_needs_precise))
+        Row(Modifier.padding(horizontal = 12.dp)) {
+            TextButton(onClick = { if (precise) onAdd() else ask() }) {
+                Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing)
+            }
+            if (hasPlaces && !precise) {
+                TextButton(onClick = ask) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
+            }
+        }
+    }
+}
+
+/** Name and radius; saving takes the phone's current, precise location as the centre. */
+@Composable
+private fun AddPlaceDialog(currentFix: suspend () -> Fix?, onDismiss: () -> Unit, onAdd: (Place) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var radius by rememberSaveable { mutableIntStateOf(Places.DEFAULT_RADIUS_METERS) }
+    var locating by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val spacing = LocalLook.current.letterSpacing
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    label = { Text(cased(stringResource(R.string.scenes_place_name)), letterSpacing = spacing) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = cased(stringResource(R.string.scenes_radius, radiusText(radius))),
+                    letterSpacing = spacing,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+                Slider(
+                    value = radius.toFloat(),
+                    onValueChange = { radius = (it / RADIUS_STEP).roundToInt() * RADIUS_STEP },
+                    valueRange = Places.MIN_RADIUS_METERS.toFloat()..Places.MAX_RADIUS_METERS.toFloat(),
+                )
+                Note(stringResource(R.string.scenes_place_here))
+                when {
+                    locating -> Note(stringResource(R.string.scenes_locating))
+                    failed -> Text(stringResource(R.string.scenes_no_fix), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && !locating, onClick = {
+                locating = true
+                failed = false
+                scope.launch {
+                    val fix = currentFix()
+                    locating = false
+                    if (fix == null) {
+                        failed = true
+                    } else {
+                        onAdd(Place(UUID.randomUUID().toString(), name.trim(), fix.lat, fix.lon, radius))
+                    }
+                }
+            }) { Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
+        },
+    )
+}
+
+/** "800 m" or "1.5 km". */
+private fun radiusText(meters: Int): String =
+    if (meters < 1000) "$meters m" else "%.1f km".format(java.util.Locale.ROOT, meters / 1000.0).replace(".0 km", " km")
+
+private const val RADIUS_STEP = 100
 
 /** Days, all day or a start and end. Start and end may cross midnight. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -360,11 +521,14 @@ private fun TimePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, onPick:
     )
 }
 
-/** A scene's rules in one line: its times, then Android Auto. */
+/** A scene's rules in one line: its times, Android Auto, then its places. */
 @Composable
 private fun ruleText(scene: Scene): String =
-    (scene.times.map { windowText(it) } + listOfNotNull(stringResource(R.string.scenes_android_auto).takeIf { scene.androidAuto }))
-        .joinToString(" · ")
+    (
+        scene.times.map { windowText(it) } +
+            listOfNotNull(stringResource(R.string.scenes_android_auto).takeIf { scene.androidAuto }) +
+            scene.places.map { stringResource(R.string.scenes_place_summary, it.name, radiusText(it.radiusMeters)) }
+        ).joinToString(" · ")
 
 /** "Mon–Fri 9:00–18:00" or "Sat all day". */
 @Composable

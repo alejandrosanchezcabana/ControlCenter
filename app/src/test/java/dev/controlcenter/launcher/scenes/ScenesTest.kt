@@ -183,4 +183,18 @@ class ScenesTest {
         val old = """{"version":1,"groups":[{"type":"always","apps":[]},{"type":"scene","id":"s","name":"S","apps":[],"times":[]}]}"""
         assertEquals(false, Scenes.decode(old)!!.scene("s")!!.androidAuto)
     }
+
+    @Test
+    fun `places OR together and stay unknown until known`() {
+        val a = Place("a", "Gym A", 40.0, -3.0, 1000)
+        val b = Place("b", "Gym B", 41.0, -3.0, 1000)
+        val gyms = Scene("gyms", "Gym", listOf("boardsesh"), places = listOf(a, b))
+        val cfg = SceneConfig(listOf(Always(emptyList()), gyms))
+        val now = at(16, 19)
+        fun state(vararg m: Pair<String, PlaceMatch>) = Scenes.states(cfg, now, Signals(places = mapOf(*m)))["gyms"]
+        assertEquals(SceneState.On, state("a" to PlaceMatch.Inside)) // b unknown, a matches
+        assertEquals(SceneState.Unknown, state("a" to PlaceMatch.Outside))
+        assertEquals(SceneState.Off, state("a" to PlaceMatch.Outside, "b" to PlaceMatch.Outside))
+        assertEquals(cfg, Scenes.decode(Scenes.encode(cfg)))
+    }
 }
