@@ -44,7 +44,8 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
 - **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. The dot pitch is 9dp, and dots have a radius of 0.36 of the pitch.
 - **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp, rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
-- **Numbers:** short and unit-honest, such as `17°` or `SAT, NOV 14`. No decimals the eye doesn't need.
+- **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
+- **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.
 
 ## Shape and line
 
