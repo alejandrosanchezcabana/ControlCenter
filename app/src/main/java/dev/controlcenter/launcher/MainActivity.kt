@@ -1,10 +1,12 @@
 package dev.controlcenter.launcher
 
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -17,10 +19,17 @@ import androidx.compose.runtime.setValue
 import dev.controlcenter.launcher.home.HomeScreen
 import dev.controlcenter.launcher.home.HomeViewModel
 import dev.controlcenter.launcher.ui.theme.ControlCenterTheme
+import dev.controlcenter.launcher.widgets.AddStep
+import dev.controlcenter.launcher.widgets.WidgetsViewModel
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
+    private val widgets: WidgetsViewModel by viewModels()
+
+    private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        handle(widgets.onBindResult(it.resultCode == RESULT_OK))
+    }
     private val roleManager by lazy { getSystemService(RoleManager::class.java) }
     private var isDefaultHome by mutableStateOf(true)
     private var roleRequestedAt = 0L
@@ -44,11 +53,25 @@ class MainActivity : ComponentActivity() {
             ControlCenterTheme {
                 HomeScreen(
                     viewModel = viewModel,
+                    widgets = widgets,
                     isDefaultHome = isDefaultHome,
                     onSetDefaultHome = ::requestDefaultHome,
+                    onAddWidget = { stack, info -> handle(widgets.startAdd(stack, info)) },
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Widgets only update while the host listens.
+        runCatching { widgets.repository.host.startListening() }
+            .onFailure { Log.w(TAG, "Widget host couldn't start listening", it) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { widgets.repository.host.stopListening() }
     }
 
     override fun onResume() {
@@ -67,6 +90,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Runs the next step of adding a widget: bind permission, then its configuration screen. */
+    private fun handle(step: AddStep) {
+        when (step) {
+            is AddStep.Bind -> try {
+                bindWidget.launch(step.intent)
+            } catch (e: ActivityNotFoundException) {
+                Log.w(TAG, "No widget bind dialog", e)
+                widgets.onBindResult(false)
+            }
+            is AddStep.Configure -> try {
+                // The host API only offers the legacy result path; see onActivityResult.
+                widgets.repository.host.startAppWidgetConfigureActivityForResult(
+                    this, step.id, 0, REQUEST_CONFIGURE_WIDGET, null,
+                )
+            } catch (e: ActivityNotFoundException) {
+                Log.w(TAG, "Widget configure screen missing", e)
+                widgets.onConfigureFailed()
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Widget configure screen not allowed", e)
+                widgets.onConfigureFailed()
+            }
+            AddStep.Done -> Unit
+        }
+    }
+
+    @Deprecated("Needed for AppWidgetHost.startAppWidgetConfigureActivityForResult")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CONFIGURE_WIDGET) widgets.onConfigureResult(resultCode == RESULT_OK)
+    }
+
     private fun requestDefaultHome() {
         roleRequestedAt = SystemClock.elapsedRealtime()
         requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
@@ -77,6 +132,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val TAG = "MainActivity"
         const val DIALOG_NOT_SHOWN_MS = 500L
+        const val REQUEST_CONFIGURE_WIDGET = 0x5743
     }
 }

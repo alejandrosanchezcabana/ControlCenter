@@ -1,0 +1,70 @@
+package dev.controlcenter.launcher.widgets
+
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import kotlin.math.hypot
+
+/** AppWidgetHost whose views report long-presses, so the launcher can show its widget menu. */
+class LauncherWidgetHost(context: Context) : AppWidgetHost(context.applicationContext, HOST_ID) {
+
+    override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
+        LongPressWidgetHostView(context)
+
+    companion object {
+        const val HOST_ID = 0x4c43 // "LC"
+    }
+}
+
+/**
+ * Widget view that detects a long-press anywhere on it (widgets rarely handle one themselves).
+ * Once it fires, the widget's own touch handling is cancelled so it doesn't also get a tap.
+ */
+class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
+
+    var onLongPress: (() -> Unit)? = null
+
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val timeout = ViewConfiguration.getLongPressTimeout().toLong()
+    private var downX = 0f
+    private var downY = 0f
+    private var longPressed = false
+
+    private val trigger = Runnable {
+        longPressed = true
+        val now = android.os.SystemClock.uptimeMillis()
+        val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0)
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        onLongPress?.invoke()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                longPressed = false
+                downX = event.x
+                downY = event.y
+                postDelayed(trigger, timeout)
+            }
+            MotionEvent.ACTION_MOVE ->
+                if (hypot(event.x - downX, event.y - downY) > slop) removeCallbacks(trigger)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN ->
+                removeCallbacks(trigger)
+        }
+        if (longPressed) return true
+        super.dispatchTouchEvent(event)
+        // Keep the gesture even over non-clickable parts, so the long-press timer sees UP/CANCEL.
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(trigger)
+        super.onDetachedFromWindow()
+    }
+}
