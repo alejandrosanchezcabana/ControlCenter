@@ -89,7 +89,9 @@ fun AlphabetRail(
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     text = letter.toString(),
+                    // Line height follows the font so a short slot doesn't push the glyph down.
                     fontSize = if (isActive) letterSize * 1.45f else letterSize,
+                    lineHeight = if (isActive) letterSize * 1.45f else letterSize,
                     maxLines = 1,
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                     color = if (isActive && accent != null) {

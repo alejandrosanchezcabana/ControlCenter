@@ -49,9 +49,10 @@ class WeatherRepository(private val context: Context) {
     /** Where the phone is (network, then SIM), not its language: en-US in Spain is still °C. */
     private fun country(): String {
         val telephony = context.getSystemService(TelephonyManager::class.java)
-        return telephony?.networkCountryIso.orEmpty()
-            .ifEmpty { telephony?.simCountryIso.orEmpty() }
-            .ifEmpty { context.resources.configuration.locales[0].country }
+        // Devices without a radio throw UnsupportedOperationException here (target SDK 35+).
+        val network = runCatching { telephony?.networkCountryIso }.getOrNull().orEmpty()
+        val sim = runCatching { telephony?.simCountryIso }.getOrNull().orEmpty()
+        return network.ifEmpty { sim }.ifEmpty { context.resources.configuration.locales[0].country }
     }
 
     @SuppressLint("MissingPermission") // Checked in fetch().
