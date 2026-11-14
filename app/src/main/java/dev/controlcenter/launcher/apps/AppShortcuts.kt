@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import dev.controlcenter.launcher.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** One of an app's shortcuts, ready for the long-press menu. */
@@ -46,6 +47,8 @@ class AppShortcuts(context: Context, private val iconSizePx: Int) {
         }
         ShortcutOrder.pick(found.filter { it.isEnabled }, ShortcutInfo::isDeclaredInManifest, ShortcutInfo::getRank, MAX)
             .map { info ->
+                // Stop between icon loads once nobody is waiting for the result any more.
+                ensureActive()
                 val label = (info.shortLabel ?: info.longLabel)?.toString().orEmpty()
                 AppShortcut(label, icon(info), info)
             }

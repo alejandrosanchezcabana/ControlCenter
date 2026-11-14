@@ -42,6 +42,8 @@ import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.cased
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -69,8 +71,10 @@ fun AppRow(
     canUninstall: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var shortcuts by remember(app) { mutableStateOf(emptyList<AppShortcut>()) }
+    // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
+    var shortcuts by remember(app.key) { mutableStateOf(emptyList<AppShortcut>()) }
     val scope = rememberCoroutineScope()
+    var pendingMenu by remember { mutableStateOf<Job?>(null) }
     val look = LocalLook.current
     val locale = LocalConfiguration.current.locales[0]
 
@@ -79,15 +83,28 @@ fun AppRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
-                    onClick = { actions.onLaunch(app) },
+                    onClick = {
+                        // A tap wins over a long-press menu still waiting for its shortcuts.
+                        pendingMenu?.cancel()
+                        actions.onLaunch(app)
+                    },
                     // combinedClickable already vibrates on long-press.
                     onLongClick = {
                         // Shortcuts load before the menu opens, so it opens at its final size and no item
                         // moves under a finger. Fresh each time: apps change their shortcuts. A slow load
                         // opens the menu without them rather than keeping the finger waiting.
-                        scope.launch {
-                            shortcuts = withTimeoutOrNull(SHORTCUTS_TIMEOUT_MS) { actions.shortcuts?.invoke(app) }.orEmpty()
-                            menuOpen = true
+                        pendingMenu?.cancel()
+                        pendingMenu = scope.launch {
+                            // Loaded in its own job: the binder calls don't stop when cancelled, but awaiting
+                            // them does, so the timeout really bounds the wait.
+                            val loading = scope.async { actions.shortcuts?.invoke(app).orEmpty() }
+                            try {
+                                shortcuts = withTimeoutOrNull(SHORTCUTS_TIMEOUT_MS) { loading.await() }.orEmpty()
+                                menuOpen = true
+                            } finally {
+                                // Timed out, or this press was superseded: let the load stop at its next check.
+                                loading.cancel()
+                            }
                         }
                     },
                 )
