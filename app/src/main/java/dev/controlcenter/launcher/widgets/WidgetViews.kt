@@ -57,6 +57,7 @@ fun WidgetRow(
     onRemove: (Int) -> Unit,
     onMoveCell: (Int, Int) -> Unit,
     onResize: (Int, CellWidth) -> Unit,
+    onSettings: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val row = layout.row
@@ -77,6 +78,7 @@ fun WidgetRow(
                     repository = repository,
                     menu = { id ->
                         buildList {
+                            settingsItem(repository, id, onSettings)?.let(::add)
                             add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
                             add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
                             if (row.size > 1) {
@@ -105,6 +107,7 @@ fun WidgetPageStack(
     repository: WidgetRepository,
     onAdd: (AddTarget) -> Unit,
     onRemove: (Int) -> Unit,
+    onSettings: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val inset = modifier.padding(horizontal = 16.dp, vertical = 16.dp)
@@ -116,7 +119,8 @@ fun WidgetPageStack(
         ids = ids,
         repository = repository,
         menu = { id ->
-            listOf(
+            listOfNotNull(
+                settingsItem(repository, id, onSettings),
                 WidgetMenuItem(R.string.widget_add) { onAdd(AddTarget.Page) },
                 WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
             )
@@ -264,6 +268,13 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)
 
 private val DOTS_HEIGHT = 17.dp
+
+/**
+ * The widget's own settings screen, when it has one. This is where widgets such as Samsung's
+ * offer background transparency and colour, so several widgets can be made to match.
+ */
+private fun settingsItem(repository: WidgetRepository, id: Int, onSettings: (Int) -> Unit): WidgetMenuItem? =
+    repository.info(id)?.let(repository::settingsActivity)?.let { WidgetMenuItem(R.string.widget_settings) { onSettings(id) } }
 
 private val CellWidth.label: Int
     get() = when (this) {

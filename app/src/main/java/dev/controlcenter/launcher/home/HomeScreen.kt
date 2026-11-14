@@ -83,6 +83,7 @@ fun HomeScreen(
     isDefaultHome: Boolean,
     onSetDefaultHome: () -> Unit,
     onAddWidget: (AddTarget, AppWidgetProviderInfo) -> Unit,
+    onWidgetSettings: (Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
@@ -143,7 +144,7 @@ fun HomeScreen(
         ) { page ->
             when (page) {
                 NEWS_PAGE -> NewsPage()
-                WIDGETS_PAGE -> WidgetsPage(widgetLayout.page, widgets)
+                WIDGETS_PAGE -> WidgetsPage(widgetLayout.page, widgets, onWidgetSettings)
                 else ->
                 Column(
                     modifier = Modifier
@@ -177,6 +178,7 @@ fun HomeScreen(
                             onRemove = widgets::remove,
                             onMoveCell = widgets::moveCell,
                             onResize = widgets::setCellWidth,
+                            onSettings = onWidgetSettings,
                             modifier = Modifier.fillMaxWidth().height(MAIN_ROW_HEIGHT),
                         )
                     }
@@ -261,12 +263,13 @@ private fun NewsPage() {
 }
 
 @Composable
-private fun WidgetsPage(ids: List<Int>, widgets: WidgetsViewModel) {
+private fun WidgetsPage(ids: List<Int>, widgets: WidgetsViewModel, onSettings: (Int) -> Unit) {
     WidgetPageStack(
         ids = ids,
         repository = widgets.repository,
         onAdd = widgets::openPicker,
         onRemove = widgets::remove,
+        onSettings = onSettings,
         // Fills the page down to the bottom edge: there's no dock.
         modifier = Modifier.fillMaxSize().systemBarsPadding(),
     )
