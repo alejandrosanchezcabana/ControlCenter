@@ -1,0 +1,80 @@
+package dev.controlcenter.launcher.style
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.controlcenter.launcher.R
+
+/** Layout of the clock / date / weather header. */
+enum class ClockStyle(@param:StringRes val label: Int) {
+    Classic(R.string.clock_style_classic),
+    Bold(R.string.clock_style_bold),
+    Stacked(R.string.clock_style_stacked),
+    Centered(R.string.clock_style_centered),
+    Compact(R.string.clock_style_compact),
+}
+
+/** Whole-launcher preset: typeface, text sizes, icons, spacing and search field. */
+enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
+    Default(
+        R.string.look_default,
+        Look(FontFamily.SansSerif, favoriteSize = 22.sp, listSize = 18.sp, iconSize = 36.dp, rowPadding = 10.dp),
+    ),
+    TextOnly(
+        R.string.look_text_only,
+        Look(
+            FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 20.sp, iconSize = 0.dp, rowPadding = 8.dp,
+            labelWeight = FontWeight.Light, pillSearch = false,
+        ),
+    ),
+    Compact(
+        R.string.look_compact,
+        Look(FontFamily.SansSerif, favoriteSize = 18.sp, listSize = 16.sp, iconSize = 28.dp, rowPadding = 6.dp),
+    ),
+    Large(
+        R.string.look_large,
+        Look(
+            FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 22.sp, iconSize = 44.dp, rowPadding = 12.dp,
+            labelWeight = FontWeight.Medium,
+        ),
+    ),
+    Serif(
+        R.string.look_serif,
+        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, pillSearch = false),
+    ),
+}
+
+data class Look(
+    val fontFamily: FontFamily,
+    val favoriteSize: TextUnit,
+    val listSize: TextUnit,
+    /** 0.dp hides icons. */
+    val iconSize: Dp,
+    val rowPadding: Dp,
+    val labelWeight: FontWeight = FontWeight.Normal,
+    /** Rounded filled search field; false draws a thin underline. */
+    val pillSearch: Boolean = true,
+) {
+    val showIcons: Boolean get() = iconSize > 0.dp
+
+    companion object {
+        /** Icons are cached at this size and scaled down for smaller looks. */
+        val MAX_ICON_SIZE: Dp = 44.dp
+    }
+}
+
+data class StyleSettings(
+    val clock: ClockStyle = ClockStyle.Classic,
+    val look: LookStyle = LookStyle.Default,
+)
+
+val LocalLook = staticCompositionLocalOf { LookStyle.Default.look }
+
+/** Parses a stored enum name, falling back to [default] for missing or renamed values. */
+inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =
+    enumValues<T>().firstOrNull { it.name == name } ?: default

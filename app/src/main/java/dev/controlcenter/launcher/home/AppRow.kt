@@ -26,11 +26,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
+import dev.controlcenter.launcher.style.LocalLook
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -54,6 +56,7 @@ fun AppRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val look = LocalLook.current
 
     Box(modifier) {
         Row(
@@ -66,14 +69,17 @@ fun AppRow(
                         menuOpen = true
                     },
                 )
-                .padding(horizontal = 24.dp, vertical = 10.dp),
+                .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app, icons)
-            Spacer(Modifier.width(16.dp))
+            if (look.showIcons) {
+                AppIcon(app, icons, look.iconSize)
+                Spacer(Modifier.width(16.dp))
+            }
             Text(
                 text = app.label,
                 fontSize = fontSize,
+                fontWeight = look.labelWeight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -115,10 +121,10 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AppIcon(app: AppInfo, icons: IconCache) {
+private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp) {
     val icon: ImageBitmap? by produceState(icons.peek(app), app) {
         value = icons.load(app)
     }
-    val size = Modifier.size(HomeViewModel.ICON_SIZE_DP.dp)
+    val size = Modifier.size(iconSize)
     icon?.let { Image(bitmap = it, contentDescription = null, modifier = size) } ?: Spacer(size)
 }
