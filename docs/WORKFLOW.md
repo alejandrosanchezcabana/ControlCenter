@@ -84,8 +84,10 @@ Every PR gets reviewed by a **fresh subagent**, not from memory of why the code 
 
 ```bash
 gh pr merge <N> --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
-git switch main && git pull --ff-only && git branch -D <branch>
+git pull --ff-only
 ```
+
+Run from the PR branch, `gh pr merge --delete-branch` already switches to `main` and deletes the local branch, so only the pull is left.
 
 Then install the merged build on the phone, and update or close the issue.
 
