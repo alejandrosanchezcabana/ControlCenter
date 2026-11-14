@@ -25,6 +25,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.cased
+import dev.controlcenter.launcher.ui.theme.LocalLightWallpaper
 
 /** Search input in the current look's style: a pill, an underline, or an underline with end ticks. */
 @Composable
@@ -37,6 +38,8 @@ fun SearchField(
 ) {
     val color = LocalContentColor.current
     val look = LocalLook.current
+    // A tint that sets the text off the wallpaper: dark behind light text, light behind dark text.
+    val pillColor = if (LocalLightWallpaper.current) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.35f)
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -53,7 +56,7 @@ fun SearchField(
                 .fillMaxWidth()
                 .let {
                     when (look.search) {
-                        SearchStyle.Pill -> it.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                        SearchStyle.Pill -> it.background(pillColor, RoundedCornerShape(24.dp))
                         SearchStyle.Line, SearchStyle.Ticks -> it.drawBehind {
                             val stroke = 1.dp.toPx()
                             val y = size.height - stroke
