@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,10 +23,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,15 +35,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +54,6 @@ import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.style.cased
-import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.StylePicker
 import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.AddTarget
@@ -395,55 +383,4 @@ private fun Hint(text: String) {
             color = LocalContentColor.current.copy(alpha = 0.7f),
         )
     }
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit, onGo: () -> Unit) {
-    val color = LocalContentColor.current
-    val look = LocalLook.current
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        textStyle = TextStyle(color = color, fontSize = 18.sp, fontFamily = look.fontFamily),
-        cursorBrush = SolidColor(color),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { onGo() }),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        decorationBox = { inner ->
-            val shape = Modifier
-                .fillMaxWidth()
-                .let {
-                    when (look.search) {
-                        SearchStyle.Pill -> it.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                        SearchStyle.Line, SearchStyle.Ticks -> it.drawBehind {
-                            val stroke = 1.dp.toPx()
-                            val y = size.height - stroke
-                            val lineColor = color.copy(alpha = 0.5f)
-                            drawLine(lineColor, Offset(0f, y), Offset(size.width, y), stroke)
-                            if (look.search == SearchStyle.Ticks) {
-                                val tick = 6.dp.toPx()
-                                drawLine(lineColor, Offset(stroke / 2, y - tick), Offset(stroke / 2, y), stroke)
-                                drawLine(lineColor, Offset(size.width - stroke / 2, y - tick), Offset(size.width - stroke / 2, y), stroke)
-                            }
-                        }
-                    }
-                }
-                .padding(horizontal = 20.dp, vertical = 14.dp)
-            Box(modifier = shape) {
-                if (query.isEmpty()) {
-                    val hint = stringResource(R.string.search_hint)
-                    Text(
-                        text = cased(hint),
-                        color = color.copy(alpha = 0.6f),
-                        fontSize = 18.sp,
-                        letterSpacing = look.letterSpacing,
-                    )
-                }
-                inner()
-            }
-        },
-    )
 }
