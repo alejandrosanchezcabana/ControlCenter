@@ -1,7 +1,9 @@
 package dev.controlcenter.launcher.style
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -30,15 +32,21 @@ class StyleStore(context: Context) {
             )
         }
 
-    suspend fun setClock(style: ClockStyle) {
-        dataStore.edit { it[CLOCK] = style.name }
-    }
+    suspend fun setClock(style: ClockStyle) = save { it[CLOCK] = style.name }
 
-    suspend fun setLook(style: LookStyle) {
-        dataStore.edit { it[LOOK] = style.name }
+    suspend fun setLook(style: LookStyle) = save { it[LOOK] = style.name }
+
+    /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
+    private suspend fun save(change: (MutablePreferences) -> Unit) {
+        try {
+            dataStore.edit(change)
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't save style", e)
+        }
     }
 
     private companion object {
+        const val TAG = "StyleStore"
         val CLOCK = stringPreferencesKey("clock")
         val LOOK = stringPreferencesKey("look")
     }
