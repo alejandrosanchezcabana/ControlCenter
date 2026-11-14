@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import dev.controlcenter.launcher.data.resilient
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 private val Context.favoritesDataStore by preferencesDataStore(
@@ -24,7 +24,7 @@ class FavoritesStore(context: Context) {
     private val dataStore = context.applicationContext.favoritesDataStore
 
     val keys: Flow<List<String>> = dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .resilient()
         .map { prefs -> prefs[KEY]?.split(SEPARATOR)?.filter { it.isNotEmpty() } ?: emptyList() }
 
     suspend fun toggle(key: String) = update { FavoritesOrder.toggle(it, key) }
