@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +36,16 @@ import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIcon
 import dev.controlcenter.launcher.apps.AppInfo
+import dev.controlcenter.launcher.apps.AppShortcut
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.cased
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -45,6 +53,9 @@ class AppActions(
     val onToggleFavorite: (AppInfo) -> Unit,
     val onAppInfo: (AppInfo) -> Unit,
     val onUninstall: ((AppInfo) -> Unit)?,
+    /** The app's shortcuts, shown at the top of its menu. */
+    val shortcuts: (suspend (AppInfo) -> List<AppShortcut>)? = null,
+    val onShortcut: ((AppShortcut) -> Unit)? = null,
     val onMove: ((AppInfo, Int) -> Unit)? = null,
 )
 
@@ -60,6 +71,10 @@ fun AppRow(
     canUninstall: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
+    var shortcuts by remember(app.key) { mutableStateOf(emptyList<AppShortcut>()) }
+    val scope = rememberCoroutineScope()
+    var pendingMenu by remember { mutableStateOf<Job?>(null) }
     val look = LocalLook.current
     val locale = LocalConfiguration.current.locales[0]
 
@@ -68,9 +83,30 @@ fun AppRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
-                    onClick = { actions.onLaunch(app) },
+                    onClick = {
+                        // A tap wins over a long-press menu still waiting for its shortcuts.
+                        pendingMenu?.cancel()
+                        actions.onLaunch(app)
+                    },
                     // combinedClickable already vibrates on long-press.
-                    onLongClick = { menuOpen = true },
+                    onLongClick = {
+                        // Shortcuts load before the menu opens, so it opens at its final size and no item
+                        // moves under a finger. Fresh each time: apps change their shortcuts. A slow load
+                        // opens the menu without them rather than keeping the finger waiting.
+                        pendingMenu?.cancel()
+                        pendingMenu = scope.launch {
+                            // Loaded in its own job: the binder calls don't stop when cancelled, but awaiting
+                            // them does, so the timeout really bounds the wait.
+                            val loading = scope.async { actions.shortcuts?.invoke(app).orEmpty() }
+                            try {
+                                shortcuts = withTimeoutOrNull(SHORTCUTS_TIMEOUT_MS) { loading.await() }.orEmpty()
+                                menuOpen = true
+                            } finally {
+                                // Timed out, or this press was superseded: let the load stop at its next check.
+                                loading.cancel()
+                            }
+                        }
+                    },
                 )
                 .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -90,6 +126,16 @@ fun AppRow(
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            val onShortcut = actions.onShortcut
+            if (shortcuts.isNotEmpty() && onShortcut != null) {
+                shortcuts.forEach { shortcut ->
+                    ShortcutItem(shortcut, look) {
+                        menuOpen = false
+                        onShortcut(shortcut)
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = LocalContentColor.current.copy(alpha = 0.18f))
+            }
             MenuItem(if (isFavorite) R.string.menu_remove_favorite else R.string.menu_add_favorite) {
                 menuOpen = false
                 actions.onToggleFavorite(app)
@@ -118,6 +164,31 @@ fun AppRow(
         }
     }
 }
+
+/** A shortcut: the app's own label, cased like the rest of the menu, with its icon per the icon setting. */
+@Composable
+private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit) {
+    val icon = shortcut.icon
+    DropdownMenuItem(
+        text = { Text(cased(shortcut.label), letterSpacing = look.letterSpacing, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = if (icon != null && look.showIcons) {
+            {
+                Image(
+                    bitmap = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(SHORTCUT_ICON_SIZE),
+                    colorFilter = if (look.icons == IconStyle.Mono) GREYSCALE else null,
+                )
+            }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
+}
+
+private val SHORTCUT_ICON_SIZE = 20.dp
+private const val SHORTCUTS_TIMEOUT_MS = 300L
 
 @Composable
 private fun MenuItem(label: Int, onClick: () -> Unit) {
