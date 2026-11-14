@@ -74,7 +74,7 @@ class AppRepository(private val context: Context, val icons: IconCache) {
         .flowOn(Dispatchers.IO)
 
     private fun loadApps(): List<AppInfo> {
-        val apps = launcherApps.profiles.flatMap { user ->
+        val apps = launcherApps.profiles.filterNot(::isLockedPrivateSpace).flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
             launcherApps.getActivityList(null, user)
                 .filter { it.componentName.packageName != context.packageName }
@@ -88,6 +88,11 @@ class AppRepository(private val context: Context, val icons: IconCache) {
         }
         return AppIndex.sort(apps, AppInfo::label)
     }
+
+    /** A locked Private Space must not reveal its apps (list, search or favorites). */
+    private fun isLockedPrivateSpace(user: UserHandle): Boolean =
+        launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE &&
+            userManager.isQuietModeEnabled(user)
 
     fun launch(app: AppInfo) = guarded(app) {
         launcherApps.startMainActivity(app.info.componentName, app.user, null, null)

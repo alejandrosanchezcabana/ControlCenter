@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.controlcenter.launcher.apps.AppIndex
@@ -30,8 +29,6 @@ data class HomeState(
     val sections: List<Pair<Char, List<AppInfo>>> = emptyList(),
     val favorites: List<AppInfo> = emptyList(),
     val favoriteKeys: Set<String> = emptySet(),
-    val query: String = "",
-    val results: List<AppInfo> = emptyList(),
     val mode: HomeMode = HomeMode.Favorites,
 )
 
@@ -60,7 +57,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val apps = repository.apps().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val state: StateFlow<HomeState> =
-        combine(apps, favoritesStore.keys, snapshotFlow { query }, mode) { apps, favoriteKeys, query, mode ->
+        combine(apps, favoritesStore.keys, mode) { apps, favoriteKeys, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
             HomeState(
@@ -68,8 +65,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 sections = AppIndex.sections(all, AppInfo::label),
                 favorites = favoriteKeys.mapNotNull(byKey::get),
                 favoriteKeys = favoriteKeys.toSet(),
-                query = query,
-                results = AppIndex.search(all, query, AppInfo::label),
                 mode = mode,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())

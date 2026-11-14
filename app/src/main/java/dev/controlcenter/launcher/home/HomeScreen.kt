@@ -60,6 +60,10 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    // Computed here from the live query so results never lag the text field.
+    val results = remember(state.apps, viewModel.query) {
+        AppIndex.search(state.apps.orEmpty(), viewModel.query, AppInfo::label)
+    }
     val allAppsListState = rememberLazyListState()
 
     LaunchedEffect(viewModel) {
@@ -99,7 +103,7 @@ fun HomeScreen(
         Row(Modifier.weight(1f)) {
             Box(Modifier.weight(1f).fillMaxSize()) {
                 when {
-                    viewModel.query.isNotBlank() -> SearchResults(state, viewModel.icons, actions, viewModel::canUninstall)
+                    viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
                     state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
                     else -> FavoritesList(
                         state = state,
@@ -133,7 +137,7 @@ fun HomeScreen(
         SearchField(
             query = viewModel.query,
             onQueryChange = viewModel::onQueryChange,
-            onGo = { state.results.firstOrNull()?.let(viewModel::launch) },
+            onGo = { results.firstOrNull()?.let(viewModel::launch) },
         )
     }
 }
@@ -203,18 +207,19 @@ private fun AllAppsList(
 
 @Composable
 private fun SearchResults(
+    results: List<AppInfo>,
     state: HomeState,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
 ) {
-    if (state.results.isEmpty()) {
+    if (results.isEmpty()) {
         Hint(stringResource(R.string.no_results))
         return
     }
     // Best match sits at the bottom, next to the search field.
     LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-        items(state.results, key = { it.key }) { app ->
+        items(results, key = { it.key }) { app ->
             AppRow(
                 app, icons,
                 isFavorite = app.key in state.favoriteKeys,
