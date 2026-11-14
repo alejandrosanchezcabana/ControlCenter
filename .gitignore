@@ -13,6 +13,8 @@ captures/
 
 # Local config
 local.properties
+*.jks
+*.keystore
 
 # macOS
 .DS_Store
