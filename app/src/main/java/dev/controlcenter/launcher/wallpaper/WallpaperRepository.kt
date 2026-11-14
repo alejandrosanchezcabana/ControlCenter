@@ -13,6 +13,7 @@ import android.net.Uri
 import android.util.Log
 import android.view.Display
 import android.widget.Toast
+import androidx.core.graphics.createBitmap
 import dev.controlcenter.launcher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -115,7 +116,7 @@ class WallpaperRepository(context: Context) {
     }
 
     private fun render(design: DesignWallpaper, width: Int, height: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         design.draw(Canvas(bitmap), width.toFloat(), height.toFloat())
         return bitmap
     }
