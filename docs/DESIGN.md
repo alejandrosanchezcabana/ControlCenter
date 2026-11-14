@@ -62,7 +62,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Hardware references:** speaker grilles, dials, rack panels, technical drawings, instrument graticules, punch cards, knurling, isometric line drawings, serial plates and dot-matrix fields. Flat colour, no gradients, shadows or photos.
 - **Palette:** near-blacks, greys and warm off-whites, each design with its own. Text lives in the interface, so wallpaper text is only small monospace labels that belong to the object (rack labels, a serial plate, a dimension).
 - **One mark:** at most one accent mark per design, usually a red dot. Dial's pointer is signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper.
-- **Keep the top clear:** marks stay out of the clock and status-bar area, so the clock's red dot stays the only live mark there.
+- **Keep the top and the right edge clear:** marks stay out of the clock and status-bar area and away from the A-Z rail, so a wallpaper mark is never mistaken for the clock's dot or a selected letter.
 - **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. Tapping Photo or a design asks where it goes: home screen, lock screen, or both. System opens the system wallpaper screen, which asks for itself.
 - **Light designs:** Grille, Punch card and Data strip are light. On the home screen the launcher switches to dark text and icons when Android reports the wallpaper supports dark text. Android decides that from the picture (overall lightness, and how much of it is dark), so a light design with many dark marks, like Grille, may still get light text.
 

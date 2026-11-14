@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.annotation.StringRes
+import androidx.core.graphics.withClip
 import dev.controlcenter.launcher.R
 import kotlin.math.PI
 import kotlin.math.cos
@@ -150,19 +151,19 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
             val top = h * .5f
             val bottom = h * .72f
             val stroke = w / 300
-            canvas.save()
-            canvas.clipRect(0f, top, w, bottom)
-            val step = w / 24
-            var x = -h
-            while (x < w + h) {
-                line(x, top, x + (bottom - top), bottom, gray(200, .18f), stroke)
-                line(x, bottom, x + (bottom - top), top, gray(200, .18f), stroke)
-                x += step
+            canvas.withClip(0f, top, w, bottom) {
+                val step = w / 24
+                var x = -h
+                while (x < w + h) {
+                    line(x, top, x + (bottom - top), bottom, gray(200, .18f), stroke)
+                    line(x, bottom, x + (bottom - top), top, gray(200, .18f), stroke)
+                    x += step
+                }
             }
-            canvas.restore()
             line(0f, top, w, top, gray(200, .35f), stroke)
             line(0f, bottom, w, bottom, gray(200, .35f), stroke)
-            dot(w * .92f, h * .47f, w * .014f, RED)
+            // On the top rule, in the left margin: clear of the text column and of the A-Z rail.
+            dot(w * .04f, top, w * .014f, RED)
         }
     },
     Isometric(R.string.wallpaper_isometric, BACKGROUND_ISOMETRIC) {
@@ -229,8 +230,8 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
                 }
                 y += pitch
             }
-            // Red replaces the lit dot on the grid row nearest the band's right end.
-            val x = pitch / 2 + (kotlin.math.round(w / pitch) - 1) * pitch
+            // Red replaces the lit dot on the grid row nearest the band's left end, away from the A-Z rail.
+            val x = pitch / 2
             val row = kotlin.math.round((band(x) - pitch / 2) / pitch)
             dot(x, pitch / 2 + row * pitch, pitch * .32f, RED)
         }

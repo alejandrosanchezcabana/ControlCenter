@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,7 +69,7 @@ class IconCache(context: Context, private val sizePx: Int) {
      * AdaptiveIconDrawable instead would paint its layers over black, leaving an opaque square.
      */
     private fun monochromeMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable): Bitmap {
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         // The icon mask path is in a 100 × 100 space.
         val shape = Path(adaptive.iconMask).apply {
@@ -85,7 +86,7 @@ class IconCache(context: Context, private val sizePx: Int) {
     private fun badge(app: AppInfo): ImageBitmap? {
         // Immutable, so a badge can't be drawn into it in place: a badged user always gets a new drawable
         // back, and the same one back reliably means no badge.
-        val blank = BitmapDrawable(resources, Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, false))
+        val blank = BitmapDrawable(resources, createBitmap(sizePx, sizePx).copy(Bitmap.Config.ARGB_8888, false))
         val badged = packageManager.getUserBadgedIcon(blank, app.user)
         return if (badged === blank) null else badged.toBitmap(sizePx, sizePx).asImageBitmap()
     }
