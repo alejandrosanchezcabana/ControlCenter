@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.os.Process
 import android.content.pm.LauncherApps
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -83,6 +84,8 @@ class WidgetRepository(context: Context) {
      */
     fun settingsActivity(info: AppWidgetProviderInfo): WidgetSettings? {
         info.configure?.let { return WidgetSettings(it, standard = true) }
+        // Samsung's screens are started directly, which only reaches this profile's copy of the app.
+        if (info.profile != Process.myUserHandle()) return null
         val receiver = runCatching {
             appContext.packageManager.getReceiverInfo(
                 info.provider,
