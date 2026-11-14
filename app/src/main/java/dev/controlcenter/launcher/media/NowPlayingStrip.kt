@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,11 +66,16 @@ fun NowPlayingStrip(now: NowPlaying, actions: MediaActions, modifier: Modifier =
     }
 }
 
-/** A 40dp touch target around a 12dp drawn mark. */
+/** A 40dp touch target around a 12dp drawn mark, named [label] for accessibility. */
 @Composable
 private fun Mark(label: Int, color: Color, onClick: () -> Unit, draw: DrawScope.(Color) -> Unit) {
+    val name = stringResource(label)
     Box(
-        Modifier.size(40.dp).clickable(onClickLabel = stringResource(label), role = Role.Button, onClick = onClick),
+        Modifier
+            .size(40.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            // The mark is only drawn, so the button needs its name for TalkBack.
+            .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(12.dp)) { draw(color) }
