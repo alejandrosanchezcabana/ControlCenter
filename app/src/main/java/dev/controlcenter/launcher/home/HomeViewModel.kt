@@ -247,11 +247,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
     }
 
-    /** Until the next window start or end, or the override's 04:00 end; at most [MAX_CLOCK_WAIT_MS]. */
+    /** Until the next window start or end, the override's 04:00 end or a daylight-saving change; at most [MAX_CLOCK_WAIT_MS]. */
     private fun untilNextChange(stored: StoredScenes, now: ZonedDateTime): Long {
         val window = Scenes.nextBoundary(stored.config, now.toLocalDateTime())?.atZone(now.zone)
         val overrideEnd = stored.override?.let { Scenes.overrideEnd(it.setAt, now.zone) }
-        val next = listOfNotNull(window, overrideEnd).filter { it.isAfter(now) }.minOrNull()
+        // Windows are judged on local time, so a daylight-saving jump can move a boundary: look again then.
+        val zoneChange = now.zone.rules.nextTransition(now.toInstant())?.instant?.atZone(now.zone)
+        val next = listOfNotNull(window, overrideEnd, zoneChange).filter { it.isAfter(now) }.minOrNull()
             ?: return MAX_CLOCK_WAIT_MS
         // A little past the boundary, so the new minute has certainly started.
         return (Duration.between(now, next).toMillis() + CLOCK_SLACK_MS).coerceIn(CLOCK_SLACK_MS, MAX_CLOCK_WAIT_MS)
