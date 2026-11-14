@@ -8,7 +8,16 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
 
 - Every change has a GitHub issue. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
 - Put a short checklist in the issue body. Comment on milestone issues when a part lands.
-- Work on a branch, never directly on `main`: `git switch -c <short-name>`.
+- Work on a branch, never directly on `main`. Never push to `main` either: changes reach it only by merging a reviewed PR.
+- **Work in your own git worktree.** Several sessions often run at once, and `~/dev/ControlCenter` is shared, so don't edit or build there:
+  ```bash
+  R=~/dev/ControlCenter
+  git -C $R fetch -q origin
+  git -C $R worktree add <scratch-dir>/wt-<short-name> -b <short-name> origin/main
+  cp $R/local.properties <scratch-dir>/wt-<short-name>/
+  ```
+  Then edit, build, commit and push inside that worktree. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
+- **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex and that session (`ListAgents` / `SendMessage`).
 
 ## 2. Build
 
@@ -84,14 +93,16 @@ Every PR gets reviewed by a **fresh subagent**, not from memory of why the code 
 
 ## 6. Merge
 
+Merge from outside any checkout, so `gh` doesn't try to switch the shared folder (or your worktree) to `main`. Then remove your worktree and its branch:
+
 ```bash
-gh pr merge <N> --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
-git pull --ff-only
+cd <scratch-dir>
+gh pr merge <N> -R alejandrosanchezcabana/ControlCenter --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
+git -C ~/dev/ControlCenter worktree remove <scratch-dir>/wt-<short-name>
+git -C ~/dev/ControlCenter branch -D <short-name>
 ```
 
-Run from the PR branch, `gh pr merge --delete-branch` already switches to `main` and deletes the local branch, so only the pull is left.
-
-Then install the merged build on the phone, and update or close the issue.
+Then install the merged build on the phone, and update or close the issue. To build `main` after the merge, use a fresh detached worktree: `git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-main origin/main`.
 
 ## Conventions
 
