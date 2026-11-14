@@ -59,5 +59,18 @@
     <string name="widget_unavailable">Widget unavailable</string>
     <string name="widget_picker_title">Widgets</string>
     <string name="news_title">News</string>
-    <string name="news_coming">Feeds arrive in M3</string>
+    <string name="news_feeds">Feeds</string>
+    <string name="news_empty">No articles yet.\nPull down to refresh.</string>
+    <string name="news_no_feeds">No feeds.\nTap Feeds to add one.</string>
+    <string name="news_meta">%1$s · %2$s</string>
+    <string name="news_age_now">now</string>
+    <string name="news_age_minutes">%1$dm</string>
+    <string name="news_age_hours">%1$dh</string>
+    <string name="news_age_days">%1$dd</string>
+    <string name="news_age_weeks">%1$dw</string>
+    <string name="news_feed_url">Feed URL</string>
+    <string name="news_feed_add">Add</string>
+    <string name="news_feed_remove">Remove feed</string>
+    <string name="news_feed_invalid">That doesn\'t look like a web address</string>
+    <string name="news_feed_failed">Couldn\'t load · %1$s</string>
 </resources>

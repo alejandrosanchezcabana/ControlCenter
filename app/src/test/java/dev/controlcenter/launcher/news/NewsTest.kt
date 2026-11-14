@@ -1,0 +1,74 @@
+package dev.controlcenter.launcher.news
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NewsTest {
+
+    private val a = "https://a.example/feed"
+    private val b = "https://b.example/feed"
+
+    @Test
+    fun `update keeps old articles when a feed fails`() {
+        val old = News.update(a, null, ParsedFeed("A", listOf(FeedItem("x", "https://a.example/x", 10))), now = 100)
+        val failed = News.update(a, old, null, now = 200)
+        assertTrue(failed.failed)
+        assertEquals(old.articles, failed.articles)
+        assertEquals(100, failed.fetchedAt)
+
+        val never = News.update(b, null, null, now = 200)
+        assertTrue(never.failed)
+        assertTrue(never.articles.isEmpty())
+    }
+
+    @Test
+    fun `undated items keep the time they were first seen`() {
+        val first = News.update(a, null, ParsedFeed("", listOf(FeedItem("x", "https://a.example/x", null))), now = 100)
+        assertEquals("a.example", first.title)
+        assertEquals(100, first.articles.single().publishedAt)
+        val second = News.update(a, first, ParsedFeed("", listOf(FeedItem("x", "https://a.example/x", null))), now = 500)
+        assertEquals(100, second.articles.single().publishedAt)
+    }
+
+    @Test
+    fun `timeline merges configured feeds newest first without duplicates`() {
+        val snapA = News.update(a, null, ParsedFeed("A", listOf(FeedItem("old", "https://x/1", 1), FeedItem("shared", "https://x/s", 5))), 0)
+        val snapB = News.update(b, null, ParsedFeed("B", listOf(FeedItem("new", "https://x/2", 9), FeedItem("shared", "https://x/s", 5))), 0)
+        val timeline = News.timeline(listOf(a, b), listOf(snapA, snapB))
+        assertEquals(listOf("new", "shared", "old"), timeline.map { it.title })
+        assertEquals("A", timeline[1].source)
+        assertEquals(listOf("new", "shared"), News.timeline(listOf(b, "https://gone"), listOf(snapA, snapB)).map { it.title })
+        assertTrue(News.timeline(emptyList(), listOf(snapA)).isEmpty())
+    }
+
+    @Test
+    fun `normalizes feed urls`() {
+        assertEquals("https://example.com/feed", News.normalizeFeedUrl(" example.com/feed "))
+        assertEquals("https://example.com/rss", News.normalizeFeedUrl("http://example.com/rss"))
+        assertNull(News.normalizeFeedUrl(""))
+        assertNull(News.normalizeFeedUrl("not a url"))
+        assertNull(News.normalizeFeedUrl("ftp://example.com/feed"))
+        assertNull(News.normalizeFeedUrl("localhost"))
+    }
+
+    @Test
+    fun `cache round trips and survives garbage`() {
+        val snapshot = News.update(a, null, ParsedFeed("A", listOf(FeedItem("x", "https://a.example/x", 10))), now = 100)
+        val failed = News.update(b, null, null, now = 100)
+        assertEquals(listOf(snapshot, failed), News.decode(News.encode(listOf(snapshot, failed))))
+        assertTrue(News.decode("{nope").isEmpty())
+        assertTrue(News.decode("""{"version":99,"feeds":[]}""").isEmpty())
+    }
+
+    @Test
+    fun `ages use the largest whole unit`() {
+        val minute = 60_000L
+        assertEquals(Age(0, AgeUnit.Now), News.age(now = 1000, then = 5000))
+        assertEquals(Age(5, AgeUnit.Minutes), News.age(5 * minute, 0))
+        assertEquals(Age(2, AgeUnit.Hours), News.age(150 * minute, 0))
+        assertEquals(Age(3, AgeUnit.Days), News.age(3 * 24 * 60 * minute + 1, 0))
+        assertEquals(Age(2, AgeUnit.Weeks), News.age(15 * 24 * 60 * minute, 0))
+    }
+}

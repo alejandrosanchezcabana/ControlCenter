@@ -95,7 +95,7 @@ Then install the merged build on the phone, and update or close the issue.
 
 ## Conventions
 
-- **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing. `org.json` and `kotlinx-coroutines-test` are available in tests.
+- **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
 - **UI text:** comes from `strings.xml` and goes through `cased()` with the look's `letterSpacing`, so the Industrial caps style applies everywhere. `LookTheme` provides the look to Material components too.
@@ -113,4 +113,5 @@ Then install the merged build on the phone, and update or close the issue.
 | Clock / date / weather header | `clock/`, `weather/` |
 | Styles (clock layouts, looks, picker) | `style/` |
 | Widget host, row/page layout, picker, previews, settings | `widgets/` |
+| News page, feed parser, feed settings, background refresh | `news/` |
 | Plan and milestones | `docs/PLAN.md`, GitHub issues #1–#5 |

@@ -29,7 +29,7 @@ Own feed reader. User-configurable list of RSS/Atom URLs (add, remove, reorder) 
 - **Apps:** `LauncherApps` for the app list, live updates on install/uninstall.
 - **Widget host:** `AppWidgetHost` wrapped in Compose `AndroidView`; one reusable `WidgetStack` component. Size passed via `updateAppWidgetSize` so widgets pick the right layout. Widget IDs persisted in Room. System bind dialog is shown once per widget. Long-press menu for add/remove/resize.
 - **Stack navigation:** horizontal swipe (matches Samsung muscle memory), implemented as a nested pager inside the page pager; at the first/last widget the gesture hands off to the outer pager. Small dots on the stack show position. Fallback if janky: vertical swipe inside stacks only.
-- **Data:** Room (widget placements, feeds, cached articles), DataStore (settings).
+- **Data:** DataStore (settings, widget placements, feed list); cached articles in a small JSON file (`news_cache.json`, written atomically). No Room: the data is small and this avoids a KSP setup.
 - **Background:** WorkManager for feed refresh.
 - **Wallpaper:** transparent launcher background, system wallpaper shows through.
 

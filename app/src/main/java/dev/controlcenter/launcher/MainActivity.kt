@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.controlcenter.launcher.home.HomeScreen
 import dev.controlcenter.launcher.home.HomeViewModel
+import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.ui.theme.ControlCenterTheme
 import dev.controlcenter.launcher.widgets.AddStep
 import dev.controlcenter.launcher.widgets.WidgetsViewModel
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
     private val widgets: WidgetsViewModel by viewModels()
+    private val news: NewsViewModel by viewModels()
 
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         handle(widgets.onBindResult(it.resultCode == RESULT_OK))
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     viewModel = viewModel,
                     widgets = widgets,
+                    news = news,
                     isDefaultHome = isDefaultHome,
                     onSetDefaultHome = ::requestDefaultHome,
                     onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },

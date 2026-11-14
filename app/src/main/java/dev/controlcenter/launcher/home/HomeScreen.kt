@@ -60,6 +60,8 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.ClockHeader
 import dev.controlcenter.launcher.clock.HeaderActions
 import dev.controlcenter.launcher.clock.TickRule
+import dev.controlcenter.launcher.news.NewsPage
+import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.style.cased
@@ -80,6 +82,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     viewModel: HomeViewModel,
     widgets: WidgetsViewModel,
+    news: NewsViewModel,
     isDefaultHome: Boolean,
     onSetDefaultHome: () -> Unit,
     onAddWidget: (AddTarget, AppWidgetProviderInfo) -> Unit,
@@ -96,6 +99,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val look = style.look.look
     var stylePickerOpen by remember { mutableStateOf(false) }
+    var railHoldsLayout by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -110,6 +114,7 @@ fun HomeScreen(
         viewModel.resets.collect {
             stylePickerOpen = false
             widgets.closePicker()
+            news.closeSettings()
             if (pagerState.currentPage != MAIN_PAGE) scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
             focusManager.clearFocus()
             // Non-suspending: scrollToItem would wait for a list that isn't laid out yet.
@@ -118,6 +123,11 @@ fun HomeScreen(
     }
 
     // A launcher never exits on Back; it steps back to Main, then to favorites.
+    // Opening News refreshes it when the cache is more than a few minutes old.
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage == NEWS_PAGE) news.refresh(force = false)
+    }
+
     BackHandler {
         if (pagerState.currentPage != MAIN_PAGE) {
             scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
@@ -143,7 +153,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (page) {
-                NEWS_PAGE -> NewsPage()
+                NEWS_PAGE -> NewsPage(news)
                 WIDGETS_PAGE -> WidgetsPage(widgetLayout.page, widgets, onWidgetSettings)
                 else ->
                 Column(
@@ -159,7 +169,9 @@ fun HomeScreen(
                     }
 
                     // Resting state only: the all-apps list and search results get the full height.
-                    if (state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) {
+                    // While a finger is on the rail the header stays, so the rail doesn't grow
+                    // under the finger and land on another letter; it hides on release.
+                    if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) || railHoldsLayout) {
                         ClockHeader(
                             style = style.clock,
                             weather = weather,
@@ -206,6 +218,11 @@ fun HomeScreen(
                         AlphabetRail(
                             letters = AppIndex.RAIL,
                             available = available.toSet(),
+                            onTouching = { touching ->
+                                // Only hold a layout that has the header: from search or the
+                                // list there is nothing to keep.
+                                railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty()
+                            },
                             onLetter = { letter ->
                                 val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
                                 focusManager.clearFocus()
@@ -241,24 +258,6 @@ fun HomeScreen(
                 onDismiss = widgets::closePicker,
             )
         }
-    }
-}
-
-@Composable
-private fun NewsPage() {
-    val look = LocalLook.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .padding(24.dp),
-    ) {
-        Text(cased(stringResource(R.string.news_title)), fontSize = 28.sp, letterSpacing = look.letterSpacing)
-        Text(
-            text = cased(stringResource(R.string.news_coming)),
-            color = LocalContentColor.current.copy(alpha = 0.6f),
-            letterSpacing = look.letterSpacing,
-        )
     }
 }
 
