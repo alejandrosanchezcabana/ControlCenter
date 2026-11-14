@@ -1,5 +1,6 @@
 package dev.controlcenter.launcher.style
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,7 @@ fun StylePicker(
     dotsOn: Boolean,
     onDots: () -> Unit,
     wallpapers: WallpaperActions,
+    onScenes: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -56,6 +58,15 @@ fun StylePicker(
             Spacer(Modifier.height(8.dp))
             Section(stringResource(R.string.style_icons), IconStyle.entries, settings.icons, { it.label }, onIcons)
             DotsSwitch(dotsOn, onDots)
+            Text(
+                text = cased(stringResource(R.string.scenes_title)) + "  ›",
+                style = MaterialTheme.typography.titleMedium,
+                letterSpacing = LocalLook.current.letterSpacing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onScenes)
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+            )
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))

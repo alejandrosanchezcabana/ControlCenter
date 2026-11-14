@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +68,10 @@ import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.media.NowPlayingStrip
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.scenes.FavoritesSheet
+import dev.controlcenter.launcher.scenes.SceneActions
+import dev.controlcenter.launcher.scenes.SceneSwitcher
+import dev.controlcenter.launcher.scenes.ScenesSettings
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.widgets.AddTarget
@@ -113,6 +119,10 @@ fun HomeScreen(
     val look = style.look.look.copy(icons = style.icons)
     // Saveable, so the sheet (and a photo picker started from it) survives activity recreation.
     var stylePickerOpen by rememberSaveable { mutableStateOf(false) }
+    // The app whose Favorites… sheet is open, by key.
+    var favoritesFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var sceneSwitcherOpen by rememberSaveable { mutableStateOf(false) }
+    var scenesOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
@@ -127,6 +137,9 @@ fun HomeScreen(
     LaunchedEffect(viewModel) {
         viewModel.resets.collect {
             stylePickerOpen = false
+            favoritesFor = null
+            sceneSwitcherOpen = false
+            scenesOpen = false
             widgets.closePicker()
             news.closeSettings()
             if (pagerState.currentPage != MAIN_PAGE) scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
@@ -154,7 +167,7 @@ fun HomeScreen(
 
     val actions = AppActions(
         onLaunch = viewModel::launch,
-        onToggleFavorite = viewModel::toggleFavorite,
+        onFavorites = { favoritesFor = it.key },
         onAppInfo = viewModel::openAppInfo,
         onUninstall = viewModel::uninstall,
         shortcuts = viewModel::shortcuts,
@@ -253,7 +266,7 @@ fun HomeScreen(
                                         icons = viewModel.icons,
                                         actions = AppActions(
                                             onLaunch = actions.onLaunch,
-                                            onToggleFavorite = actions.onToggleFavorite,
+                                            onFavorites = actions.onFavorites,
                                             onAppInfo = actions.onAppInfo,
                                             onUninstall = actions.onUninstall,
                                             shortcuts = actions.shortcuts,
@@ -261,6 +274,7 @@ fun HomeScreen(
                                             onMove = viewModel::moveFavorite,
                                         ),
                                         canUninstall = viewModel::canUninstall,
+                                        onSceneLine = { sceneSwitcherOpen = true },
                                     )
                                 }
                             }
@@ -309,7 +323,63 @@ fun HomeScreen(
                             onMore = viewModel::openWallpaperPicker,
                         )
                     },
+                    onScenes = {
+                        stylePickerOpen = false
+                        scenesOpen = true
+                    },
                     onDismiss = { stylePickerOpen = false },
+                )
+            }
+            val sceneActions = remember(viewModel) {
+                SceneActions(
+                    setAlways = viewModel::setAlways,
+                    setInScene = viewModel::setInScene,
+                    addScene = viewModel::addScene,
+                    renameScene = viewModel::renameScene,
+                    deleteScene = viewModel::deleteScene,
+                    setTimes = viewModel::setTimes,
+                    moveGroup = viewModel::moveGroup,
+                    moveInGroup = viewModel::moveInGroup,
+                    pick = viewModel::pickScene,
+                )
+            }
+            favoritesFor?.let { key ->
+                val app = state.apps?.firstOrNull { it.key == key }
+                if (app == null) {
+                    // Uninstalled while its sheet was open, or still loading after a restart.
+                    if (state.apps != null) favoritesFor = null
+                } else {
+                    FavoritesSheet(
+                        appKey = key,
+                        appLabel = app.label,
+                        config = state.scenes,
+                        actions = sceneActions,
+                        onDismiss = { favoritesFor = null },
+                    )
+                }
+            }
+            if (sceneSwitcherOpen) {
+                SceneSwitcher(
+                    config = state.scenes,
+                    overrideId = state.overrideId,
+                    onPick = {
+                        sceneSwitcherOpen = false
+                        viewModel.pickScene(it)
+                    },
+                    onEdit = {
+                        sceneSwitcherOpen = false
+                        scenesOpen = true
+                    },
+                    onDismiss = { sceneSwitcherOpen = false },
+                )
+            }
+            if (scenesOpen) {
+                ScenesSettings(
+                    config = state.scenes,
+                    states = state.sceneStates,
+                    labels = remember(state.apps) { state.apps.orEmpty().associate { it.key to it.label } },
+                    actions = sceneActions,
+                    onDismiss = { scenesOpen = false },
                 )
             }
             widgets.pickerFor?.let { target ->
@@ -391,8 +461,10 @@ private fun FavoritesList(
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
+    onSceneLine: () -> Unit,
 ) {
-    if (state.apps != null && state.favorites.isEmpty()) {
+    val line = state.sceneLine
+    if (state.apps != null && state.favorites.isEmpty() && line == null) {
         Hint(stringResource(R.string.favorites_empty))
         return
     }
@@ -400,16 +472,35 @@ private fun FavoritesList(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Bottom,
     ) {
+        if (line != null) item(key = "scene-line") { SceneLineRow(line, onSceneLine) }
         items(state.favorites, key = { it.key }) { app ->
             AppRow(
                 app, icons,
-                isFavorite = true,
                 actions = actions,
                 fontSize = LocalLook.current.favoriteSize,
                 canUninstall = canUninstall(app),
             )
         }
     }
+}
+
+/** The active scenes, or the one picked by hand; tap to switch. */
+@Composable
+private fun SceneLineRow(line: SceneLine, onClick: () -> Unit) {
+    val names = line.names.ifEmpty { listOf(stringResource(R.string.scenes_always)) }.joinToString(" · ")
+    val text = if (line.manual) stringResource(R.string.scenes_line_manual, names) else names
+    Text(
+        text = cased(text),
+        style = MaterialTheme.typography.labelMedium,
+        letterSpacing = LocalLook.current.letterSpacing,
+        color = LocalContentColor.current.copy(alpha = 0.6f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -428,7 +519,6 @@ private fun AllAppsList(
             items(apps, key = { it.key }) { app ->
                 AppRow(
                     app, icons,
-                    isFavorite = app.key in state.favoriteKeys,
                     actions = actions,
                     fontSize = LocalLook.current.listSize,
                     canUninstall = canUninstall(app),
@@ -455,7 +545,6 @@ private fun SearchResults(
         items(results, key = { it.key }) { app ->
             AppRow(
                 app, icons,
-                isFavorite = app.key in state.favoriteKeys,
                 actions = actions,
                 fontSize = LocalLook.current.favoriteSize,
                 canUninstall = canUninstall(app),

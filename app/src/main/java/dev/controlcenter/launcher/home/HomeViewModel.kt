@@ -1,6 +1,9 @@
 package dev.controlcenter.launcher.home
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -20,11 +23,18 @@ import dev.controlcenter.launcher.apps.AppShortcuts
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.SystemShortcuts
 import dev.controlcenter.launcher.clock.WeatherUi
-import dev.controlcenter.launcher.favorites.FavoritesStore
 import dev.controlcenter.launcher.media.MediaActions
 import dev.controlcenter.launcher.media.MediaWatcher
 import dev.controlcenter.launcher.media.NowPlaying
 import dev.controlcenter.launcher.notifications.NotificationDots
+import dev.controlcenter.launcher.scenes.OverrideCheck
+import dev.controlcenter.launcher.scenes.SceneConfig
+import dev.controlcenter.launcher.scenes.SceneOverride
+import dev.controlcenter.launcher.scenes.SceneState
+import dev.controlcenter.launcher.scenes.SceneStore
+import dev.controlcenter.launcher.scenes.Scenes
+import dev.controlcenter.launcher.scenes.StoredScenes
+import dev.controlcenter.launcher.scenes.TimeWindow
 import dev.controlcenter.launcher.style.ClockStyle
 import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.Look
@@ -35,7 +45,13 @@ import dev.controlcenter.launcher.wallpaper.DesignWallpaper
 import dev.controlcenter.launcher.wallpaper.WallpaperRepository
 import dev.controlcenter.launcher.wallpaper.WallpaperTarget
 import dev.controlcenter.launcher.weather.WeatherRepository
+import java.time.Duration
+import java.time.ZonedDateTime
+import java.util.UUID
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -52,10 +68,26 @@ data class HomeState(
     /** Null until the first app list has loaded. */
     val apps: List<AppInfo>? = null,
     val sections: List<Pair<Char, List<AppInfo>>> = emptyList(),
+    /** What the favorites list shows: Always plus the scenes that are on, or the override scene. */
     val favorites: List<AppInfo> = emptyList(),
-    val favoriteKeys: Set<String> = emptySet(),
+    /** The group each shown favorite is under, for Move up and Move down. */
+    val favoriteGroups: Map<String, String> = emptyMap(),
     val mode: HomeMode = HomeMode.Favorites,
+    val scenes: SceneConfig = SceneConfig(listOf(dev.controlcenter.launcher.scenes.Always(emptyList()))),
+    val sceneStates: Map<String, SceneState> = emptyMap(),
+    /** The manual override's scene, or null on Auto. */
+    val overrideId: String? = null,
 )
+
+/** The scene line above favorites: null when there are no scenes. */
+data class SceneLine(val names: List<String>, val manual: Boolean)
+
+val HomeState.sceneLine: SceneLine?
+    get() {
+        if (scenes.scenes.isEmpty()) return null
+        overrideId?.let { id -> return SceneLine(listOfNotNull(scenes.scene(id)?.name), manual = true) }
+        return SceneLine(scenes.scenes.filter { sceneStates[it.id] == SceneState.On }.map { it.name }, manual = false)
+    }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -78,7 +110,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun startMedia() = media.start()
 
     fun stopMedia() = media.stop()
-    private val favoritesStore = FavoritesStore(application)
+    private val sceneStore = SceneStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
     private val styleStore = StyleStore(application)
@@ -139,18 +171,91 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val apps = repository.apps().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val scenes = sceneStore.stored.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Now, for time rules. Moved on at each window start or end while the launcher is started. */
+    private val clock = MutableStateFlow(ZonedDateTime.now())
+
     val state: StateFlow<HomeState> =
-        combine(apps, favoritesStore.keys, mode) { apps, favoriteKeys, mode ->
+        combine(apps, scenes, clock, mode) { apps, stored, now, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
+            val config = stored?.config ?: Scenes.migrate(emptyList())
+            val states = Scenes.states(config, now.toLocalDateTime())
+            val overrideId = stored?.override?.takeIf {
+                Scenes.checkOverride(it, config, states, now) is OverrideCheck.Continue
+            }?.sceneId
+            val shown = Scenes.favorites(config, states, overrideId).filter { it.key in byKey }
             HomeState(
-                apps = apps,
+                // Nothing to show until both the apps and the favorites have loaded.
+                apps = apps.takeIf { stored != null },
                 sections = AppIndex.sections(all, AppInfo::label),
-                favorites = favoriteKeys.mapNotNull(byKey::get),
-                favoriteKeys = favoriteKeys.toSet(),
+                favorites = shown.map { byKey.getValue(it.key) },
+                favoriteGroups = shown.associate { it.key to it.groupId },
                 mode = mode,
+                scenes = config,
+                sceneStates = states,
+                overrideId = overrideId,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
+
+    init {
+        // Ends the override, or saves new baselines in its snapshot, as the scenes change.
+        viewModelScope.launch {
+            combine(scenes, clock) { stored, now -> stored to now }.collect { (stored, now) ->
+                val override = stored?.override ?: return@collect
+                val states = Scenes.states(stored.config, now.toLocalDateTime())
+                when (val check = Scenes.checkOverride(override, stored.config, states, now)) {
+                    OverrideCheck.Ended -> sceneStore.replaceOverride(override, null)
+                    is OverrideCheck.Continue -> if (check.override != override) sceneStore.replaceOverride(override, check.override)
+                }
+            }
+        }
+    }
+
+    private var clockJob: Job? = null
+    private val timeChanged = MutableStateFlow(0)
+    private val timeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            timeChanged.value++
+        }
+    }
+
+    /** Time rules are only followed while the launcher is visible; coming back catches up at once. */
+    fun startScenes() {
+        if (clockJob?.isActive == true) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        getApplication<Application>().registerReceiver(timeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        clockJob = viewModelScope.launch {
+            combine(sceneStore.stored, timeChanged) { stored, _ -> stored }.collectLatest { stored ->
+                while (true) {
+                    val now = ZonedDateTime.now()
+                    clock.value = now
+                    delay(untilNextChange(stored, now))
+                }
+            }
+        }
+    }
+
+    fun stopScenes() {
+        val job = clockJob ?: return
+        job.cancel()
+        clockJob = null
+        runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
+    }
+
+    /** Until the next window start or end, or the override's 04:00 end; at most [MAX_CLOCK_WAIT_MS]. */
+    private fun untilNextChange(stored: StoredScenes, now: ZonedDateTime): Long {
+        val window = Scenes.nextBoundary(stored.config, now.toLocalDateTime())?.atZone(now.zone)
+        val overrideEnd = stored.override?.let { Scenes.overrideEnd(it.setAt, now.zone) }
+        val next = listOfNotNull(window, overrideEnd).filter { it.isAfter(now) }.minOrNull()
+            ?: return MAX_CLOCK_WAIT_MS
+        // A little past the boundary, so the new minute has certainly started.
+        return (Duration.between(now, next).toMillis() + CLOCK_SLACK_MS).coerceIn(CLOCK_SLACK_MS, MAX_CLOCK_WAIT_MS)
+    }
 
     fun refreshApps() = repository.refresh()
 
@@ -231,13 +336,63 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (appShortcuts.start(shortcut)) reset()
     }
 
-    fun toggleFavorite(app: AppInfo) {
-        viewModelScope.launch { favoritesStore.toggle(app.key) }
+    fun setAlways(key: String, on: Boolean): Unit = editScenes { Scenes.setAlways(it, key, on) }
+
+    fun setInScene(key: String, sceneId: String, on: Boolean): Unit = editScenes { Scenes.setInScene(it, sceneId, key, on) }
+
+    /** A new scene, last in the order, with [firstApp] in it when given. */
+    fun addScene(name: String, firstApp: String? = null) {
+        if (name.isBlank()) return
+        val id = UUID.randomUUID().toString()
+        editScenes { Scenes.addScene(it, id, name, firstApp) }
     }
 
+    fun renameScene(sceneId: String, name: String) {
+        if (name.isBlank()) return
+        editScenes { Scenes.renameScene(it, sceneId, name) }
+    }
+
+    /** An override on the deleted scene goes with it. */
+    fun deleteScene(sceneId: String) {
+        viewModelScope.launch {
+            sceneStore.edit(overrideChange = { it?.takeIf { o -> o.sceneId != sceneId } }) { Scenes.deleteScene(it, sceneId) }
+        }
+    }
+
+    /** New rules make the scene's state unknown to the override, so editing them doesn't end it by itself. */
+    fun setTimes(sceneId: String, times: List<TimeWindow>) {
+        viewModelScope.launch {
+            sceneStore.edit(
+                overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
+            ) { Scenes.setTimes(it, sceneId, times) }
+        }
+    }
+
+    fun moveGroup(groupId: String, delta: Int): Unit = editScenes { Scenes.moveGroup(it, groupId, delta) }
+
+    /** Moves an app within a group in Scenes settings, among its installed apps. */
+    fun moveInGroup(groupId: String, key: String, delta: Int) {
+        val installed = state.value.apps.orEmpty().mapTo(HashSet()) { it.key }
+        editScenes { Scenes.moveApp(it, groupId, key, delta, installed) }
+    }
+
+    /** Move up or down in the favorites list: within the group it's shown in, among what's shown there. */
     fun moveFavorite(app: AppInfo, delta: Int) {
-        val visible = state.value.favorites.mapTo(HashSet()) { it.key }
-        viewModelScope.launch { favoritesStore.move(app.key, delta, visible) }
+        val current = state.value
+        val group = current.favoriteGroups[app.key] ?: return
+        val visible = current.favoriteGroups.filterValues { it == group }.keys
+        editScenes { Scenes.moveApp(it, group, app.key, delta, visible) }
+    }
+
+    /** Picks a scene by hand, or Auto with null. */
+    fun pickScene(sceneId: String?) {
+        val current = state.value
+        val override = sceneId?.let { SceneOverride(it, System.currentTimeMillis(), current.sceneStates) }
+        viewModelScope.launch { sceneStore.setOverride(override) }
+    }
+
+    private fun editScenes(transform: (SceneConfig) -> SceneConfig) {
+        viewModelScope.launch { sceneStore.edit(transform = transform) }
     }
 
     fun openAppInfo(app: AppInfo) = repository.openAppInfo(app)
@@ -248,10 +403,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         media.stop()
+        stopScenes()
     }
 
     private companion object {
         const val WEATHER_TTL_MS = 30 * 60 * 1000L
         const val KEY_LOCATION_DECLINED = "location_declined"
+        const val MAX_CLOCK_WAIT_MS = 15 * 60 * 1000L
+        const val CLOCK_SLACK_MS = 1000L
     }
 }
