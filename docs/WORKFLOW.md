@@ -17,7 +17,7 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
   cp $R/local.properties <scratch-dir>/wt-<short-name>/
   ```
   Then edit, build, commit and push inside that worktree. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
-- **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex and that session (`ListAgents` / `SendMessage`).
+- **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
 
 ## 2. Build
 
@@ -86,7 +86,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 
 Every PR gets reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git diff main...<branch>`, describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, build, push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask Alex whether to fold it in, split it out or leave it. Don't fix it silently.
@@ -102,7 +102,14 @@ git -C ~/dev/ControlCenter worktree remove <scratch-dir>/wt-<short-name>
 git -C ~/dev/ControlCenter branch -D <short-name>
 ```
 
-Then install the merged build on the phone, and update or close the issue. To build `main` after the merge, use a fresh detached worktree: `git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-main origin/main`.
+Then install the merged build on the phone, and update or close the issue. Build it from a fresh detached worktree of `main`, and remove that worktree afterwards:
+
+```bash
+git -C ~/dev/ControlCenter fetch -q origin
+git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-main origin/main
+# copy local.properties, build, install
+git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
+```
 
 ## Conventions
 
