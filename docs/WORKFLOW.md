@@ -6,7 +6,7 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
 
 ## 1. Track it
 
-- Every change has a GitHub issue. Use `enhancement` for features and `bug` for fixes. Milestone work also references the milestone issue (M2 is #3, and so on).
+- Every change has a GitHub issue. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
 - Put a short checklist in the issue body. Comment on milestone issues when a part lands.
 - Work on a branch, never directly on `main`: `git switch -c <short-name>`.
 
@@ -31,6 +31,8 @@ The device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless
 ```bash
 ADB=~/Library/Android/sdk/platform-tools/adb
 ```
+
+Shell variables don't survive between separate Claude Code Bash calls. Set `ADB` and `C` in the same command as the adb calls that use them, or chain everything with `&&`.
 
 - **adb version:** platform-tools must be 37 or newer. Pairing with Android 17 fails with `protocol fault` on version 35.
 - **Sandbox:** in Claude Code, adb needs network access, so run adb commands outside the sandbox (`dangerouslyDisableSandbox`). Inside the sandbox you get `No route to host` or a failed pairing.
