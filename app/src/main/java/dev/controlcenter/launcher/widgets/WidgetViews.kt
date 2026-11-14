@@ -12,15 +12,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,6 +86,8 @@ fun WidgetRow(
                         }
                     },
                     modifier = Modifier.weight(weight.toFloat()).fillMaxHeight(),
+                    // Every cell keeps the dots line, so stacked and single widgets line up.
+                    reserveDots = true,
                 )
             }
         }
@@ -128,6 +131,7 @@ private fun WidgetCell(
     repository: WidgetRepository,
     menu: (Int) -> List<WidgetMenuItem>,
     modifier: Modifier = Modifier,
+    reserveDots: Boolean = false,
 ) {
     val pagerState = rememberPagerState { ids.size }
     Column(modifier) {
@@ -137,13 +141,13 @@ private fun WidgetCell(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large),
+                .clip(WIDGET_SHAPE),
         ) { page ->
             val id = ids[page]
             HostedWidget(id = id, repository = repository, menu = { menu(id) })
         }
-        if (ids.size > 1) {
-            Dots(count = ids.size, current = pagerState.currentPage)
+        if (ids.size > 1 || reserveDots) {
+            Dots(count = if (ids.size > 1) ids.size else 0, current = pagerState.currentPage)
         }
     }
 }
@@ -215,7 +219,8 @@ private fun Dots(count: Int, current: Int) {
     val color = LocalContentColor.current
     val accent = LocalLook.current.accent ?: color
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().height(DOTS_HEIGHT),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         repeat(count) { index ->
@@ -234,7 +239,7 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .padding(vertical = 8.dp)
-            .border(1.dp, color, MaterialTheme.shapes.small)
+            .border(1.dp, color, WIDGET_SHAPE)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -246,6 +251,14 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * Widget cards keep soft corners in every look, close to Samsung's own widgets; the square
+ * Industrial corners suit menus and sheets but made widgets look cut out.
+ */
+internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)
+
+private val DOTS_HEIGHT = 17.dp
 
 /** Width weight for widgets that don't declare a default size. */
 private const val DEFAULT_CELLS = 2

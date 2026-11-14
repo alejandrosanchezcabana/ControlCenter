@@ -68,7 +68,7 @@ fun WidgetPicker(
                             Modifier
                                 .fillMaxWidth()
                                 .height(PREVIEW_HEIGHT)
-                                .clip(MaterialTheme.shapes.medium)
+                                .clip(WIDGET_SHAPE)
                                 .background(LocalContentColor.current.copy(alpha = 0.06f)),
                             contentAlignment = Alignment.Center,
                         ) {
