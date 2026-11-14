@@ -18,16 +18,27 @@ import dev.controlcenter.launcher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Launchable apps across all user profiles, via [LauncherApps], with live updates. */
 class AppRepository(private val context: Context, val icons: IconCache) {
 
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
+    private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * Reloads the list. Needed when visibility changes without a package or profile event,
+     * e.g. gaining or losing the HOME role changes whether Private Space is visible at all.
+     */
+    fun refresh() {
+        refreshes.tryEmit(Unit)
+    }
 
     /** Emits the sorted app list now and again whenever a package is added, removed or changed. */
     fun apps(): Flow<List<AppInfo>> = callbackFlow {
@@ -62,6 +73,7 @@ class AppRepository(private val context: Context, val icons: IconCache) {
             addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
         }
         trySend(Unit)
+        launch { refreshes.collect { trySend(Unit) } }
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
         context.registerReceiver(profileReceiver, profileActions, Context.RECEIVER_NOT_EXPORTED)
         awaitClose {

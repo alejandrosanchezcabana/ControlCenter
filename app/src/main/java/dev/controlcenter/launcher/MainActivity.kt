@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshDefaultHome()
+        // Cheap and conflated; also catches HOME role changes, which decide Private Space visibility.
+        viewModel.refreshApps()
     }
 
     /** Home pressed while the launcher is already open: go back to favorites. */

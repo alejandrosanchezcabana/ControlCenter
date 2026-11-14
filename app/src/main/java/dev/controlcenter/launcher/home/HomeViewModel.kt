@@ -69,6 +69,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
+    fun refreshApps() = repository.refresh()
+
     fun onQueryChange(value: String) {
         query = value
     }
