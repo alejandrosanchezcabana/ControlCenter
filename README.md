@@ -17,7 +17,7 @@ ControlCenter is a Niagara-inspired home screen for one phone, a Samsung Galaxy 
   - Favorites near the thumb, a search field, and an A-Z rail into the full app list, including work profile and Private Space apps.
 - **Widgets page:** a full-page widget stack. A picker with previews, and each widget's own settings (opacity, colours), so widgets can match each other.
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
-- **Styles:** six clock styles and launcher looks. Industrial is the default.
+- **Styles:** six clock styles and six launcher looks. Industrial is the default.
 
 ## Design
 
@@ -35,7 +35,7 @@ The full guidelines are in [docs/DESIGN.md](docs/DESIGN.md): principles, the mar
 
 ## Status
 
-M0 (project setup), M1 (launcher basics) and M3 (news) are working on the phone. M2 (pager and widgets) is mostly in. Open work is tracked in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues). Scope and milestones are in [docs/PLAN.md](docs/PLAN.md).
+M0 (project setup), M1 (launcher basics) and M3 (weather and news) are working on the phone. The first part of M2 (pager and widgets) is in. Open work is tracked in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues). Scope and milestones are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Build
 
