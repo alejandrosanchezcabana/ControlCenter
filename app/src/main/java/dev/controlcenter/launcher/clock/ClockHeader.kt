@@ -35,13 +35,14 @@ sealed interface WeatherUi {
 }
 
 /**
- * Big clock and date (tap: clock app) with the current weather next to the date
+ * Big clock (tap: clock app), the date (tap: calendar) and the current weather
  * (tap: weather app). Replaces Google's At a Glance.
  */
 @Composable
 fun ClockHeader(
     weather: WeatherUi,
     onClock: () -> Unit,
+    onCalendar: () -> Unit,
     onWeather: () -> Unit,
     onEnableWeather: () -> Unit,
     modifier: Modifier = Modifier,
@@ -75,7 +76,7 @@ fun ClockHeader(
             text = dateText,
             fontSize = 18.sp,
             color = secondary,
-            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.clock_label), onClick = onClock),
+            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.calendar_label), onClick = onCalendar),
         )
         when (weather) {
             WeatherUi.Hidden -> Unit

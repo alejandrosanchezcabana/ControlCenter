@@ -112,6 +112,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openClock() = shortcuts.openClock()
 
+    fun openCalendar() = shortcuts.openCalendar()
+
     fun openWeather() = shortcuts.openWeather()
 
     fun onQueryChange(value: String) {

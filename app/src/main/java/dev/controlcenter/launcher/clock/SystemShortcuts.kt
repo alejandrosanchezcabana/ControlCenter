@@ -3,10 +3,12 @@ package dev.controlcenter.launcher.clock
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.os.Process
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import android.util.Log
 import android.widget.Toast
 import dev.controlcenter.launcher.R
@@ -19,6 +21,22 @@ class SystemShortcuts(private val context: Context) {
     fun openClock() {
         start(R.string.clock_label) {
             context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    /** Opens the calendar app on today (the documented calendar "time" URI), else just the app. */
+    fun openCalendar() {
+        start(R.string.calendar_label) {
+            val today = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+                .let { ContentUris.withAppendedId(it, System.currentTimeMillis()) }
+            val view = Intent(Intent.ACTION_VIEW, today).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(view)
+            } catch (e: ActivityNotFoundException) {
+                val app = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(app)
+            }
         }
     }
 

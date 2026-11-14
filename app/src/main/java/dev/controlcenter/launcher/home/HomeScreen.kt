@@ -113,6 +113,7 @@ fun HomeScreen(
             ClockHeader(
                 weather = weather,
                 onClock = viewModel::openClock,
+                onCalendar = viewModel::openCalendar,
                 onWeather = viewModel::openWeather,
                 onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
             )
