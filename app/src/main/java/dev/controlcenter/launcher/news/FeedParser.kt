@@ -19,8 +19,8 @@ data class FeedItem(val title: String, val link: String, val publishedAt: Long?)
 /**
  * Reads RSS 2.0, RSS 1.0 (RDF) and Atom. Lenient on purpose: real feeds are often slightly
  * broken, so unknown elements are skipped and items without a title or usable link are dropped.
- * Documents with a doctype are rejected before it's read (no entity expansion, internal or
- * external), and so is anything whose root isn't rss, RDF or feed (an HTML captive portal, say),
+ * A doctype with an internal subset is rejected before any entity is expanded (external DTDs are
+ * never fetched), and so is anything whose root isn't rss, RDF or feed (an HTML captive portal, say),
  * so the caller keeps its old articles instead of replacing them with nothing.
  */
 object FeedParser {
@@ -42,7 +42,11 @@ object FeedParser {
             // nextToken, not next, so a doctype shows up as DOCDECL before any entity is expanded.
             when (parser.nextToken()) {
                 XmlPullParser.END_DOCUMENT -> break
-                XmlPullParser.DOCDECL -> throw XmlPullParserException("Doctype not allowed in a feed")
+                // Only an internal subset can declare entities; a plain public doctype (old RSS
+                // 0.91 feeds) is harmless, since external DTDs are never fetched.
+                XmlPullParser.DOCDECL -> if (parser.text?.contains('[') != false) {
+                    throw XmlPullParserException("Doctype with an internal subset not allowed in a feed")
+                }
                 XmlPullParser.START_TAG -> {
                     val name = parser.name
                     if (!sawRoot) {
