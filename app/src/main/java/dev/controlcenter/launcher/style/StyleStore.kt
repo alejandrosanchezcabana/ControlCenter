@@ -25,8 +25,8 @@ class StyleStore(context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { prefs ->
             StyleSettings(
-                clock = enumOrDefault(prefs[CLOCK], ClockStyle.Classic),
-                look = enumOrDefault(prefs[LOOK], LookStyle.Default),
+                clock = enumOrDefault(prefs[CLOCK], ClockStyle.Industrial),
+                look = enumOrDefault(prefs[LOOK], LookStyle.Industrial),
             )
         }
 

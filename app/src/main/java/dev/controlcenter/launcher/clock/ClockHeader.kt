@@ -10,6 +10,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,8 +124,32 @@ fun ClockHeader(
             )
             WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true, singleLine = true)
         }
+        ClockStyle.Industrial -> Column(padded) {
+            DotMatrixText(parts.time, Modifier.headerClick(actions.onClock, R.string.clock_label, actions))
+            Spacer(Modifier.height(14.dp))
+            TickRule()
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AccentDot()
+                Spacer(Modifier.width(10.dp))
+                Part(
+                    parts.shortDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
+                    fontSize = 14.sp, secondary = true, singleLine = true,
+                    fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            Row {
+                // Lines up with the date, past the accent dot.
+                Spacer(Modifier.width(17.dp))
+                WeatherPart(weather, actions, fontSize = 14.sp, singleLine = true, industrial = true)
+            }
+        }
     }
 }
+
+/** Letter spacing for the Industrial style's small monospace capitals. */
+private val INDUSTRIAL_TRACKING = 2.sp
 
 private class HeaderParts(
     val time: String,
@@ -154,11 +182,16 @@ private fun WeatherPart(
     center: Boolean = false,
     temperatureOnly: Boolean = false,
     singleLine: Boolean = false,
+    industrial: Boolean = false,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+    val caps: (String) -> String = { if (industrial) it.uppercase(locale) else it }
+    val family = if (industrial) FontFamily.Monospace else null
+    val spacing = if (industrial) INDUSTRIAL_TRACKING else TextUnit.Unspecified
     when (weather) {
         WeatherUi.Hidden -> Unit
         WeatherUi.NeedsPermission -> Part(
-            text = stringResource(if (temperatureOnly) R.string.weather_label else R.string.weather_enable),
+            text = caps(stringResource(if (temperatureOnly) R.string.weather_label else R.string.weather_enable)),
             onClick = actions.onEnableWeather,
             onClickLabel = R.string.weather_enable,
             actions = actions,
@@ -166,13 +199,17 @@ private fun WeatherPart(
             secondary = true,
             center = center,
             singleLine = singleLine,
+            fontFamily = family,
+            letterSpacing = spacing,
         )
         is WeatherUi.Ready -> Part(
-            text = if (temperatureOnly) {
-                stringResource(R.string.weather_temperature, weather.temperature)
-            } else {
-                stringResource(R.string.weather_summary, weather.temperature, stringResource(weather.label))
-            },
+            text = caps(
+                if (temperatureOnly) {
+                    stringResource(R.string.weather_temperature, weather.temperature)
+                } else {
+                    stringResource(R.string.weather_summary, weather.temperature, stringResource(weather.label))
+                },
+            ),
             onClick = actions.onWeather,
             onClickLabel = R.string.weather_label,
             actions = actions,
@@ -180,6 +217,8 @@ private fun WeatherPart(
             secondary = true,
             center = center,
             singleLine = singleLine,
+            fontFamily = family,
+            letterSpacing = spacing,
         )
     }
 }
@@ -198,11 +237,13 @@ private fun Part(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
     singleLine: Boolean = false,
+    fontFamily: FontFamily? = null,
 ) {
     val color = LocalContentColor.current
     Text(
         text = text,
         fontSize = fontSize,
+        fontFamily = fontFamily,
         fontWeight = weight,
         letterSpacing = letterSpacing,
         lineHeight = lineHeight,
@@ -211,15 +252,19 @@ private fun Part(
         maxLines = if (singleLine) 1 else Int.MAX_VALUE,
         softWrap = !singleLine,
         overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
-        // combinedClickable already vibrates on long-press.
-        modifier = modifier.combinedClickable(
-            onClickLabel = stringResource(onClickLabel),
-            onLongClickLabel = stringResource(R.string.style_change),
-            onLongClick = actions.onLongPress,
-            onClick = onClick,
-        ),
+        modifier = modifier.headerClick(onClick, onClickLabel, actions),
     )
 }
+
+/** Tap runs [onClick]; long-press opens the style picker. combinedClickable already vibrates. */
+@Composable
+private fun Modifier.headerClick(onClick: () -> Unit, @StringRes label: Int, actions: HeaderActions): Modifier =
+    combinedClickable(
+        onClickLabel = stringResource(label),
+        onLongClickLabel = stringResource(R.string.style_change),
+        onLongClick = actions.onLongPress,
+        onClick = onClick,
+    )
 
 /**
  * Current time in millis, updated on every minute tick, time or zone change, and on resume

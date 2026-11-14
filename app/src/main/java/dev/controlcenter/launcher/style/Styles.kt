@@ -2,6 +2,7 @@ package dev.controlcenter.launcher.style
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -17,6 +18,7 @@ enum class ClockStyle(@param:StringRes val label: Int) {
     Stacked(R.string.clock_style_stacked),
     Centered(R.string.clock_style_centered),
     Compact(R.string.clock_style_compact),
+    Industrial(R.string.clock_style_industrial),
 }
 
 /** Whole-launcher preset: typeface, text sizes, icons, spacing and search field. */
@@ -29,7 +31,7 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
         R.string.look_text_only,
         Look(
             FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 20.sp, iconSize = 0.dp, rowPadding = 8.dp,
-            labelWeight = FontWeight.Light, pillSearch = false,
+            labelWeight = FontWeight.Light, search = SearchStyle.Line,
         ),
     ),
     Compact(
@@ -45,9 +47,32 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
     ),
     Serif(
         R.string.look_serif,
-        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, pillSearch = false),
+        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, search = SearchStyle.Line),
+    ),
+    Industrial(
+        R.string.look_industrial,
+        Look(
+            FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 0.dp, rowPadding = 10.dp,
+            uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = IndustrialRed,
+            squareCorners = true, rules = true,
+        ),
     ),
 }
+
+/** Search field shape. */
+enum class SearchStyle {
+    /** Rounded, softly filled. */
+    Pill,
+
+    /** Thin underline. */
+    Line,
+
+    /** Underline with end ticks, like a technical drawing. */
+    Ticks,
+}
+
+/** The one accent colour of the Industrial style. */
+val IndustrialRed = Color(0xFFE5322D)
 
 data class Look(
     val fontFamily: FontFamily,
@@ -57,8 +82,16 @@ data class Look(
     val iconSize: Dp,
     val rowPadding: Dp,
     val labelWeight: FontWeight = FontWeight.Normal,
-    /** Rounded filled search field; false draws a thin underline. */
-    val pillSearch: Boolean = true,
+    val search: SearchStyle = SearchStyle.Pill,
+    /** App labels in capitals. */
+    val uppercase: Boolean = false,
+    val letterSpacing: TextUnit = TextUnit.Unspecified,
+    /** Highlight colour (active A-Z letter, selections); null keeps the theme's. */
+    val accent: Color? = null,
+    /** Near-square corners on menus, sheets and buttons. */
+    val squareCorners: Boolean = false,
+    /** Hairline tick rules next to section letters. */
+    val rules: Boolean = false,
 ) {
     val showIcons: Boolean get() = iconSize > 0.dp
 
@@ -69,11 +102,11 @@ data class Look(
 }
 
 data class StyleSettings(
-    val clock: ClockStyle = ClockStyle.Classic,
-    val look: LookStyle = LookStyle.Default,
+    val clock: ClockStyle = ClockStyle.Industrial,
+    val look: LookStyle = LookStyle.Industrial,
 )
 
-val LocalLook = staticCompositionLocalOf { LookStyle.Default.look }
+val LocalLook = staticCompositionLocalOf { LookStyle.Industrial.look }
 
 /** Parses a stored enum name, falling back to [default] for missing or renamed values. */
 inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =

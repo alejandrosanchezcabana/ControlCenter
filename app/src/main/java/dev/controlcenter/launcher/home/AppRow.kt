@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -31,6 +32,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.style.cased
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
 class AppActions(
@@ -54,6 +56,7 @@ fun AppRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val look = LocalLook.current
+    val locale = LocalConfiguration.current.locales[0]
 
     Box(modifier) {
         Row(
@@ -72,9 +75,10 @@ fun AppRow(
                 Spacer(Modifier.width(16.dp))
             }
             Text(
-                text = app.label,
+                text = if (look.uppercase) app.label.uppercase(locale) else app.label,
                 fontSize = fontSize,
                 fontWeight = look.labelWeight,
+                letterSpacing = look.letterSpacing,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -112,7 +116,10 @@ fun AppRow(
 
 @Composable
 private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+    DropdownMenuItem(
+        text = { Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing) },
+        onClick = onClick,
+    )
 }
 
 @Composable

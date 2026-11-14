@@ -56,8 +56,9 @@ private fun <T> Section(
     onSelect: (T) -> Unit,
 ) {
     Text(
-        text = title,
+        text = cased(title),
         style = MaterialTheme.typography.titleMedium,
+        letterSpacing = LocalLook.current.letterSpacing,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
     Column(Modifier.selectableGroup()) {
@@ -70,7 +71,11 @@ private fun <T> Section(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = option == selected, onClick = null)
-                Text(stringResource(label(option)), modifier = Modifier.padding(start = 12.dp))
+                Text(
+                    text = cased(stringResource(label(option))),
+                    letterSpacing = LocalLook.current.letterSpacing,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
             }
         }
     }
