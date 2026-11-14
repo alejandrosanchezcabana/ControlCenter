@@ -71,6 +71,8 @@
     <string name="look_serif">Serif</string>
     <string name="look_industrial">Industrial</string>
     <string name="widget_add">Add widget</string>
+    <string name="widget_page_add">Add page</string>
+    <string name="widget_page_remove">Remove page</string>
     <string name="widget_settings">Widget settings</string>
     <string name="widget_remove">Remove widget</string>
     <string name="widget_add_to_stack">Add to this stack</string>

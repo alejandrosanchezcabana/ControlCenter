@@ -91,4 +91,26 @@ class WidgetIdsTest {
         assertEquals(mapOf(3 to CellWidth.Narrow), WidgetIds.rekeyWidth(row, mapOf(3 to CellWidth.Narrow), 3))
         assertEquals(widths, WidgetIds.rekeyWidth(row, widths, 1))
     }
+
+    @Test
+    fun `extra pages keep empty pages and round-trip`() {
+        val pages = listOf(listOf(12, 15), emptyList(), listOf(20))
+        assertEquals(pages, WidgetIds.parsePages(WidgetIds.formatPages(pages)))
+        assertEquals(listOf(emptyList<Int>()), WidgetIds.parsePages(WidgetIds.formatPages(listOf(emptyList()))))
+        assertEquals(emptyList<List<Int>>(), WidgetIds.parsePages(""))
+        assertEquals(emptyList<List<Int>>(), WidgetIds.parsePages(null))
+    }
+
+    @Test
+    fun `adding to a page, or to a page that's gone`() {
+        val pages = listOf(listOf(1), emptyList())
+        assertEquals(listOf(listOf(1), listOf(7)), WidgetIds.addToPage(pages, 1, 7))
+        assertEquals(listOf(listOf(1), emptyList(), listOf(7)), WidgetIds.addToPage(pages, 5, 7))
+    }
+
+    @Test
+    fun `extra page target survives saved state`() {
+        assertEquals(AddTarget.ExtraPage(2), AddTarget.decode(AddTarget.ExtraPage(2).encode()))
+        assertEquals(null, AddTarget.decode("extra:-1"))
+    }
 }

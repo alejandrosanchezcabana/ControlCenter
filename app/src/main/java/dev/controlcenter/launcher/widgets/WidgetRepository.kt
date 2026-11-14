@@ -56,6 +56,7 @@ class WidgetRepository(context: Context) {
             page = WidgetIds.parse(prefs[PAGE]),
             widths = WidgetIds.parseWidths(prefs[WIDTHS]),
             height = RowHeight.parse(prefs[HEIGHT]),
+            extraPages = WidgetIds.parsePages(prefs[EXTRA_PAGES]),
         )
     }
 
@@ -64,6 +65,7 @@ class WidgetRepository(context: Context) {
         this[PAGE] = WidgetIds.format(layout.page)
         this[WIDTHS] = WidgetIds.formatWidths(WidgetIds.pruneWidths(layout.row, layout.widths))
         this[HEIGHT] = layout.height.name
+        this[EXTRA_PAGES] = WidgetIds.formatPages(layout.extraPages)
         remove(LEGACY_MAIN)
     }
 
@@ -138,6 +140,7 @@ class WidgetRepository(context: Context) {
                 AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
                 is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
                 is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
+                is AddTarget.ExtraPage -> layout.copy(extraPages = WidgetIds.addToPage(layout.extraPages, target.index, id))
             },
         )
     }
@@ -149,6 +152,8 @@ class WidgetRepository(context: Context) {
                 layout.copy(
                     row = WidgetIds.removeFromRow(layout.row, id),
                     page = WidgetIds.remove(layout.page, id),
+                    // Pages stay even when emptied; they're removed on their own.
+                    extraPages = layout.extraPages.map { WidgetIds.remove(it, id) },
                     widths = WidgetIds.rekeyWidth(layout.row, layout.widths, id),
                 ),
             )
@@ -159,6 +164,24 @@ class WidgetRepository(context: Context) {
     suspend fun setCellWidth(anchor: Int, width: CellWidth) = save { prefs ->
         val layout = decode(prefs)
         prefs.write(layout.copy(widths = WidgetIds.setWidth(layout.row, layout.widths, anchor, width)))
+    }
+
+    /** A new empty page at the right end. */
+    suspend fun addPage() = save { prefs ->
+        val layout = decode(prefs)
+        prefs.write(layout.copy(extraPages = layout.extraPages + listOf(emptyList())))
+    }
+
+    /**
+     * Removes extra page [index] if it's empty; pages with widgets are emptied first, one widget at
+     * a time. [pageCount] is how many extra pages the user saw: a repeated tap, arriving after the
+     * first removal shifted the pages, then does nothing.
+     */
+    suspend fun removeEmptyPage(index: Int, pageCount: Int) = save { prefs ->
+        val layout = decode(prefs)
+        if (layout.extraPages.size == pageCount && layout.extraPages.getOrNull(index)?.isEmpty() == true) {
+            prefs.write(layout.copy(extraPages = layout.extraPages.filterIndexed { i, _ -> i != index }))
+        }
     }
 
     suspend fun setRowHeight(height: RowHeight) = save { prefs ->
@@ -204,6 +227,7 @@ class WidgetRepository(context: Context) {
         val PAGE = stringPreferencesKey("stack_page")
         val WIDTHS = stringPreferencesKey("row_widths")
         val HEIGHT = stringPreferencesKey("row_height")
+        val EXTRA_PAGES = stringPreferencesKey("extra_pages")
         const val SEM_CONFIGURE = "android.appwidget.provider.semConfigureActivity"
         const val SAMSUNG_COLORFUL_INFO = "samsung.appwidget.colorful.info"
 

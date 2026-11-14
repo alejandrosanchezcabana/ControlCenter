@@ -43,6 +43,18 @@ object WidgetIds {
         return row.toMutableList().apply { add(to, removeAt(index)) }
     }
 
+    /** Extra pages as "p:12,15;p:;p:20": the prefix keeps empty pages; "" or null is none. */
+    fun parsePages(stored: String?): List<List<Int>> =
+        if (stored.isNullOrEmpty()) emptyList() else stored.split(';').map { parse(it.removePrefix(PAGE_PREFIX)) }
+
+    fun formatPages(pages: List<List<Int>>): String = pages.joinToString(";") { PAGE_PREFIX + format(it) }
+
+    /** Adds [id] to extra page [index]; a page that no longer exists becomes a new last page. */
+    fun addToPage(pages: List<List<Int>>, index: Int, id: Int): List<List<Int>> =
+        if (index in pages.indices) pages.mapIndexed { i, ids -> if (i == index) add(ids, id) else ids } else pages + listOf(listOf(id))
+
+    private const val PAGE_PREFIX = "p:"
+
     /** "12:Wide,20:Narrow" → map; unknown names are dropped. */
     fun parseWidths(stored: String?): Map<Int, CellWidth> =
         stored?.split(',')?.mapNotNull { entry ->

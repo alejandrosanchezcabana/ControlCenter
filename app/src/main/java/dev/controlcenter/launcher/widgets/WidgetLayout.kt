@@ -12,8 +12,10 @@ data class WidgetLayout(
     val widths: Map<Int, CellWidth> = emptyMap(),
     /** Height of Main's widget row; every cell shares it. */
     val height: RowHeight = RowHeight.Medium,
+    /** Pages added to the right of the Widgets page, each one stack. Empty pages are kept. */
+    val extraPages: List<List<Int>> = emptyList(),
 ) {
-    val allIds: List<List<Int>> get() = row + listOf(page)
+    val allIds: List<List<Int>> get() = row + listOf(page) + extraPages
 
     fun widthOf(cell: List<Int>): CellWidth = WidgetIds.widthOf(cell, widths)
 }
@@ -53,11 +55,15 @@ sealed interface AddTarget {
     /** A new row cell right after the cell holding widget [after]; null means first. */
     data class RowNewCell(val after: Int?) : AddTarget
 
+    /** The stack of extra page [index] (0 is the first page after Widgets). */
+    data class ExtraPage(val index: Int) : AddTarget
+
     /** Compact form for saved state. */
     fun encode(): String = when (this) {
         Page -> "page"
         is RowCell -> "cell:$anchor"
         is RowNewCell -> "new:${after ?: "start"}"
+        is ExtraPage -> "extra:$index"
     }
 
     companion object {
@@ -67,6 +73,7 @@ sealed interface AddTarget {
             return when (kind) {
                 "cell" -> arg.toIntOrNull()?.let(::RowCell)
                 "new" -> if (arg == "start") RowNewCell(null) else arg.toIntOrNull()?.let(::RowNewCell)
+                "extra" -> arg.toIntOrNull()?.takeIf { it >= 0 }?.let(::ExtraPage)
                 else -> null
             }
         }
