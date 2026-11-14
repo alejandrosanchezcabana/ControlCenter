@@ -186,7 +186,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val carConnection = CarConnection(application)
     private var carType: Int? = null
+
+    /** True during observeForever, which replays the value from the last time we listened. */
+    private var carReplay = false
     private val carObserver = Observer<Int> { type ->
+        if (carReplay) return@Observer
         carType = type
         updateAndroidAuto()
     }
@@ -258,8 +262,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (clockJob?.isActive == true) return
         // At once, so coming back never shows scenes from when the launcher was last on screen.
         clock.value = ZonedDateTime.now()
-        // Delivers the current connection right away when it's known.
+        // The replayed value may be stale; becoming active starts a fresh query, whose result
+        // always arrives. Until then the connection is unknown (car mode still counts at once).
+        carReplay = true
         carConnection.type.observeForever(carObserver)
+        carReplay = false
         updateAndroidAuto()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
