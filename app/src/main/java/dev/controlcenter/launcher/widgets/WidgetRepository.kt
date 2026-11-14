@@ -2,7 +2,10 @@ package dev.controlcenter.launcher.widgets
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.pm.LauncherApps
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -14,6 +17,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.controlcenter.launcher.data.resilient
 import java.io.IOException
+import org.xmlpull.v1.XmlPullParser
 import java.text.Collator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -23,6 +27,9 @@ private val Context.widgetsDataStore by preferencesDataStore(
     name = "widgets",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
+
+/** A widget's settings screen; [standard] ones go through the host's configure API. */
+data class WidgetSettings(val activity: ComponentName, val standard: Boolean)
 
 /** A widget the user can add, for the picker. */
 data class WidgetOption(val appLabel: String, val label: String, val info: AppWidgetProviderInfo)
@@ -68,6 +75,37 @@ class WidgetRepository(context: Context) {
             }
             .sortedWith(compareBy<WidgetOption, String>(collator) { it.appLabel }.thenBy(collator) { it.label })
     }
+
+    /**
+     * A placed widget's own settings screen. The standard `configure` first; otherwise the two
+     * ways Samsung declares one (where its widgets keep background opacity and colours):
+     * a `semConfigureActivity` meta-data value, or `configure` in its colorful widget info XML.
+     */
+    fun settingsActivity(info: AppWidgetProviderInfo): WidgetSettings? {
+        info.configure?.let { return WidgetSettings(it, standard = true) }
+        val receiver = runCatching {
+            appContext.packageManager.getReceiverInfo(
+                info.provider,
+                PackageManager.ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            )
+        }.getOrNull() ?: return null
+        val name = receiver.metaData?.getString(SEM_CONFIGURE)
+            ?: runCatching { colorfulConfigure(receiver) }.getOrNull()
+            ?: return null
+        val pkg = info.provider.packageName
+        return WidgetSettings(ComponentName(pkg, if (name.startsWith(".")) pkg + name else name), standard = false)
+    }
+
+    private fun colorfulConfigure(receiver: ActivityInfo): String? =
+        receiver.loadXmlMetaData(appContext.packageManager, SAMSUNG_COLORFUL_INFO)?.use { parser ->
+            while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType != XmlPullParser.START_TAG) continue
+                for (i in 0 until parser.attributeCount) {
+                    if (parser.getAttributeName(i) == "configure") return@use parser.getAttributeValue(i)
+                }
+            }
+            null
+        }
 
     fun allocateId(): Int = host.allocateAppWidgetId()
 
@@ -152,6 +190,8 @@ class WidgetRepository(context: Context) {
         val ROW = stringPreferencesKey("row_main")
         val PAGE = stringPreferencesKey("stack_page")
         val WIDTHS = stringPreferencesKey("row_widths")
+        const val SEM_CONFIGURE = "android.appwidget.provider.semConfigureActivity"
+        const val SAMSUNG_COLORFUL_INFO = "samsung.appwidget.colorful.info"
 
         /** The single Main stack before widgets could sit side by side. */
         val LEGACY_MAIN = stringPreferencesKey("stack_main")

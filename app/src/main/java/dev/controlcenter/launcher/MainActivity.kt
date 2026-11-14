@@ -1,6 +1,7 @@
 package dev.controlcenter.launcher
 
 import android.app.role.RoleManager
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
                     isDefaultHome = isDefaultHome,
                     onSetDefaultHome = ::requestDefaultHome,
                     onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
+                    onWidgetSettings = ::openWidgetSettings,
                 )
             }
         }
@@ -115,6 +117,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Opens a placed widget's own settings screen; nothing to do with the result. */
+    private fun openWidgetSettings(id: Int) {
+        val repository = widgets.repository
+        val settings = repository.info(id)?.let(repository::settingsActivity) ?: return
+        try {
+            if (settings.standard) {
+                repository.host.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_WIDGET_SETTINGS, null)
+            } else {
+                // Samsung's settings screens are exported and take the widget id like a configure screen.
+                startActivity(
+                    Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                        .setComponent(settings.activity)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+                )
+            }
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Widget settings screen missing", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Widget settings screen not allowed", e)
+        }
+    }
+
     @Deprecated("Needed for AppWidgetHost.startAppWidgetConfigureActivityForResult")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -135,5 +159,6 @@ class MainActivity : ComponentActivity() {
         const val TAG = "MainActivity"
         const val DIALOG_NOT_SHOWN_MS = 500L
         const val REQUEST_CONFIGURE_WIDGET = 0x5743
+        const val REQUEST_WIDGET_SETTINGS = 0x5744
     }
 }
