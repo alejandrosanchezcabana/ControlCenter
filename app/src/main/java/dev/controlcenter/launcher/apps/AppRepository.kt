@@ -1,7 +1,10 @@
 package dev.controlcenter.launcher.apps
 
+import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.net.Uri
@@ -9,6 +12,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.Log
+import android.widget.Toast
+import dev.controlcenter.launcher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -39,9 +45,29 @@ class AppRepository(private val context: Context, val icons: IconCache) {
                 trySend(Unit)
             }
         }
+        // Profiles (work profile, private space) appearing, going away or pausing.
+        val profileReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        val profileActions = IntentFilter().apply {
+            addAction(Intent.ACTION_PROFILE_ADDED)
+            addAction(Intent.ACTION_PROFILE_REMOVED)
+            addAction(Intent.ACTION_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        }
         trySend(Unit)
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
-        awaitClose { launcherApps.unregisterCallback(callback) }
+        context.registerReceiver(profileReceiver, profileActions, Context.RECEIVER_NOT_EXPORTED)
+        awaitClose {
+            launcherApps.unregisterCallback(callback)
+            context.unregisterReceiver(profileReceiver)
+        }
     }
         .conflate()
         .map { loadApps() }
@@ -63,21 +89,47 @@ class AppRepository(private val context: Context, val icons: IconCache) {
         return AppIndex.sort(apps, AppInfo::label)
     }
 
-    fun launch(app: AppInfo) {
+    fun launch(app: AppInfo) = guarded(app) {
         launcherApps.startMainActivity(app.info.componentName, app.user, null, null)
     }
 
-    fun openAppInfo(app: AppInfo) {
+    fun openAppInfo(app: AppInfo) = guarded(app) {
         launcherApps.startAppDetailsActivity(app.info.componentName, app.user, null, null)
     }
 
     fun canUninstall(app: AppInfo): Boolean =
         app.info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0
 
-    fun uninstall(app: AppInfo) {
+    fun uninstall(app: AppInfo) = guarded(app) {
         val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))
             .putExtra(Intent.EXTRA_USER, app.user)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+    }
+
+    /**
+     * The list can be briefly stale (app just removed, profile paused), and the system then
+     * throws instead of starting the activity. A home screen must not crash on that.
+     * Returns whether [start] succeeded.
+     */
+    private inline fun guarded(app: AppInfo, start: () -> Unit): Boolean = try {
+        start()
+        true
+    } catch (e: ActivityNotFoundException) {
+        failed(app, e)
+    } catch (e: SecurityException) {
+        failed(app, e)
+    } catch (e: IllegalStateException) {
+        failed(app, e)
+    }
+
+    private fun failed(app: AppInfo, e: Exception): Boolean {
+        Log.w(TAG, "Couldn't start ${app.key}", e)
+        Toast.makeText(context, context.getString(R.string.cant_open, app.label), Toast.LENGTH_SHORT).show()
+        return false
+    }
+
+    private companion object {
+        const val TAG = "AppRepository"
     }
 }

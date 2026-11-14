@@ -3,6 +3,7 @@ package dev.controlcenter.launcher
 import android.app.role.RoleManager
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -22,11 +23,14 @@ class MainActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels()
     private val roleManager by lazy { getSystemService(RoleManager::class.java) }
     private var isDefaultHome by mutableStateOf(true)
+    private var roleRequestedAt = 0L
 
     private val requestHomeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         refreshDefaultHome()
-        // The role dialog stops appearing after repeated denials; fall back to system settings.
-        if (!isDefaultHome) startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        // After repeated denials the role dialog is no longer shown and the result comes back
+        // at once. Only then open the system setting; a normal Cancel just stays here.
+        val answeredInstantly = SystemClock.elapsedRealtime() - roleRequestedAt < DIALOG_NOT_SHOWN_MS
+        if (!isDefaultHome && answeredInstantly) startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     viewModel = viewModel,
                     isDefaultHome = isDefaultHome,
-                    onSetDefaultHome = { requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME)) },
+                    onSetDefaultHome = ::requestDefaultHome,
                 )
             }
         }
@@ -60,7 +64,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun requestDefaultHome() {
+        roleRequestedAt = SystemClock.elapsedRealtime()
+        requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+    }
+
     private fun refreshDefaultHome() {
         isDefaultHome = !roleManager.isRoleAvailable(RoleManager.ROLE_HOME) || roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+    }
+
+    private companion object {
+        const val DIALOG_NOT_SHOWN_MS = 500L
     }
 }

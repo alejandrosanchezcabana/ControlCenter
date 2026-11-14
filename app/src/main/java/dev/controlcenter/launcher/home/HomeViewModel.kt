@@ -87,8 +87,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun launch(app: AppInfo) {
-        repository.launch(app)
-        reset()
+        if (repository.launch(app)) reset()
     }
 
     fun toggleFavorite(app: AppInfo) {
@@ -96,7 +95,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun moveFavorite(app: AppInfo, delta: Int) {
-        viewModelScope.launch { favoritesStore.move(app.key, delta) }
+        val visible = state.value.favorites.mapTo(HashSet()) { it.key }
+        viewModelScope.launch { favoritesStore.move(app.key, delta, visible) }
     }
 
     fun openAppInfo(app: AppInfo) = repository.openAppInfo(app)

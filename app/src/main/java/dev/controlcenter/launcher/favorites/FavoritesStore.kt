@@ -18,17 +18,11 @@ class FavoritesStore(context: Context) {
         prefs[KEY]?.split(SEPARATOR)?.filter { it.isNotEmpty() } ?: emptyList()
     }
 
-    suspend fun toggle(key: String) = update { keys ->
-        if (key in keys) keys - key else keys + key
-    }
+    suspend fun toggle(key: String) = update { FavoritesOrder.toggle(it, key) }
 
-    /** Moves [key] by [delta] places (negative = up), clamped to the list bounds. */
-    suspend fun move(key: String, delta: Int) = update { keys ->
-        val from = keys.indexOf(key)
-        if (from < 0) return@update keys
-        val to = (from + delta).coerceIn(0, keys.lastIndex)
-        keys.toMutableList().apply { add(to, removeAt(from)) }
-    }
+    /** See [FavoritesOrder.move]. */
+    suspend fun move(key: String, delta: Int, visible: Set<String>) =
+        update { FavoritesOrder.move(it, key, delta, visible) }
 
     private suspend fun update(transform: (List<String>) -> List<String>) {
         dataStore.edit { prefs ->

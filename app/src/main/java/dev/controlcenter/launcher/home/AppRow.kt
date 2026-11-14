@@ -116,7 +116,7 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 
 @Composable
 private fun AppIcon(app: AppInfo, icons: IconCache) {
-    val icon: ImageBitmap? by produceState(icons.peek(app), app.key) {
+    val icon: ImageBitmap? by produceState(icons.peek(app), app) {
         value = icons.load(app)
     }
     val size = Modifier.size(HomeViewModel.ICON_SIZE_DP.dp)
