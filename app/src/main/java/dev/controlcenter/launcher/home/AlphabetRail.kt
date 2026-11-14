@@ -46,6 +46,8 @@ fun AlphabetRail(
     // Every letter gets an equal slot; text shrinks to fit when the rail is short.
     val slotSp = with(density) { (heightPx / letters.size.coerceAtLeast(1)).toFloat().toSp().value }
     val letterSize = minOf(11f, slotSp * 0.8f).sp
+    // The touched letter grows, but never past its own slot.
+    val activeSize = minOf(letterSize.value * 1.45f, slotSp).sp
 
     Column(
         modifier = modifier
@@ -90,8 +92,8 @@ fun AlphabetRail(
                 Text(
                     text = letter.toString(),
                     // Line height follows the font so a short slot doesn't push the glyph down.
-                    fontSize = if (isActive) letterSize * 1.45f else letterSize,
-                    lineHeight = if (isActive) letterSize * 1.45f else letterSize,
+                    fontSize = if (isActive) activeSize else letterSize,
+                    lineHeight = if (isActive) activeSize else letterSize,
                     maxLines = 1,
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                     color = if (isActive && accent != null) {
