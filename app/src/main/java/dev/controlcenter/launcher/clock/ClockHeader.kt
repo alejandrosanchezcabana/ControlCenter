@@ -79,7 +79,7 @@ fun ClockHeader(
         minutes = DateFormat.format("mm", now).toString(),
         longDate = longDate(locale, now),
         shortDate = DateFormat.format(
-            remember(locale) { DateFormat.getBestDateTimePattern(locale, "EEEdMMM") },
+            remember(locale) { DateFormat.getBestDateTimePattern(locale, "EEEEdMMM") },
             now,
         ).toString(),
     )
