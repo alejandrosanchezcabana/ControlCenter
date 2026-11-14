@@ -106,6 +106,10 @@ class WidgetsViewModel(
         viewModelScope.launch { repository.remove(id) }
     }
 
+    fun setCellWidth(anchor: Int, width: CellWidth) {
+        viewModelScope.launch { repository.setCellWidth(anchor, width) }
+    }
+
     fun moveCell(index: Int, delta: Int) {
         viewModelScope.launch { repository.moveCell(index, delta) }
     }

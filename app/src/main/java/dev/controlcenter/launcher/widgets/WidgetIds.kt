@@ -43,6 +43,33 @@ object WidgetIds {
         return row.toMutableList().apply { add(to, removeAt(index)) }
     }
 
+    /** "12:Wide,20:Narrow" → map; unknown names are dropped. */
+    fun parseWidths(stored: String?): Map<Int, CellWidth> =
+        stored?.split(',')?.mapNotNull { entry ->
+            val (id, name) = entry.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val width = CellWidth.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+            id.trim().toIntOrNull()?.let { it to width }
+        }?.toMap() ?: emptyMap()
+
+    fun formatWidths(widths: Map<Int, CellWidth>): String =
+        widths.entries.joinToString(",") { "${it.key}:${it.value.name}" }
+
+    /** A cell's width is stored under one of its widgets; any of them counts, so removing one keeps it. */
+    fun widthOf(cell: List<Int>, widths: Map<Int, CellWidth>): CellWidth =
+        cell.firstNotNullOfOrNull { widths[it] } ?: CellWidth.Half
+
+    /** Sets the width of the cell holding [anchor], keeping one entry per cell. */
+    fun setWidth(row: List<List<Int>>, widths: Map<Int, CellWidth>, anchor: Int, width: CellWidth): Map<Int, CellWidth> {
+        val cell = row.firstOrNull { anchor in it } ?: return widths
+        return widths - cell.toSet() + (anchor to width)
+    }
+
+    /** Drops widths of widgets no longer in the row. */
+    fun pruneWidths(row: List<List<Int>>, widths: Map<Int, CellWidth>): Map<Int, CellWidth> {
+        val present = row.flatten().toSet()
+        return widths.filterKeys { it in present }
+    }
+
     /** Ids the system still holds for this host but nothing uses (failed or abandoned adds). */
     fun orphans(hostIds: IntArray, used: Collection<List<Int>>): List<Int> {
         val all = used.flatten().toSet()

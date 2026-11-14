@@ -51,13 +51,15 @@ class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
  */
 @Composable
 fun WidgetRow(
-    row: List<List<Int>>,
+    layout: WidgetLayout,
     repository: WidgetRepository,
     onAdd: (AddTarget) -> Unit,
     onRemove: (Int) -> Unit,
     onMoveCell: (Int, Int) -> Unit,
+    onResize: (Int, CellWidth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val row = layout.row
     if (row.isEmpty()) {
         AddTile(onClick = { onAdd(AddTarget.RowNewCell(null)) }, modifier = modifier.padding(horizontal = 16.dp))
         return
@@ -69,10 +71,7 @@ fun WidgetRow(
         row.forEachIndexed { index, cell ->
             // Keyed by a widget it holds, so a cell's pager position and views move with it.
             key(cell.first()) {
-                val weight = remember(cell) {
-                    cell.maxOfOrNull { repository.info(it)?.targetCellWidth?.takeIf { w -> w > 0 } ?: DEFAULT_CELLS }
-                        ?.coerceIn(1, 4) ?: DEFAULT_CELLS
-                }
+                val width = layout.widthOf(cell)
                 WidgetCell(
                     ids = cell,
                     repository = repository,
@@ -80,12 +79,17 @@ fun WidgetRow(
                         buildList {
                             add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
                             add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
+                            if (row.size > 1) {
+                                CellWidth.entries.filter { it != width }.forEach { option ->
+                                    add(WidgetMenuItem(option.label) { onResize(id, option) })
+                                }
+                            }
                             if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
                             if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
                             add(WidgetMenuItem(R.string.widget_remove) { onRemove(id) })
                         }
                     },
-                    modifier = Modifier.weight(weight.toFloat()).fillMaxHeight(),
+                    modifier = Modifier.weight(width.weight.toFloat()).fillMaxHeight(),
                     // Every cell keeps the dots line, so stacked and single widgets line up.
                     reserveDots = true,
                 )
@@ -122,7 +126,7 @@ fun WidgetPageStack(
 }
 
 /**
- * A swipeable stack of hosted widgets with position dots, clipped to the look's shape so a
+ * A swipeable stack of hosted widgets with position dots, clipped to rounded card corners so a
  * widget's own background reads as a card rather than a band. Long-press a widget for [menu].
  */
 @Composable
@@ -240,6 +244,7 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .padding(vertical = 8.dp)
             .border(1.dp, color, WIDGET_SHAPE)
+            .clip(WIDGET_SHAPE)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -260,5 +265,9 @@ internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)
 
 private val DOTS_HEIGHT = 17.dp
 
-/** Width weight for widgets that don't declare a default size. */
-private const val DEFAULT_CELLS = 2
+private val CellWidth.label: Int
+    get() = when (this) {
+        CellWidth.Narrow -> R.string.widget_width_narrow
+        CellWidth.Half -> R.string.widget_width_half
+        CellWidth.Wide -> R.string.widget_width_wide
+    }
