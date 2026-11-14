@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.AddTarget
 import dev.controlcenter.launcher.widgets.WidgetPageStack
@@ -86,7 +88,8 @@ fun HomeScreen(
     val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val look = style.look.look
-    var stylePickerOpen by remember { mutableStateOf(false) }
+    // Saveable, so the sheet (and a photo picker started from it) survives activity recreation.
+    var stylePickerOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
@@ -236,6 +239,14 @@ fun HomeScreen(
                 settings = style,
                 onClock = viewModel::setClockStyle,
                 onLook = viewModel::setLookStyle,
+                wallpapers = remember(viewModel) {
+                    WallpaperActions(
+                        thumbnail = viewModel::wallpaperThumbnail,
+                        onDesign = viewModel::setWallpaper,
+                        onPhoto = viewModel::setWallpaper,
+                        onMore = viewModel::openWallpaperPicker,
+                    )
+                },
                 onDismiss = { stylePickerOpen = false },
             )
         }

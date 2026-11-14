@@ -18,6 +18,7 @@ ControlCenter is a Niagara-inspired home screen for one phone, a Samsung Galaxy 
 - **Widgets page:** a full-page widget stack. A picker with previews, and each widget's own settings (opacity, colours), so widgets can match each other.
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** six clock styles and six launcher looks. Industrial is the default.
+- **Wallpapers:** eleven industrial designs drawn at the phone's full resolution, any photo of your own (scaled to fill and centre-cropped), or the system wallpaper screen. Each goes on the home screen, the lock screen or both. Long-press the clock to find them with the styles.
 
 ## Design
 

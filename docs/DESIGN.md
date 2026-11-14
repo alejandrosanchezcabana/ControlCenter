@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper, light on dark.
-2. **One accent.** Red is the only colour the launcher adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration.
+2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -53,6 +53,18 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). The search field is an underline with end ticks, not a filled pill.
 - **Dots:** the accent dot is 7dp, and stack position dots are 5dp.
+
+## Wallpapers
+
+The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and they're the one place it paints a background.
+
+- **Drawn, not shipped:** each design is drawn in code, in fractions of the screen's width and height, at the panel's full resolution. The same drawing makes its thumbnail.
+- **Hardware references:** speaker grilles, dials, rack panels, technical drawings, instrument graticules, punch cards, knurling, isometric line drawings, serial plates and dot-matrix fields. Flat colour, no gradients, shadows or photos.
+- **Palette:** near-blacks, greys and warm off-whites, each design with its own. Text lives in the interface, so wallpaper text is only small monospace labels that belong to the object (rack labels, a serial plate, a dimension).
+- **One mark:** at most one accent mark per design, usually a red dot. Dial's pointer is signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper.
+- **Keep the top clear:** marks stay out of the clock and status-bar area, so the clock's red dot stays the only live mark there.
+- **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the designs, then System. Tapping Photo or a design asks where it goes: home screen, lock screen, or both. System opens the system wallpaper screen, which asks for itself.
+- **Light designs:** Grille, Punch card and Data strip are light, and launcher text is always light today, so they suit the lock screen best until the text adapts.
 
 ## Layout
 
