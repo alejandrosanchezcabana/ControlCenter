@@ -6,7 +6,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A saved spot. Its coordinates never leave the phone. */
+/** A saved spot. The launcher never sends its coordinates anywhere (they're in the phone's own backups like other settings). */
 data class Place(val id: String, val name: String, val lat: Double, val lon: Double, val radiusMeters: Int)
 
 enum class PlaceMatch { Inside, Outside, Unknown }

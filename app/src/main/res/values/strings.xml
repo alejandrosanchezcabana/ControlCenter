@@ -138,7 +138,7 @@
     <string name="scenes_place_name">Place name</string>
     <string name="scenes_place_summary">%1$s · %2$s</string>
     <string name="scenes_radius">Radius %1$s</string>
-    <string name="scenes_place_here">Saved at where the phone is now. The location stays on the phone.</string>
+    <string name="scenes_place_here">Saved at where the phone is now. The launcher never sends it anywhere.</string>
     <string name="scenes_locating">Finding your location…</string>
     <string name="scenes_no_fix">Couldn\'t get a precise location. Try again near a window or outdoors.</string>
     <string name="scenes_remove_place">Remove place</string>

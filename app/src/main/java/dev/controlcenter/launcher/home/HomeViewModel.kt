@@ -308,6 +308,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val location = SceneLocation(application)
     private var placeJob: Job? = null
 
+    /** When the location was last read for places, kept across stops for the [PLACE_FETCH_GAP_MS] limit. */
+    private var placeLastFetch = Long.MIN_VALUE / 2
+
     /** Each place's last match; kept while stopped, since a match holds for a while by itself. */
     private val placeTracks = HashMap<String, PlaceTrack>()
 
@@ -327,13 +330,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 publishPlaces(list)
                 return@collectLatest
             }
-            var lastFetch = Long.MIN_VALUE / 2
+            // Coming to the front reads the location (unless one was read moments ago), whatever the holds say.
+            var arriving = true
             while (true) {
                 // What's known first, so the list doesn't wait for a fix.
                 publishPlaces(list)
                 val now = System.currentTimeMillis()
-                if (now >= nextFetch(list, lastFetch, now) && location.hasPrecise()) {
-                    lastFetch = now
+                val due = if (arriving) placeLastFetch + PLACE_FETCH_GAP_MS else nextFetch(list, placeLastFetch, now)
+                arriving = false
+                if (now >= due && location.hasPrecise()) {
+                    placeLastFetch = now
                     val fix = location.fix(list.minOf { it.radiusMeters }.toFloat())
                     updatePlaces(list, fix, System.currentTimeMillis())
                     publishPlaces(list)
@@ -341,7 +347,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val after = System.currentTimeMillis()
                 val expiries = placeTracks.values.map { it.confirmedAt + Places.HOLD_MS }.filter { it > after }
                 // Without permission there's nothing to read until it changes (which restarts this).
-                val fetchAt = if (location.hasPrecise()) nextFetch(list, lastFetch, after) else Long.MAX_VALUE
+                val fetchAt = if (location.hasPrecise()) nextFetch(list, placeLastFetch, after) else Long.MAX_VALUE
                 val wake = (expiries + fetchAt).min()
                 delay((wake - after).coerceIn(CLOCK_SLACK_MS, MAX_CLOCK_WAIT_MS))
             }
@@ -372,11 +378,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Whether place rules can work; they need precise location. */
     fun hasPreciseLocation(): Boolean = location.hasPrecise()
 
-    /** Whether precise location was asked for before, to know when Android won't ask again. */
-    fun placePermissionAsked(): Boolean = prefs.getBoolean(KEY_PLACE_PERMISSION_ASKED, false)
-
+    /** After the permission dialog: look again at once. */
     fun onPlacePermissionResult() {
-        prefs.edit { putBoolean(KEY_PLACE_PERMISSION_ASKED, true) }
         placePermission.value++
     }
 
@@ -574,6 +577,5 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         const val PLACE_FETCH_GAP_MS = 2 * 60 * 1000L
         const val PLACE_REFRESH_BEFORE_MS = 2 * 60 * 1000L
         const val PLACE_SAVE_ACCURACY = 150f
-        const val KEY_PLACE_PERMISSION_ASKED = "place_permission_asked"
     }
 }

@@ -343,7 +343,6 @@ fun HomeScreen(
                     setPlaces = viewModel::setPlaces,
                     places = PlaceActions(
                         hasPrecise = viewModel::hasPreciseLocation,
-                        asked = viewModel::placePermissionAsked,
                         onPermissionResult = viewModel::onPlacePermissionResult,
                         currentFix = viewModel::currentFix,
                     ),

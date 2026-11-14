@@ -3,6 +3,7 @@ package dev.controlcenter.launcher.scenes
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +51,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,7 +97,6 @@ class SceneActions(
 /** Location for place rules: permission state, asking for it, and a fix to save a place at. */
 class PlaceActions(
     val hasPrecise: () -> Boolean,
-    val asked: () -> Boolean,
     val onPermissionResult: () -> Unit,
     val currentFix: suspend () -> Fix?,
 )
@@ -331,9 +332,9 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
 }
 
 /**
- * "Add place", which first asks for precise location if needed. Once Android stops asking
- * (denied twice), it opens the app's settings page instead. A note says when existing places
- * can't work for lack of precise location.
+ * "Add place", which first asks for precise location if needed. When Android no longer shows its
+ * dialog (denied twice), the request comes back denied at once, and the app's settings page opens
+ * instead. A note and "Allow" show when existing places can't work for lack of precise location.
  */
 @Composable
 private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () -> Unit) {
@@ -346,30 +347,39 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
         precise = actions.hasPrecise()
         onPauseOrDispose {}
     }
+    // Whether the pending request came from Add place (then the dialog follows a grant) and when it started.
+    var addAfterGrant by remember { mutableStateOf(false) }
+    var askedAt by remember { mutableLongStateOf(0L) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         actions.onPermissionResult()
         precise = actions.hasPrecise()
-        if (precise) onAdd()
-    }
-    val ask: () -> Unit = {
         val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == true
-        if (actions.asked() && !rationale) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(intent) }
-        } else {
-            // Android ignores a request for fine location alone.
-            request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        val instant = SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS
+        when {
+            precise -> if (addAfterGrant) onAdd()
+            // Denied before any dialog could be seen: Android won't ask any more.
+            instant && !rationale -> {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(intent) }
+            }
         }
+        addAfterGrant = false
+    }
+    val ask: (Boolean) -> Unit = { thenAdd ->
+        addAfterGrant = thenAdd
+        askedAt = SystemClock.elapsedRealtime()
+        // Android ignores a request for fine location alone.
+        request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     Column {
         if (hasPlaces && !precise) Note(stringResource(R.string.scenes_needs_precise))
         Row(Modifier.padding(horizontal = 12.dp)) {
-            TextButton(onClick = { if (precise) onAdd() else ask() }) {
+            TextButton(onClick = { if (precise) onAdd() else ask(true) }) {
                 Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing)
             }
             if (hasPlaces && !precise) {
-                TextButton(onClick = ask) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
+                TextButton(onClick = { ask(false) }) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
             }
         }
     }
@@ -439,6 +449,9 @@ private fun radiusText(meters: Int): String =
     if (meters < 1000) "$meters m" else "%.1f km".format(java.util.Locale.ROOT, meters / 1000.0).replace(".0 km", " km")
 
 private const val RADIUS_STEP = 100
+
+/** A permission result faster than this came back without showing a dialog. */
+private const val NO_DIALOG_MS = 400L
 
 /** Days, all day or a start and end. Start and end may cross midnight. */
 @OptIn(ExperimentalLayoutApi::class)
