@@ -58,7 +58,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 `SceneStore` in `scenes/`, using DataStore Preferences in the same `favorites` file, with a new `scenes` key holding the JSON. The usual conventions apply: `resilient()` reads, `ReplaceFileCorruptionHandler`, and writes catch `IOException`.
 
-- First read with no `scenes` key: build the config from the old `keys` value with `migrate` and save it. The old `keys` value is left in place for one release, so going back to an older build doesn't lose favorites, then it's removed.
+- No `scenes` key: reads show `migrate(keys)` in memory only, never saved from a value the flow emitted (`resilient()` emits empty preferences after a read error, which would otherwise save an empty Always). The first real edit writes `scenes` inside its `dataStore.edit { }` transaction, migrating from that transaction's own `keys` when `scenes` is still absent there. The old `keys` value is left in place for one release, so going back to an older build doesn't lose favorites, then it's removed.
 - An unreadable or unknown-version `scenes` value (after a downgrade, say) is not overwritten. The launcher shows `migrate(old keys)`, or `[Always([])]` if there are none, in memory only, and only writes once I make an edit.
 - The manual override is stored in the same file, so it survives the launcher process being killed. It holds the scene id, when it was set, and a snapshot of every scene's `SceneState` at that moment (see [Manual override](#manual-override)).
 
