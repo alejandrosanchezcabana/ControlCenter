@@ -129,7 +129,9 @@
     <string name="scenes_apps">Apps</string>
     <string name="scenes_no_apps">No apps yet. Long-press an app and pick Favorites….</string>
     <string name="scenes_times">Times</string>
-    <string name="scenes_no_times">No times: this scene only shows when picked by hand.</string>
+    <string name="scenes_no_times">No times.</string>
+    <string name="scenes_rules">Rules</string>
+    <string name="scenes_android_auto">Android Auto</string>
     <string name="scenes_add_time">Add time</string>
     <string name="scenes_all_day">All day</string>
     <string name="scenes_start">Start</string>

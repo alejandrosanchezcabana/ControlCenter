@@ -338,6 +338,7 @@ fun HomeScreen(
                     renameScene = viewModel::renameScene,
                     deleteScene = viewModel::deleteScene,
                     setTimes = viewModel::setTimes,
+                    setAndroidAuto = viewModel::setAndroidAuto,
                     moveGroup = viewModel::moveGroup,
                     moveInGroup = viewModel::moveInGroup,
                     pick = viewModel::pickScene,
