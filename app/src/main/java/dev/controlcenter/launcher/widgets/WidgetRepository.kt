@@ -51,13 +51,19 @@ class WidgetRepository(context: Context) {
     private fun decode(prefs: Preferences): WidgetLayout {
         val row = prefs[ROW]?.let(WidgetIds::parseRow)
             ?: listOf(WidgetIds.parse(prefs[LEGACY_MAIN])).filter { it.isNotEmpty() }
-        return WidgetLayout(row = row, page = WidgetIds.parse(prefs[PAGE]), widths = WidgetIds.parseWidths(prefs[WIDTHS]))
+        return WidgetLayout(
+            row = row,
+            page = WidgetIds.parse(prefs[PAGE]),
+            widths = WidgetIds.parseWidths(prefs[WIDTHS]),
+            height = RowHeight.parse(prefs[HEIGHT]),
+        )
     }
 
     private fun MutablePreferences.write(layout: WidgetLayout) {
         this[ROW] = WidgetIds.formatRow(layout.row)
         this[PAGE] = WidgetIds.format(layout.page)
         this[WIDTHS] = WidgetIds.formatWidths(WidgetIds.pruneWidths(layout.row, layout.widths))
+        this[HEIGHT] = layout.height.name
         remove(LEGACY_MAIN)
     }
 
@@ -155,6 +161,10 @@ class WidgetRepository(context: Context) {
         prefs.write(layout.copy(widths = WidgetIds.setWidth(layout.row, layout.widths, anchor, width)))
     }
 
+    suspend fun setRowHeight(height: RowHeight) = save { prefs ->
+        prefs.write(decode(prefs).copy(height = height))
+    }
+
     suspend fun moveCell(index: Int, delta: Int) = save { prefs ->
         val layout = decode(prefs)
         prefs.write(layout.copy(row = WidgetIds.moveCell(layout.row, index, delta)))
@@ -193,6 +203,7 @@ class WidgetRepository(context: Context) {
         val ROW = stringPreferencesKey("row_main")
         val PAGE = stringPreferencesKey("stack_page")
         val WIDTHS = stringPreferencesKey("row_widths")
+        val HEIGHT = stringPreferencesKey("row_height")
         const val SEM_CONFIGURE = "android.appwidget.provider.semConfigureActivity"
         const val SAMSUNG_COLORFUL_INFO = "samsung.appwidget.colorful.info"
 

@@ -77,6 +77,9 @@
     <string name="widget_width_narrow">Make narrow</string>
     <string name="widget_width_half">Make half width</string>
     <string name="widget_width_wide">Make wide</string>
+    <string name="widget_height_short">Make short</string>
+    <string name="widget_height_medium">Make medium height</string>
+    <string name="widget_height_tall">Make tall</string>
     <string name="widget_move_left">Move left</string>
     <string name="widget_move_right">Move right</string>
     <string name="widget_add_tile">+ Add widget</string>
