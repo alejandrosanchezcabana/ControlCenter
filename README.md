@@ -9,7 +9,7 @@ See [docs/PLAN.md](docs/PLAN.md) for scope, design decisions, and milestones.
 
 ## Status
 
-M0 in progress: project scaffolded and building; next is pairing the S26 and running it there.
+M0: builds, not yet run on the S26. M1 (launcher basics) in review.
 
 ## Build
 

@@ -1,0 +1,87 @@
+package dev.controlcenter.launcher.home
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Vertical A-Z scroller. Touching or dragging over it reports the letter under the finger;
+ * letters without apps are dimmed but still reported (the caller picks the nearest section).
+ */
+@Composable
+fun AlphabetRail(
+    letters: List<Char>,
+    available: Set<Char>,
+    onLetter: (Char) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val currentOnLetter by rememberUpdatedState(onLetter)
+    var active by remember { mutableStateOf<Char?>(null) }
+
+    Column(
+        modifier = modifier
+            .width(28.dp)
+            .fillMaxHeight()
+            .pointerInput(letters) {
+                fun letterAt(y: Float): Char {
+                    val index = (y / size.height * letters.size).toInt().coerceIn(0, letters.lastIndex)
+                    return letters[index]
+                }
+
+                fun select(letter: Char) {
+                    if (letter == active) return
+                    active = letter
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    currentOnLetter(letter)
+                }
+
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    select(letterAt(down.position.y))
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.pressed) {
+                            change.consume()
+                            select(letterAt(change.position.y))
+                        }
+                    } while (change.pressed)
+                    active = null
+                }
+            },
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val color = LocalContentColor.current
+        letters.forEach { letter ->
+            val isActive = letter == active
+            Text(
+                text = letter.toString(),
+                fontSize = if (isActive) 16.sp else 11.sp,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                color = color.copy(alpha = if (letter in available) 0.9f else 0.3f),
+            )
+        }
+    }
+}
