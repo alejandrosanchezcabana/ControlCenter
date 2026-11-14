@@ -65,9 +65,9 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
 
 | Signal | Source | When it's read | Permission |
 | --- | --- | --- | --- |
-| Clock | `ZonedDateTime.now()` | When the launcher comes to the front, then at the next window start or end (a delay to that minute, not a ticker), and on `TIME_SET` and `TIMEZONE_CHANGED` broadcasts | None |
+| Clock | `ZonedDateTime.now()` | When the launcher comes to the front, then at the next of: a window start or end, a place hold running out, or the override's 04:00 end (a delay to that moment, not a ticker), and on `TIME_SET` and `TIMEZONE_CHANGED` broadcasts | None |
 | Android Auto | `androidx.car.app.connection.CarConnection.type` (LiveData: not connected, native, projection) | Observed while started; it updates by itself on connect and disconnect | None |
-| Place | `LocationManager` fused provider: last known fix if it's under 2 minutes old, else `getCurrentLocation` with a 10 s timeout. Unlike `WeatherRepository`, there's no fallback to an older fix: a timeout means unknown | When the launcher comes to the front, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
+| Place | `LocationManager` fused provider: last known fix if it's under 2 minutes old, else `getCurrentLocation` with a 10 s timeout. Unlike `WeatherRepository`, there's no fallback to an older fix: a timeout means unknown | When the launcher comes to the front and when a place hold runs out while it stays there, at most once every 2 minutes, and only if some scene has a place rule | `ACCESS_FINE_LOCATION`, foreground only |
 
 ### Notes per signal
 
@@ -88,7 +88,7 @@ Gathered by a `SceneSignals` class that the home view model observes while the a
 - While overridden, the list shows Always plus that scene only, and the line shows its name with a marker (for example `GYM ·  MANUAL`).
 - **The override ends** at the first of:
   - I pick Auto, or delete the overridden scene.
-  - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (I pick Gym, then later Android Auto connects: back to Auto). A scene that was `Unknown` in the snapshot, or is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out), is ignored. Since the snapshot is stored, this works the same after the process is killed.
+  - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (I pick Gym, then later Android Auto connects: back to Auto). A scene that is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out) is ignored. A scene that was `Unknown` in the snapshot and first becomes `On` or `Off` has that state written into the stored snapshot as its baseline, so its next known change ends the override. Since the snapshot is stored, this works the same after the process is killed.
   - **The next 04:00 local time** after it was set. So a forgotten override, such as Travel on a weekend with nothing else changing, lasts one day at most.
 
 ## UI
@@ -117,7 +117,7 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
 Each phase is its own issue and PR, built, tested on the phone and reviewed as in [WORKFLOW.md](WORKFLOW.md).
 
 1. **Scenes with time rules.** This already covers Outlook during work hours.
-   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, override ending).
+   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, override ending including an `Unknown` scene taking its first known state as baseline).
    - `SceneStore` with migration.
    - Clock signal.
    - Scene line, manual override, the Favorites… sheet, and Scenes settings with the time rule editor.
