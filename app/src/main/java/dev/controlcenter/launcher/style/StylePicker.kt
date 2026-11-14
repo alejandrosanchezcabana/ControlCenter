@@ -26,13 +26,14 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperRow
 
-/** Bottom sheet to pick the clock layout, the launcher look (both apply live) and the wallpaper. */
+/** Bottom sheet to pick the clock layout, the launcher look, app icons (all apply live) and the wallpaper. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StylePicker(
     settings: StyleSettings,
     onClock: (ClockStyle) -> Unit,
     onLook: (LookStyle) -> Unit,
+    onIcons: (IconStyle) -> Unit,
     wallpapers: WallpaperActions,
     onDismiss: () -> Unit,
 ) {
@@ -46,6 +47,8 @@ fun StylePicker(
             Section(stringResource(R.string.style_clock), ClockStyle.entries, settings.clock, { it.label }, onClock)
             Spacer(Modifier.height(8.dp))
             Section(stringResource(R.string.style_look), LookStyle.entries, settings.look, { it.label }, onLook)
+            Spacer(Modifier.height(8.dp))
+            Section(stringResource(R.string.style_icons), IconStyle.entries, settings.icons, { it.label }, onIcons)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))

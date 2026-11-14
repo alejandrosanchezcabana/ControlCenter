@@ -15,8 +15,18 @@ class StylesTest {
     }
 
     @Test
-    fun `icons never larger than the cache size`() {
-        LookStyle.entries.forEach { assertTrue(it.name, it.look.iconSize <= Look.MAX_ICON_SIZE) }
-        assertTrue(LookStyle.TextOnly.look.iconSize == 0.dp)
+    fun `every look has an icon size, never larger than the cache size`() {
+        LookStyle.entries.forEach {
+            assertTrue(it.name, it.look.iconSize > 0.dp && it.look.iconSize <= Look.MAX_ICON_SIZE)
+        }
+    }
+
+    @Test
+    fun `icons follow the setting, not the look`() {
+        assertEquals(IconStyle.Colour, StyleSettings().icons)
+        val look = LookStyle.Industrial.look
+        assertTrue(look.copy(icons = IconStyle.Mono).showIcons)
+        assertTrue(!look.copy(icons = IconStyle.Off).showIcons)
+        assertEquals(IconStyle.Mono, enumOrDefault("Mono", IconStyle.Colour))
     }
 }

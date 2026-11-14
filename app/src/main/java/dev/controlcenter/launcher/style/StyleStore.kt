@@ -29,12 +29,15 @@ class StyleStore(context: Context) {
             StyleSettings(
                 clock = enumOrDefault(prefs[CLOCK], ClockStyle.Industrial),
                 look = enumOrDefault(prefs[LOOK], LookStyle.Industrial),
+                icons = enumOrDefault(prefs[ICONS], IconStyle.Colour),
             )
         }
 
     suspend fun setClock(style: ClockStyle) = save { it[CLOCK] = style.name }
 
     suspend fun setLook(style: LookStyle) = save { it[LOOK] = style.name }
+
+    suspend fun setIcons(style: IconStyle) = save { it[ICONS] = style.name }
 
     /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
     private suspend fun save(change: (MutablePreferences) -> Unit) {
@@ -49,5 +52,6 @@ class StyleStore(context: Context) {
         const val TAG = "StyleStore"
         val CLOCK = stringPreferencesKey("clock")
         val LOOK = stringPreferencesKey("look")
+        val ICONS = stringPreferencesKey("icons")
     }
 }

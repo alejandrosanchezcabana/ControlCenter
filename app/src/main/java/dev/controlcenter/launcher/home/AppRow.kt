@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,8 +31,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.controlcenter.launcher.R
+import dev.controlcenter.launcher.apps.AppIcon
 import dev.controlcenter.launcher.apps.AppInfo
 import dev.controlcenter.launcher.apps.IconCache
+import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
 
@@ -71,7 +75,7 @@ fun AppRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (look.showIcons) {
-                AppIcon(app, icons, look.iconSize)
+                AppIcon(app, icons, look.iconSize, mono = look.icons == IconStyle.Mono)
                 Spacer(Modifier.width(16.dp))
             }
             Text(
@@ -123,10 +127,20 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp) {
-    val icon: ImageBitmap? by produceState(icons.peek(app), app) {
-        value = icons.load(app)
+private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
+    val icon: AppIcon? by produceState(icons.peek(app, mono), app, mono) {
+        value = icons.load(app, mono)
     }
     val size = Modifier.size(iconSize)
-    icon?.let { Image(bitmap = it, contentDescription = null, modifier = size) } ?: Spacer(size)
+    val tint = LocalContentColor.current
+    icon?.let {
+        val filter = when {
+            it.mask -> ColorFilter.tint(tint)
+            mono -> GREYSCALE
+            else -> null
+        }
+        Image(bitmap = it.bitmap, contentDescription = null, modifier = size, colorFilter = filter)
+    } ?: Spacer(size)
 }
+
+private val GREYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })

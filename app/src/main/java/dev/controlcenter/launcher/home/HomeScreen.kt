@@ -87,7 +87,7 @@ fun HomeScreen(
     val widgetLayout = loadedLayout ?: return
     val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
-    val look = style.look.look
+    val look = style.look.look.copy(icons = style.icons)
     // Saveable, so the sheet (and a photo picker started from it) survives activity recreation.
     var stylePickerOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
@@ -239,6 +239,7 @@ fun HomeScreen(
                 settings = style,
                 onClock = viewModel::setClockStyle,
                 onLook = viewModel::setLookStyle,
+                onIcons = viewModel::setIconStyle,
                 wallpapers = remember(viewModel) {
                     WallpaperActions(
                         thumbnail = viewModel::wallpaperThumbnail,

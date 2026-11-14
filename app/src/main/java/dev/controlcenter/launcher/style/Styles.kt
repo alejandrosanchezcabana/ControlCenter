@@ -21,7 +21,16 @@ enum class ClockStyle(@param:StringRes val label: Int) {
     Industrial(R.string.clock_style_industrial),
 }
 
-/** Whole-launcher preset: typeface, text sizes, icons, spacing and search field. */
+/** How app icons show in favorites and the app list, whatever the look. */
+enum class IconStyle(@param:StringRes val label: Int) {
+    Colour(R.string.icons_colour),
+
+    /** The app's themed-icon shape in the text colour; a greyed full icon when the app has none. */
+    Mono(R.string.icons_mono),
+    Off(R.string.icons_off),
+}
+
+/** Whole-launcher preset: typeface, text sizes, icon size, spacing and search field. */
 enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
     Default(
         R.string.look_default,
@@ -30,7 +39,7 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
     TextOnly(
         R.string.look_text_only,
         Look(
-            FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 20.sp, iconSize = 0.dp, rowPadding = 8.dp,
+            FontFamily.SansSerif, favoriteSize = 26.sp, listSize = 20.sp, iconSize = 36.dp, rowPadding = 8.dp,
             labelWeight = FontWeight.Light, search = SearchStyle.Line,
         ),
     ),
@@ -47,12 +56,12 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
     ),
     Serif(
         R.string.look_serif,
-        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 0.dp, rowPadding = 9.dp, search = SearchStyle.Line),
+        Look(FontFamily.Serif, favoriteSize = 24.sp, listSize = 19.sp, iconSize = 36.dp, rowPadding = 9.dp, search = SearchStyle.Line),
     ),
     Industrial(
         R.string.look_industrial,
         Look(
-            FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 0.dp, rowPadding = 10.dp,
+            FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 28.dp, rowPadding = 10.dp,
             uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = IndustrialRed,
             squareCorners = true, rules = true,
         ),
@@ -78,7 +87,6 @@ data class Look(
     val fontFamily: FontFamily,
     val favoriteSize: TextUnit,
     val listSize: TextUnit,
-    /** 0.dp hides icons. */
     val iconSize: Dp,
     val rowPadding: Dp,
     val labelWeight: FontWeight = FontWeight.Normal,
@@ -92,8 +100,10 @@ data class Look(
     val squareCorners: Boolean = false,
     /** Hairline tick rules next to section letters. */
     val rules: Boolean = false,
+    /** Set from [StyleSettings.icons], not by the look itself. */
+    val icons: IconStyle = IconStyle.Colour,
 ) {
-    val showIcons: Boolean get() = iconSize > 0.dp
+    val showIcons: Boolean get() = icons != IconStyle.Off
 
     companion object {
         /** Icons are cached at this size and scaled down for smaller looks. */
@@ -104,6 +114,7 @@ data class Look(
 data class StyleSettings(
     val clock: ClockStyle = ClockStyle.Industrial,
     val look: LookStyle = LookStyle.Industrial,
+    val icons: IconStyle = IconStyle.Colour,
 )
 
 val LocalLook = staticCompositionLocalOf { LookStyle.Industrial.look }
