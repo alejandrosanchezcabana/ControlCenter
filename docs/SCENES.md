@@ -46,7 +46,7 @@ data class Place(val name: String, val lat: Double, val lon: Double, val radiusM
 
 - `states(config, now: ZonedDateTime, signals: Signals): Map<String, SceneState>`, with `SceneState` one of `On`, `Off` or `Unknown` per scene. `Signals(androidAuto: Boolean?, places: Map<Place, PlaceMatch>)`, where `PlaceMatch` is `Inside`, `Outside` or `Unknown`. Three-valued logic: within a rule type, any match wins (for places: any `Inside` matches, all `Outside` doesn't match, anything else is unknown). Across types, any known non-match gives `Off`, else any unknown gives `Unknown` (shown as not active), else `On`. A scene with no rules is always `Off`.
 - `Places.next(previous: PlaceTrack?, place, input: FixInput, now): PlaceTrack`: the per-place hysteresis and hold (see [Notes per signal](#notes-per-signal)). `FixInput` is `Good(fix)`, `Pending` (a request is in flight) or `Failed` (timeout, or accuracy worse than the radius). `PlaceTrack` is the current `PlaceMatch` plus when it was last confirmed by a good fix.
-  - A good fix within `radius` gives `Inside`, beyond `radius × 1.25` gives `Outside`, and in between keeps the previous match (`Outside` when there was none or it was `Unknown`).
+  - A good fix within `radius` gives `Inside`, beyond `radius × 1.25` gives `Outside`, and in between keeps the previous match (`Outside` when there was none or it was `Unknown`). Every good fix, including one in that band, updates the last-confirmed time.
   - `Pending` and `Failed` keep the previous match while its 15-minute hold lasts. Once the hold has run out the place is `Unknown`, and `Pending` doesn't revive it: coming back to the front after a long time shows the scene only once a good fix confirms it. `SceneSignals` keeps one per place in memory and passes the matches to `states`. Pure, so the hysteresis and hold are unit-tested too.
 - `favorites(config, states, override): List<String>`: walk the groups in order, keep Always and `On` scenes (or only Always and the override scene, while an override is set), and drop keys already shown. An override pointing at a scene that no longer exists counts as Auto.
 - `checkOverride(override, states, now): Ended | Continue(override)`: see [Manual override](#manual-override). `Continue` carries the override with any new baselines written into its snapshot, and the store saves it when it changed.
@@ -120,12 +120,12 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
 Each phase is its own issue and PR, built, tested on the phone and reviewed as in [WORKFLOW.md](WORKFLOW.md).
 
 1. **Scenes with time rules.** This already covers Outlook during work hours.
-   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, override ending including an `Unknown` scene taking its first known state as baseline, scenes added or edited during an override, OR across places with an unknown one, rule-less scenes always `Off`, `Places.next` band and pending cases, unreadable stored config).
+   - `Scenes` pure logic plus tests (precedence, no duplicates, Always exclusivity, midnight and all-day windows, migration, decode of garbage, override ending including an `Unknown` scene taking its first known state as baseline, scenes added or edited during an override, OR across places with an unknown one, rule-less scenes always `Off`, unreadable stored config).
    - `SceneStore` with migration.
    - Clock signal.
    - Scene line, manual override, the Favorites… sheet, and Scenes settings with the time rule editor.
 2. **Android Auto.** `CarConnection` signal and the switch in the editor. Checked in the car: Waze appears when Android Auto connects and goes away when it disconnects.
-3. **Places.** Location signal and `Places.next` (accuracy check, hysteresis and the 15-minute hold) with tests. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
+3. **Places.** Location signal and `Places.next` (accuracy check, hysteresis including the band, the 15-minute hold, pending and failed fixes) with tests. Precise location asked on first use. Place editor. Checked at the gym: Boardsesh appears on arrival.
 
 ## Later
 
