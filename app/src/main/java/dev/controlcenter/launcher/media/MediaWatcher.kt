@@ -54,8 +54,10 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
     private var started = false
     private var notificationsJob: Job? = null
 
-    /** When a paused session that doesn't say when it paused was first seen paused. */
-    private val seenPausedAt = HashMap<MediaSession.Token, Long>()
+    /** When a paused session that doesn't say when it paused was first seen paused, and at what position. */
+    private class SeenPaused(val at: Long, val position: Long?)
+
+    private val seenPausedAt = HashMap<MediaSession.Token, SeenPaused>()
     private val recheck = Runnable { update() }
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
@@ -88,7 +90,7 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
         started = false
         handler.removeCallbacks(recheck)
         // seenPausedAt is kept, so a session that stays paused while the launcher is hidden doesn't
-        // start its timeout again when the launcher comes back.
+        // start its timeout again when the launcher comes back (trackPaused resets it if it played).
         notificationsJob?.cancel()
         notificationsJob = null
         watch(emptyList())
@@ -177,12 +179,19 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
     private fun trackPaused(now: Long) {
         val paused = controllers.filter { it.playbackState?.state == PlaybackState.STATE_PAUSED }
         seenPausedAt.keys.retainAll(paused.mapTo(HashSet()) { it.sessionToken })
-        paused.filter { reportedPauseTime(it, now) == null }.forEach { seenPausedAt.putIfAbsent(it.sessionToken, now) }
+        paused.filter { reportedPauseTime(it, now) == null }.forEach { controller ->
+            val position = controller.playbackState?.position
+            // A different position means it played (unseen, while the launcher was hidden) and paused again.
+            if (seenPausedAt[controller.sessionToken]?.position != position) {
+                seenPausedAt[controller.sessionToken] = SeenPaused(now, position)
+            }
+        }
     }
 
     /** When the session paused: its own last update time, else when this watcher first saw it paused. */
     private fun pausedSince(controller: MediaController, now: Long): Long =
-        reportedPauseTime(controller, now) ?: seenPausedAt.getOrPut(controller.sessionToken) { now }
+        reportedPauseTime(controller, now)
+            ?: seenPausedAt.getOrPut(controller.sessionToken) { SeenPaused(now, controller.playbackState?.position) }.at
 
     private fun reportedPauseTime(controller: MediaController, now: Long): Long? =
         controller.playbackState?.lastPositionUpdateTime?.takeIf { it in 1..now }
