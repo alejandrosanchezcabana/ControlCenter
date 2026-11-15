@@ -15,9 +15,12 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import dev.controlcenter.launcher.notifications.DotsListenerService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** What's playing, for the strip under the clock. [canPrevious] and [canNext] say whether the app can skip. */
 class NowPlaying(
@@ -32,9 +35,10 @@ class NowPlaying(
 /**
  * Follows the phone's media sessions (Spotify, YouTube Music, podcasts...) and exposes the one to
  * show. Android only lets a notification listener read other apps' sessions, so this works once
- * notification access is on (the same access as notification dots). Main-thread only.
+ * notification access is on (the same access as notification dots). Main-thread only: [scope] must
+ * run on the main thread.
  */
-class MediaWatcher(context: Context) {
+class MediaWatcher(context: Context, private val scope: CoroutineScope) {
 
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(MediaSessionManager::class.java)
@@ -46,6 +50,7 @@ class MediaWatcher(context: Context) {
 
     private var controllers: List<MediaController> = emptyList()
     private var started = false
+    private var notificationsJob: Job? = null
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
 
@@ -62,6 +67,8 @@ class MediaWatcher(context: Context) {
             manager.addOnActiveSessionsChangedListener(sessionsChanged, listener, handler)
             started = true
             watch(manager.getActiveSessions(listener))
+            // A paused session shows or hides as its notification comes and goes.
+            notificationsJob = scope.launch { MediaNotifications.sessions.collect { update() } }
         } catch (e: SecurityException) {
             // No notification access (yet): no strip.
             Log.i(TAG, "Media sessions not readable without notification access")
@@ -73,6 +80,8 @@ class MediaWatcher(context: Context) {
     fun stop() {
         if (started) runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }
         started = false
+        notificationsJob?.cancel()
+        notificationsJob = null
         watch(emptyList())
     }
 
@@ -122,7 +131,13 @@ class MediaWatcher(context: Context) {
     }
 
     private fun update() {
-        val picked = MediaPick.choose(controllers, { it.playbackState?.state }, { title(it) != null })
+        val notified = MediaNotifications.sessions.value
+        val picked = MediaPick.choose(
+            controllers,
+            state = { it.playbackState?.state },
+            hasTitle = { title(it) != null },
+            hasNotification = { it.sessionToken in notified },
+        )
         _nowPlaying.value = picked?.let { controller ->
             val actions = controller.playbackState?.actions ?: 0L
             NowPlaying(
@@ -151,9 +166,16 @@ object MediaPick {
 
     /**
      * The first playing session with a title (sessions come most important first), else the first
-     * paused one, so a paused track can be resumed. Stopped, errored or untitled sessions don't show.
+     * paused one that still has its media notification, so a paused track can be resumed. A paused
+     * session without one belongs to an app that was closed (Spotify keeps it alive), so it doesn't
+     * show. Stopped, errored or untitled sessions don't show either.
      */
-    fun <T> choose(sessions: List<T>, state: (T) -> Int?, hasTitle: (T) -> Boolean): T? =
+    fun <T> choose(
+        sessions: List<T>,
+        state: (T) -> Int?,
+        hasTitle: (T) -> Boolean,
+        hasNotification: (T) -> Boolean,
+    ): T? =
         sessions.firstOrNull { isPlaying(state(it)) && hasTitle(it) }
-            ?: sessions.firstOrNull { state(it) == PlaybackState.STATE_PAUSED && hasTitle(it) }
+            ?: sessions.firstOrNull { state(it) == PlaybackState.STATE_PAUSED && hasTitle(it) && hasNotification(it) }
 }

@@ -107,7 +107,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val iconSizePx = (Look.MAX_ICON_SIZE.value * application.resources.displayMetrics.density).toInt()
     private val repository = AppRepository(application, IconCache(application, iconSizePx))
     private val appShortcuts = AppShortcuts(application, iconSizePx)
-    private val media = MediaWatcher(application)
+    private val media = MediaWatcher(application, viewModelScope)
 
     /** What's playing, for the strip under the clock; null when nothing is (or without notification access). */
     val nowPlaying: StateFlow<NowPlaying?> = media.nowPlaying
