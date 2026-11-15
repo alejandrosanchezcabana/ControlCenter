@@ -339,8 +339,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val due = if (arriving) placeLastFetch + PLACE_FETCH_GAP_MS else nextFetch(list, placeLastFetch, now)
                 arriving = false
                 if (now >= due && location.hasPrecise()) {
-                    placeLastFetch = now
                     val fix = location.fix(list.minOf { it.radiusMeters }.toFloat())
+                    // Only a read that finished counts: one cancelled by leaving mustn't skip the next arrival.
+                    placeLastFetch = now
                     updatePlaces(list, fix, System.currentTimeMillis())
                     publishPlaces(list)
                 }

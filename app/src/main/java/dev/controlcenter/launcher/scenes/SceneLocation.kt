@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.os.CancellationSignal
 import android.os.SystemClock
 import kotlin.coroutines.resume
@@ -43,7 +44,12 @@ class SceneLocation(private val context: Context) {
                 val signal = CancellationSignal()
                 continuation.invokeOnCancellation { signal.cancel() }
                 try {
-                    locationManager.getCurrentLocation(provider, signal, context.mainExecutor) { location ->
+                    // High accuracy (GPS when needed): the default balanced quality is often Wi-Fi or cell only.
+                    val request = LocationRequest.Builder(0)
+                        .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                        .setDurationMillis(TIMEOUT_MS)
+                        .build()
+                    locationManager.getCurrentLocation(provider, request, signal, context.mainExecutor) { location ->
                         if (continuation.isActive) continuation.resume(location)
                     }
                 } catch (e: SecurityException) {
