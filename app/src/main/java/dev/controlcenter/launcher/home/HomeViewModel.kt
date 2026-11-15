@@ -35,6 +35,12 @@ import dev.controlcenter.launcher.scenes.OverrideCheck
 import dev.controlcenter.launcher.scenes.SceneConfig
 import dev.controlcenter.launcher.scenes.SceneOverride
 import dev.controlcenter.launcher.scenes.SceneState
+import dev.controlcenter.launcher.scenes.Fix
+import dev.controlcenter.launcher.scenes.Place
+import dev.controlcenter.launcher.scenes.PlaceTrack
+import dev.controlcenter.launcher.scenes.PlaceMatch
+import dev.controlcenter.launcher.scenes.Places
+import dev.controlcenter.launcher.scenes.SceneLocation
 import dev.controlcenter.launcher.scenes.SceneStore
 import dev.controlcenter.launcher.scenes.Signals
 import dev.controlcenter.launcher.scenes.Scenes
@@ -56,7 +62,9 @@ import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -273,6 +281,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         getApplication<Application>().registerReceiver(timeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        // Held matches at once, without waiting for the stored scenes to be read again.
+        scenes.value?.config?.scenes?.flatMap { it.places }?.let(::publishPlaces)
+        placeJob = viewModelScope.launch { followPlaces() }
         clockJob = viewModelScope.launch {
             combine(sceneStore.stored, timeChanged) { stored, _ -> stored }.collectLatest { stored ->
                 while (true) {
@@ -288,10 +299,118 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val job = clockJob ?: return
         job.cancel()
         clockJob = null
+        placeJob?.cancel()
+        placeJob = null
         carConnection.type.removeObserver(carObserver)
         carType = null
         signals.value = Signals()
         runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
+    }
+
+    private val location = SceneLocation(application)
+    private var placeJob: Job? = null
+
+    /** When the location was last read for places, kept across stops for the [PLACE_FETCH_GAP_MS] limit. */
+    private var placeLastFetch = Long.MIN_VALUE / 2
+
+    /** Each place's last match; kept while stopped, since a match holds for a while by itself. */
+    private val placeTracks = HashMap<String, PlaceTrack>()
+
+    /** Bumped when location permission may have changed, to look again at once. */
+    private val placePermission = MutableStateFlow(0)
+
+    /**
+     * Reads the location when the launcher comes to the front, again shortly before a match's
+     * hold runs out, and at most every [PLACE_FETCH_GAP_MS]; publishes each place's match, which
+     * also turns Unknown by itself when its hold runs out.
+     */
+    private suspend fun followPlaces() {
+        val places = sceneStore.stored.map { stored -> stored.config.scenes.flatMap { it.places } }.distinctUntilChanged()
+        combine(places, placePermission) { list, _ -> list }.collectLatest { list ->
+            placeTracks.keys.retainAll(list.mapTo(HashSet()) { it.id })
+            // A place just saved starts from the fix it was saved at, rather than unknown until the next read.
+            savedFix?.let { (fix, at) ->
+                if (System.currentTimeMillis() - at < PLACE_FETCH_GAP_MS) {
+                    list.filter { it.id !in placeTracks }.forEach { place ->
+                        Places.next(null, place, fix, at)?.let { placeTracks[place.id] = it }
+                    }
+                }
+            }
+            if (list.isEmpty()) {
+                publishPlaces(list)
+                return@collectLatest
+            }
+            // Coming to the front reads the location (unless one was read moments ago), whatever the holds say.
+            var arriving = true
+            while (true) {
+                // What's known first, so the list doesn't wait for a fix.
+                publishPlaces(list)
+                val now = System.currentTimeMillis()
+                val due = if (arriving) placeLastFetch + PLACE_FETCH_GAP_MS else nextFetch(list, placeLastFetch, now)
+                arriving = false
+                if (now >= due && location.hasPrecise()) {
+                    val fix = location.fix(list.minOf { it.radiusMeters }.toFloat())
+                    // Only a read that finished counts: one cancelled by leaving mustn't skip the next arrival.
+                    placeLastFetch = now
+                    updatePlaces(list, fix, System.currentTimeMillis())
+                    publishPlaces(list)
+                }
+                val after = System.currentTimeMillis()
+                val expiries = placeTracks.values.map { it.confirmedAt + Places.HOLD_MS }.filter { it > after }
+                // Without permission there's nothing to read until it changes (which restarts this).
+                val fetchAt = if (location.hasPrecise()) nextFetch(list, placeLastFetch, after) else Long.MAX_VALUE
+                val wake = (expiries + fetchAt).min()
+                delay((wake - after).coerceIn(CLOCK_SLACK_MS, MAX_CLOCK_WAIT_MS))
+            }
+        }
+    }
+
+    /** When to read the location next: [PLACE_REFRESH_BEFORE_MS] before the first hold ends, or now for an unknown place. */
+    private fun nextFetch(places: List<Place>, lastFetch: Long, now: Long): Long {
+        val due = places.minOf { place ->
+            val track = placeTracks[place.id]
+            if (track == null || Places.match(track, now) == PlaceMatch.Unknown) now
+            else track.confirmedAt + Places.HOLD_MS - PLACE_REFRESH_BEFORE_MS
+        }
+        return maxOf(due, lastFetch + PLACE_FETCH_GAP_MS)
+    }
+
+    private fun updatePlaces(places: List<Place>, fix: Fix?, now: Long) {
+        for (place in places) {
+            Places.next(placeTracks[place.id], place, fix, now)?.let { placeTracks[place.id] = it }
+        }
+    }
+
+    private fun publishPlaces(places: List<Place>) {
+        val now = System.currentTimeMillis()
+        signals.value = signals.value.copy(places = places.associate { it.id to Places.match(placeTracks[it.id], now) })
+    }
+
+    /** Whether place rules can work; they need precise location. */
+    fun hasPreciseLocation(): Boolean = location.hasPrecise()
+
+    /** After the permission dialog: look again at once. */
+    fun onPlacePermissionResult() {
+        placePermission.value++
+    }
+
+    fun locationOn(): Boolean = location.isEnabled()
+
+    /** The fix the last place was saved at, and when, to start its track. */
+    private var savedFix: Pair<Fix, Long>? = null
+
+    /** A precise fix for saving a place, or null if there's none good enough. */
+    suspend fun currentFix(): Fix? =
+        location.fix(PLACE_SAVE_ACCURACY)?.takeIf { it.accuracyMeters <= PLACE_SAVE_ACCURACY }
+            ?.also { savedFix = it to System.currentTimeMillis() }
+
+    /** Like other rule edits, new places make the scene unknown to the override. */
+    fun setPlaces(sceneId: String, places: List<Place>) {
+        viewModelScope.launch {
+            sceneStore.edit(
+                overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
+            ) { Scenes.setPlaces(it, sceneId, places) }
+        }
     }
 
     /** Until the next window start or end, the override's 04:00 end or a daylight-saving change; at most [MAX_CLOCK_WAIT_MS]. */
@@ -473,5 +592,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_LOCATION_DECLINED = "location_declined"
         const val MAX_CLOCK_WAIT_MS = 15 * 60 * 1000L
         const val CLOCK_SLACK_MS = 1000L
+        const val PLACE_FETCH_GAP_MS = 2 * 60 * 1000L
+        const val PLACE_REFRESH_BEFORE_MS = 2 * 60 * 1000L
+        const val PLACE_SAVE_ACCURACY = 150f
     }
 }

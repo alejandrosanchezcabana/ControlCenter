@@ -31,13 +31,18 @@ data class Scene(
     val times: List<TimeWindow> = emptyList(),
     /** Only while Android Auto is connected. */
     val androidAuto: Boolean = false,
+    /** At any of these places. */
+    val places: List<Place> = emptyList(),
 ) : Group {
     /** A scene without rules only shows through the manual override. */
-    val hasRules: Boolean get() = times.isNotEmpty() || androidAuto
+    val hasRules: Boolean get() = times.isNotEmpty() || androidAuto || places.isNotEmpty()
 }
 
-/** What the phone knows about its situation; null means not known (yet). */
-data class Signals(val androidAuto: Boolean? = null)
+/**
+ * What the phone knows about its situation; null or a missing place means not known (yet).
+ * [places] is keyed by [Place.id].
+ */
+data class Signals(val androidAuto: Boolean? = null, val places: Map<String, PlaceMatch> = emptyMap())
 
 /**
  * Days plus a start and end time. An end before the start runs past midnight and belongs to the
@@ -86,6 +91,16 @@ object Scenes {
             val results = buildList {
                 if (scene.times.isNotEmpty()) add(known(scene.times.any { it.contains(now) }))
                 if (scene.androidAuto) add(signals.androidAuto?.let(::known) ?: SceneState.Unknown)
+                if (scene.places.isNotEmpty()) {
+                    val matches = scene.places.map { signals.places[it.id] ?: PlaceMatch.Unknown }
+                    add(
+                        when {
+                            PlaceMatch.Inside in matches -> SceneState.On
+                            matches.all { it == PlaceMatch.Outside } -> SceneState.Off
+                            else -> SceneState.Unknown
+                        },
+                    )
+                }
             }
             scene.id to when {
                 results.isEmpty() -> SceneState.Off
@@ -219,6 +234,9 @@ object Scenes {
     fun setAndroidAuto(config: SceneConfig, sceneId: String, on: Boolean): SceneConfig =
         updateScene(config, sceneId) { it.copy(androidAuto = on) }
 
+    fun setPlaces(config: SceneConfig, sceneId: String, places: List<Place>): SceneConfig =
+        updateScene(config, sceneId) { it.copy(places = places) }
+
     private fun updateScene(config: SceneConfig, sceneId: String, change: (Scene) -> Scene) =
         config.map { if (it is Scene && it.id == sceneId) change(it) else it }
 
@@ -236,6 +254,7 @@ object Scenes {
                     json.put("type", "scene").put("id", group.id).put("name", group.name)
                     json.put("times", JSONArray(group.times.map(::encodeWindow)))
                     json.put("androidAuto", group.androidAuto)
+                    json.put("places", JSONArray(group.places.map(::encodePlace)))
                 }
             }
             groups.put(json)
@@ -262,6 +281,9 @@ object Scenes {
                         times = (0 until times.length()).map { decodeWindow(times.getJSONObject(it)) },
                         // Optional: absent in configs saved before the rule existed.
                         androidAuto = json.optBoolean("androidAuto", false),
+                        places = json.optJSONArray("places")?.let { places ->
+                            (0 until places.length()).map { decodePlace(places.getJSONObject(it)) }
+                        }.orEmpty(),
                     )
                 }
                 else -> return null
@@ -302,6 +324,21 @@ object Scenes {
             end = LocalTime.parse(json.getString("end")),
         )
     }
+
+    private fun encodePlace(place: Place) = JSONObject()
+        .put("id", place.id)
+        .put("name", place.name)
+        .put("lat", place.lat)
+        .put("lon", place.lon)
+        .put("radius", place.radiusMeters)
+
+    private fun decodePlace(json: JSONObject) = Place(
+        id = json.getString("id"),
+        name = json.getString("name"),
+        lat = json.getDouble("lat"),
+        lon = json.getDouble("lon"),
+        radiusMeters = json.getInt("radius"),
+    )
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 

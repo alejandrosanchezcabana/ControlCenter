@@ -69,6 +69,7 @@ import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.media.NowPlayingStrip
 import dev.controlcenter.launcher.style.StylePicker
 import dev.controlcenter.launcher.scenes.FavoritesSheet
+import dev.controlcenter.launcher.scenes.PlaceActions
 import dev.controlcenter.launcher.scenes.SceneActions
 import dev.controlcenter.launcher.scenes.SceneSwitcher
 import dev.controlcenter.launcher.scenes.ScenesSettings
@@ -339,6 +340,13 @@ fun HomeScreen(
                     deleteScene = viewModel::deleteScene,
                     setTimes = viewModel::setTimes,
                     setAndroidAuto = viewModel::setAndroidAuto,
+                    setPlaces = viewModel::setPlaces,
+                    places = PlaceActions(
+                        hasPrecise = viewModel::hasPreciseLocation,
+                        onPermissionResult = viewModel::onPlacePermissionResult,
+                        currentFix = viewModel::currentFix,
+                        locationOn = viewModel::locationOn,
+                    ),
                     moveGroup = viewModel::moveGroup,
                     moveInGroup = viewModel::moveInGroup,
                     pick = viewModel::pickScene,
