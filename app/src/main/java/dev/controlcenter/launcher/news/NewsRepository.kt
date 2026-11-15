@@ -1,6 +1,8 @@
 package dev.controlcenter.launcher.news
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.AtomicFile
 import android.util.Log
 import java.io.ByteArrayInputStream
@@ -10,9 +12,6 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.UnknownHostException
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,6 +36,7 @@ class NewsRepository private constructor(context: Context) {
 
     private val store = FeedStore(context)
     private val cache = AtomicFile(File(context.filesDir, CACHE_FILE))
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val mutex = Mutex()
 
     /** One page-image pass at a time, so two don't fetch the same pages. */
@@ -80,11 +80,11 @@ class NewsRepository private constructor(context: Context) {
      */
     suspend fun fillPageImages() = pageMutex.withLock {
         load()
-        val results = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
-        // Every lookup failed for lack of a network: the phone is offline, so this pass says nothing
-        // about the pages. Otherwise each page is looked at once, and a failure means no image.
-        if (results.values.all { it == null }) return@withLock
-        val found = results.mapValues { it.value?.image }
+        // Offline, every page would fail and be given up on; wait for a refresh with a network.
+        if (!online()) return@withLock
+        // Each page is looked at once; a failure just means no image.
+        val found = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
+        if (found.isEmpty()) return@withLock
         mutex.withLock {
             val withImages = News.withPageImages(_snapshots.value.orEmpty(), found)
             _snapshots.value = withImages
@@ -92,8 +92,8 @@ class NewsRepository private constructor(context: Context) {
         }
     }
 
-    /** Each link's lookup result. */
-    private suspend fun lookUpPageImages(links: List<String>): Map<String, PageResult?> {
+    /** Each link's page image, or null for none. */
+    private suspend fun lookUpPageImages(links: List<String>): Map<String, String?> {
         if (links.isEmpty()) return emptyMap()
         val gate = Semaphore(PAGE_PARALLELISM)
         return coroutineScope {
@@ -101,32 +101,28 @@ class NewsRepository private constructor(context: Context) {
         }.toMap()
     }
 
-    private class PageResult(val image: String?)
+    private fun online(): Boolean = try {
+        connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Can't check the network", e)
+        true
+    }
 
-    /**
-     * The preview image declared by the article page at [link], or a result with none when the
-     * page isn't HTML or can't be loaded. Null only when no network got through (no DNS, no
-     * connection), which [fillPageImages] uses to tell that the phone is offline.
-     */
-    private fun pageImage(link: String): PageResult? = try {
+    /** The preview image declared by the article page at [link]; null when it has none, isn't HTML or can't be loaded. */
+    private fun pageImage(link: String): String? = try {
         val https = if (link.startsWith("http://", ignoreCase = true)) "https://" + link.substring("http://".length) else link
         download(https, PAGE_ACCEPT, PAGE_TIMEOUT_MS) { finalUrl, connection ->
             val type = connection.contentType.orEmpty().lowercase()
             if ("html" !in type) {
-                PageResult(null)
+                null
             } else {
-                PageResult(PageImage.find(connection.inputStream.use(::readPageStart), finalUrl))
+                PageImage.find(connection.inputStream.use(::readPageStart), finalUrl)
             }
         }
-    } catch (e: UnknownHostException) {
-        null
-    } catch (e: ConnectException) {
-        null
-    } catch (e: NoRouteToHostException) {
-        null
     } catch (e: Exception) {
         Log.w(TAG, "Page image lookup failed: $link", e)
-        PageResult(null)
+        null
     }
 
     /** The start of an HTML page, up to where [PageImage] has what it needs (or a size cap). */
