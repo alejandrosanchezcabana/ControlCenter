@@ -8,11 +8,13 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import dev.controlcenter.launcher.notifications.DotsListenerService
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +54,10 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
     private var started = false
     private var notificationsJob: Job? = null
 
+    /** When a paused session that doesn't say when it paused was first seen paused. */
+    private val seenPausedAt = HashMap<MediaSession.Token, Long>()
+    private val recheck = Runnable { update() }
+
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
 
     private val callback = object : MediaController.Callback() {
@@ -80,6 +86,8 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
     fun stop() {
         if (started) runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }
         started = false
+        handler.removeCallbacks(recheck)
+        seenPausedAt.clear()
         notificationsJob?.cancel()
         notificationsJob = null
         watch(emptyList())
@@ -131,13 +139,22 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
     }
 
     private fun update() {
+        handler.removeCallbacks(recheck)
         val notified = MediaNotifications.sessions.value
+        val now = SystemClock.elapsedRealtime()
+        seenPausedAt.keys.retainAll(controllers.filter { it.playbackState?.state == PlaybackState.STATE_PAUSED }.map { it.sessionToken }.toSet())
+        val pausedFor = { controller: MediaController -> now - pausedSince(controller, now) }
         val picked = MediaPick.choose(
             controllers,
             state = { it.playbackState?.state },
             hasTitle = { title(it) != null },
             hasNotification = { it.sessionToken in notified },
+            pausedFor = pausedFor,
         )
+        // A paused track hides once it's been paused too long, with no event to say so: check again then.
+        if (picked != null && picked.playbackState?.state == PlaybackState.STATE_PAUSED) {
+            handler.postDelayed(recheck, MediaPick.PAUSED_TIMEOUT_MS - pausedFor(picked) + 1)
+        }
         _nowPlaying.value = picked?.let { controller ->
             val actions = controller.playbackState?.actions ?: 0L
             NowPlaying(
@@ -150,6 +167,11 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
             )
         }
     }
+
+    /** When the session paused: its own last update time, else when this watcher first saw it paused. */
+    private fun pausedSince(controller: MediaController, now: Long): Long =
+        controller.playbackState?.lastPositionUpdateTime?.takeIf { it in 1..now }
+            ?: seenPausedAt.getOrPut(controller.sessionToken) { now }
 
     private fun title(controller: MediaController): String? =
         controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
@@ -164,18 +186,27 @@ object MediaPick {
     fun isPlaying(state: Int?): Boolean =
         state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
 
+    /** How long a paused track stays. Android's own media controls wait 10 minutes. */
+    const val PAUSED_TIMEOUT_MS = 5 * 60 * 1000L
+
     /**
      * The first playing session with a title (sessions come most important first), else the first
-     * paused one that still has its media notification, so a paused track can be resumed. A paused
-     * session without one belongs to an app that was closed (Spotify keeps it alive), so it doesn't
-     * show. Stopped, errored or untitled sessions don't show either.
+     * paused one that still has its media notification and was paused less than
+     * [PAUSED_TIMEOUT_MS] ago ([pausedFor], in ms), so a paused track can be resumed. A paused
+     * session without one, or paused for longer, belongs to an app that was likely closed (Spotify
+     * keeps its session, and sometimes its notification, alive), so it doesn't show. Stopped,
+     * errored or untitled sessions don't show either.
      */
     fun <T> choose(
         sessions: List<T>,
         state: (T) -> Int?,
         hasTitle: (T) -> Boolean,
         hasNotification: (T) -> Boolean,
+        pausedFor: (T) -> Long,
     ): T? =
         sessions.firstOrNull { isPlaying(state(it)) && hasTitle(it) }
-            ?: sessions.firstOrNull { state(it) == PlaybackState.STATE_PAUSED && hasTitle(it) && hasNotification(it) }
+            ?: sessions.firstOrNull {
+                state(it) == PlaybackState.STATE_PAUSED && hasTitle(it) && hasNotification(it) &&
+                    pausedFor(it) < PAUSED_TIMEOUT_MS
+            }
 }
