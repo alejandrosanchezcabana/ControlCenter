@@ -20,10 +20,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,16 +113,19 @@ private fun ArticleRow(article: Article, now: Long, onClick: () -> Unit) {
     }
 }
 
-/** The article's preview picture; drops out (leaving a text-only row) if it can't be loaded. */
+/**
+ * The article's preview picture; drops out (leaving a text-only row) if it can't be loaded. Failures
+ * are remembered for the whole process, not just while the row is composed: Coil doesn't cache
+ * errors, so otherwise the row would retry and jump every time it scrolled back into view.
+ */
 @Composable
 private fun Thumbnail(url: String) {
-    var failed by remember(url) { mutableStateOf(false) }
-    if (failed) return
+    if (url in failedThumbnails) return
     AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        onError = { failed = true },
+        onError = { failedThumbnails.add(url) },
         modifier = Modifier
             .padding(start = 12.dp, top = 2.dp)
             .size(width = 96.dp, height = 72.dp)
@@ -134,6 +135,8 @@ private fun Thumbnail(url: String) {
 }
 
 private val THUMBNAIL_SHAPE = RoundedCornerShape(10.dp)
+
+private val failedThumbnails = mutableStateSetOf<String>()
 
 @Composable
 private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifier) {
