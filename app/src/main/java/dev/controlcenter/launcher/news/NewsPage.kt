@@ -20,7 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,17 +115,18 @@ private fun ArticleRow(article: Article, now: Long, onClick: () -> Unit) {
 
 /**
  * The article's preview picture; drops out (leaving a text-only row) if it can't be loaded. Failures
- * are remembered for the whole process, not just while the row is composed: Coil doesn't cache
- * errors, so otherwise the row would retry and jump every time it scrolled back into view.
+ * are remembered outside the row: Coil doesn't cache errors, so otherwise the row would retry and
+ * jump every time it scrolled back into view. They expire, since many are passing (offline, timeout).
  */
 @Composable
 private fun Thumbnail(url: String) {
-    if (url in failedThumbnails) return
+    val failedAt = failedThumbnails[url]
+    if (failedAt != null && System.currentTimeMillis() - failedAt < THUMBNAIL_RETRY_MS) return
     AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        onError = { failedThumbnails.add(url) },
+        onError = { failedThumbnails[url] = System.currentTimeMillis() },
         modifier = Modifier
             .padding(start = 12.dp, top = 2.dp)
             .size(width = 96.dp, height = 72.dp)
@@ -136,7 +137,10 @@ private fun Thumbnail(url: String) {
 
 private val THUMBNAIL_SHAPE = RoundedCornerShape(10.dp)
 
-private val failedThumbnails = mutableStateSetOf<String>()
+/** When each thumbnail URL last failed to load, for this process. */
+private val failedThumbnails = mutableStateMapOf<String, Long>()
+
+private const val THUMBNAIL_RETRY_MS = 5 * 60_000L
 
 @Composable
 private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifier) {
