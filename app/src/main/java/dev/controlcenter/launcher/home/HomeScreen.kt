@@ -345,6 +345,7 @@ fun HomeScreen(
                         hasPrecise = viewModel::hasPreciseLocation,
                         onPermissionResult = viewModel::onPlacePermissionResult,
                         currentFix = viewModel::currentFix,
+                        locationOn = viewModel::locationOn,
                     ),
                     moveGroup = viewModel::moveGroup,
                     moveInGroup = viewModel::moveInGroup,

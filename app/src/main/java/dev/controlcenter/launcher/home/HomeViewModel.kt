@@ -392,6 +392,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         placePermission.value++
     }
 
+    fun locationOn(): Boolean = location.isEnabled()
+
     /** The fix the last place was saved at, and when, to start its track. */
     private var savedFix: Pair<Fix, Long>? = null
 

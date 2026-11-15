@@ -141,6 +141,8 @@
     <string name="scenes_place_here">Saved at where the phone is now. The launcher never sends it anywhere.</string>
     <string name="scenes_locating">Finding your location…</string>
     <string name="scenes_no_fix">Couldn\'t get a precise location. Try again near a window or outdoors.</string>
+    <string name="scenes_location_off">Location is off.</string>
+    <string name="scenes_turn_on_location">Turn on location</string>
     <string name="scenes_remove_place">Remove place</string>
     <string name="scenes_needs_precise">Places need precise location.</string>
     <string name="scenes_allow">Allow</string>

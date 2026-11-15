@@ -22,6 +22,9 @@ class SceneLocation(private val context: Context) {
     fun hasPrecise(): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether location is switched on (Quick Settings). */
+    fun isEnabled(): Boolean = locationManager?.isLocationEnabled == true
+
     /**
      * Where the phone is now. A cached fix is used only when it's under [CACHED_MAX_AGE_MS] old and
      * at least [accuracyMeters] accurate; otherwise a fresh one is asked for, for up to

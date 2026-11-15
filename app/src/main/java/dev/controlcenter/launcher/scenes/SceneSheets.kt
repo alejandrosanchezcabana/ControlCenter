@@ -99,6 +99,7 @@ class PlaceActions(
     val hasPrecise: () -> Boolean,
     val onPermissionResult: () -> Unit,
     val currentFix: suspend () -> Fix?,
+    val locationOn: () -> Boolean,
 )
 
 /** From an app's long-press menu: which groups it's in. Always excludes every scene. */
@@ -304,6 +305,7 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
     if (addingPlace) {
         AddPlaceDialog(
             currentFix = actions.places.currentFix,
+            locationOn = actions.places.locationOn,
             onDismiss = { addingPlace = false },
             onAdd = { place ->
                 addingPlace = false
@@ -391,7 +393,14 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
 
 /** Name and radius; saving takes the phone's current, precise location as the centre. */
 @Composable
-private fun AddPlaceDialog(currentFix: suspend () -> Fix?, onDismiss: () -> Unit, onAdd: (Place) -> Unit) {
+private fun AddPlaceDialog(
+    currentFix: suspend () -> Fix?,
+    locationOn: () -> Boolean,
+    onDismiss: () -> Unit,
+    onAdd: (Place) -> Unit,
+) {
+    val context = LocalContext.current
+    var off by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var radius by rememberSaveable { mutableIntStateOf(Places.DEFAULT_RADIUS_METERS) }
     var locating by remember { mutableStateOf(false) }
@@ -423,21 +432,31 @@ private fun AddPlaceDialog(currentFix: suspend () -> Fix?, onDismiss: () -> Unit
                 Note(stringResource(R.string.scenes_place_here))
                 when {
                     locating -> Note(stringResource(R.string.scenes_locating))
+                    off -> {
+                        Text(stringResource(R.string.scenes_location_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = {
+                            val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(intent) }
+                        }) { Text(cased(stringResource(R.string.scenes_turn_on_location)), letterSpacing = spacing) }
+                    }
                     failed -> Text(stringResource(R.string.scenes_no_fix), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && !locating, onClick = {
-                locating = true
                 failed = false
-                scope.launch {
-                    val fix = currentFix()
-                    locating = false
-                    if (fix == null) {
-                        failed = true
-                    } else {
-                        onAdd(Place(UUID.randomUUID().toString(), name.trim(), fix.lat, fix.lon, radius))
+                off = !locationOn()
+                if (!off) {
+                    locating = true
+                    scope.launch {
+                        val fix = currentFix()
+                        locating = false
+                        if (fix == null) {
+                            failed = true
+                        } else {
+                            onAdd(Place(UUID.randomUUID().toString(), name.trim(), fix.lat, fix.lon, radius))
+                        }
                     }
                 }
             }) { Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing) }
