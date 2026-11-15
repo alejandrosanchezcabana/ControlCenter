@@ -1,5 +1,6 @@
 package dev.controlcenter.launcher.news
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -17,15 +20,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
@@ -95,13 +104,41 @@ fun NewsPage(viewModel: NewsViewModel) {
 
 @Composable
 private fun ArticleRow(article: Article, now: Long, onClick: () -> Unit) {
-    val look = LocalLook.current
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
+        ArticleText(article, now, Modifier.weight(1f))
+        article.image?.let { Thumbnail(it) }
+    }
+}
+
+/** The article's preview picture; drops out (leaving a text-only row) if it can't be loaded. */
+@Composable
+private fun Thumbnail(url: String) {
+    var failed by remember(url) { mutableStateOf(false) }
+    if (failed) return
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        onError = { failed = true },
+        modifier = Modifier
+            .padding(start = 12.dp, top = 2.dp)
+            .size(width = 96.dp, height = 72.dp)
+            .clip(THUMBNAIL_SHAPE)
+            .background(LocalContentColor.current.copy(alpha = 0.08f)),
+    )
+}
+
+private val THUMBNAIL_SHAPE = RoundedCornerShape(10.dp)
+
+@Composable
+private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    Column(modifier) {
         // Headlines are content, so they keep their own casing even in the Industrial look.
         Text(
             text = article.title,

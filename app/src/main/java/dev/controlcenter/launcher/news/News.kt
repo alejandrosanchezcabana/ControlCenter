@@ -4,8 +4,15 @@ import java.net.URI
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One article on the News page. */
-data class Article(val feedUrl: String, val source: String, val title: String, val link: String, val publishedAt: Long)
+/** One article on the News page. [image] is an https URL of its preview picture, if the feed gives one. */
+data class Article(
+    val feedUrl: String,
+    val source: String,
+    val title: String,
+    val link: String,
+    val publishedAt: Long,
+    val image: String? = null,
+)
 
 /**
  * What we last know about one feed. [failed] is true when the most recent refresh couldn't load
@@ -44,7 +51,7 @@ object News {
         val articles = parsed.items
             .distinctBy { it.link }
             .take(MAX_PER_FEED)
-            .map { Article(url, source, it.title, it.link, it.publishedAt ?: seen[it.link] ?: now) }
+            .map { Article(url, source, it.title, it.link, it.publishedAt ?: seen[it.link] ?: now, it.image) }
         return FeedSnapshot(url, source, articles, fetchedAt = now, failed = false)
     }
 
@@ -102,7 +109,8 @@ object News {
                     JSONObject()
                         .put("title", article.title)
                         .put("link", article.link)
-                        .put("at", article.publishedAt),
+                        .put("at", article.publishedAt)
+                        .apply { article.image?.let { put("image", it) } },
                 )
             }
             feeds.put(
@@ -132,7 +140,15 @@ object News {
                 title = title,
                 articles = (0 until articles.length()).map { j ->
                     val article = articles.getJSONObject(j)
-                    Article(url, title.ifEmpty { hostOf(url) }, article.getString("title"), article.getString("link"), article.getLong("at"))
+                    Article(
+                        url,
+                        title.ifEmpty { hostOf(url) },
+                        article.getString("title"),
+                        article.getString("link"),
+                        article.getLong("at"),
+                        // Absent in caches written before images were kept; the next refresh fills it in.
+                        article.optString("image").ifEmpty { null },
+                    )
                 },
                 fetchedAt = feed.optLong("fetchedAt"),
                 failed = feed.optBoolean("failed"),

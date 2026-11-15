@@ -111,6 +111,96 @@ class FeedParserTest {
     }
 
     @Test
+    fun `picks the best image an RSS item offers`() {
+        val feed = parse(
+            """<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"
+                 xmlns:content="http://purl.org/rss/1.0/modules/content/"
+                 xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+              <item>
+                <title>Thumbnail beats the rest</title>
+                <link>https://example.com/a</link>
+                <description>&lt;img src="https://example.com/inline.jpg"&gt;</description>
+                <enclosure url="https://example.com/enc.jpg" type="image/jpeg" length="1"/>
+                <media:thumbnail url="https://example.com/thumb.jpg"/>
+              </item>
+              <item>
+                <title>Media group</title>
+                <link>https://example.com/b</link>
+                <media:group>
+                  <media:title>Not the headline</media:title>
+                  <media:content url="https://example.com/video.mp4" medium="video"/>
+                  <media:content url="https://example.com/big.jpg" medium="image"/>
+                </media:group>
+              </item>
+              <item>
+                <title>Audio enclosure, cover art</title>
+                <link>https://example.com/c</link>
+                <enclosure url="https://example.com/ep.mp3" type="audio/mpeg" length="1"/>
+                <itunes:image href="http://example.com/cover.png"/>
+              </item>
+              <item>
+                <title>Inline only</title>
+                <link>https://example.com/posts/d</link>
+                <content:encoded><![CDATA[<p><img width="1" height="1" src="https://pixel.example/t.gif">
+                  <img class="hero" src='hero.jpg?w=600&amp;h=400'></p>]]></content:encoded>
+              </item>
+              <item>
+                <title>No image</title>
+                <link>https://example.com/e</link>
+                <description>Just text</description>
+              </item>
+            </channel></rss>""",
+        )
+        assertEquals(
+            listOf("Thumbnail beats the rest", "Media group", "Audio enclosure, cover art", "Inline only", "No image"),
+            feed.items.map { it.title },
+        )
+        assertEquals(
+            listOf(
+                "https://example.com/thumb.jpg",
+                "https://example.com/big.jpg",
+                "https://example.com/cover.png",
+                "https://example.com/posts/hero.jpg?w=600&h=400",
+                null,
+            ),
+            feed.items.map { it.image },
+        )
+    }
+
+    @Test
+    fun `reads Atom images from enclosures and html content`() {
+        val feed = parse(
+            """<feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <title>Enclosure</title>
+                <link href="https://example.com/1"/>
+                <link rel="enclosure" type="image/webp" href="https://example.com/1.webp"/>
+              </entry>
+              <entry>
+                <title>Escaped HTML</title>
+                <link href="https://example.com/2"/>
+                <content type="html">&lt;figure&gt;&lt;img alt="x" src="https://example.com/2.jpg" /&gt;&lt;/figure&gt;</content>
+              </entry>
+              <entry>
+                <title>XHTML</title>
+                <link href="https://example.com/3"/>
+                <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><img src="https://example.com/3.png"/></div></content>
+              </entry>
+            </feed>""",
+        )
+        assertEquals(listOf("https://example.com/1.webp", "https://example.com/2.jpg", "https://example.com/3.png"), feed.items.map { it.image })
+    }
+
+    @Test
+    fun `image urls are https web addresses`() {
+        assertEquals("https://cdn.example/a.jpg", resolveImage("https://example.com/post", "http://cdn.example/a.jpg"))
+        assertEquals("https://example.com/img/a.jpg", resolveImage("https://example.com/post/", "../img/a.jpg"))
+        assertNull(resolveImage("https://example.com/", "data:image/png;base64,AAAA"))
+        assertNull(firstHtmlImage("<img src=\"\"><p>no picture</p>"))
+        assertEquals("https://example.com/10.jpg", firstHtmlImage("<img width=\"10\" src=\"https://example.com/10.jpg\">"))
+    }
+
+    @Test
     fun `cleans titles`() {
         assertEquals("A & B — “quoted”", cleanText("  A &amp; B\n &mdash; &#8220;quoted&#x201D; "))
         assertEquals("bold text", cleanText("<b>bold</b> text"))
