@@ -101,9 +101,10 @@ class NewsRepository private constructor(context: Context) {
         }.toMap()
     }
 
+    /** A network that Android has checked really reaches the internet (not a Wi-Fi login page). */
     private fun online(): Boolean = try {
         connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     } catch (e: SecurityException) {
         Log.w(TAG, "Can't check the network", e)
         true
