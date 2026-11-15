@@ -91,6 +91,8 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
         handler.removeCallbacks(recheck)
         // seenPausedAt is kept, so a session that stays paused while the launcher is hidden doesn't
         // start its timeout again when the launcher comes back (trackPaused resets it if it played).
+        // Without a known position past the start, playing in between can't be told apart: drop those.
+        seenPausedAt.values.removeAll { (it.position ?: 0L) <= 0L }
         notificationsJob?.cancel()
         notificationsJob = null
         watch(emptyList())
