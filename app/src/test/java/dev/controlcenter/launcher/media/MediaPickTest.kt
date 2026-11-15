@@ -7,9 +7,9 @@ import org.junit.Test
 
 class MediaPickTest {
 
-    private data class S(val name: String, val state: Int?, val titled: Boolean = true)
+    private data class S(val name: String, val state: Int?, val titled: Boolean = true, val notified: Boolean = true)
 
-    private fun pick(vararg sessions: S) = MediaPick.choose(sessions.toList(), S::state, S::titled)?.name
+    private fun pick(vararg sessions: S) = MediaPick.choose(sessions.toList(), S::state, S::titled, S::notified)?.name
 
     @Test
     fun `playing wins over an earlier paused session`() {
@@ -36,5 +36,23 @@ class MediaPickTest {
                 S("d", PlaybackState.STATE_PLAYING, titled = false),
             ),
         )
+    }
+
+    @Test
+    fun `a paused session without its notification doesn't show`() {
+        assertNull(pick(S("spotify", PlaybackState.STATE_PAUSED, notified = false)))
+    }
+
+    @Test
+    fun `a paused session with its notification wins over an earlier closed one`() {
+        assertEquals(
+            "podcast",
+            pick(S("spotify", PlaybackState.STATE_PAUSED, notified = false), S("podcast", PlaybackState.STATE_PAUSED)),
+        )
+    }
+
+    @Test
+    fun `a playing session shows without a notification`() {
+        assertEquals("music", pick(S("music", PlaybackState.STATE_PLAYING, notified = false)))
     }
 }
