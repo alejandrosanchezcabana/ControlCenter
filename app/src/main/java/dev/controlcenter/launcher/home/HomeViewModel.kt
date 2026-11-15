@@ -326,6 +326,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val places = sceneStore.stored.map { stored -> stored.config.scenes.flatMap { it.places } }.distinctUntilChanged()
         combine(places, placePermission) { list, _ -> list }.collectLatest { list ->
             placeTracks.keys.retainAll(list.mapTo(HashSet()) { it.id })
+            // A place just saved starts from the fix it was saved at, rather than unknown until the next read.
+            savedFix?.let { (fix, at) ->
+                if (System.currentTimeMillis() - at < PLACE_FETCH_GAP_MS) {
+                    list.filter { it.id !in placeTracks }.forEach { place ->
+                        Places.next(null, place, fix, at)?.let { placeTracks[place.id] = it }
+                    }
+                }
+            }
             if (list.isEmpty()) {
                 publishPlaces(list)
                 return@collectLatest
@@ -384,8 +392,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         placePermission.value++
     }
 
+    /** The fix the last place was saved at, and when, to start its track. */
+    private var savedFix: Pair<Fix, Long>? = null
+
     /** A precise fix for saving a place, or null if there's none good enough. */
-    suspend fun currentFix(): Fix? = location.fix(PLACE_SAVE_ACCURACY)?.takeIf { it.accuracyMeters <= PLACE_SAVE_ACCURACY }
+    suspend fun currentFix(): Fix? =
+        location.fix(PLACE_SAVE_ACCURACY)?.takeIf { it.accuracyMeters <= PLACE_SAVE_ACCURACY }
+            ?.also { savedFix = it to System.currentTimeMillis() }
 
     /** Like other rule edits, new places make the scene unknown to the override. */
     fun setPlaces(sceneId: String, places: List<Place>) {

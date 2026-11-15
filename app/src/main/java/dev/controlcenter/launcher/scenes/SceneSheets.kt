@@ -349,12 +349,15 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
     }
     // Whether the pending request came from Add place (then the dialog follows a grant) and when it started.
     var addAfterGrant by remember { mutableStateOf(false) }
+    // Asked and not given precise (approximate only, or denied): say why nothing happened.
+    var refused by remember { mutableStateOf(false) }
     var askedAt by remember { mutableLongStateOf(0L) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         actions.onPermissionResult()
         precise = actions.hasPrecise()
         val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == true
         val instant = SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS
+        refused = !precise
         when {
             precise -> if (addAfterGrant) onAdd()
             // Denied before any dialog could be seen: Android won't ask any more.
@@ -373,12 +376,13 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
         request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     Column {
-        if (hasPlaces && !precise) Note(stringResource(R.string.scenes_needs_precise))
+        val explain = (hasPlaces || refused) && !precise
+        if (explain) Note(stringResource(R.string.scenes_needs_precise))
         Row(Modifier.padding(horizontal = 12.dp)) {
             TextButton(onClick = { if (precise) onAdd() else ask(true) }) {
                 Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing)
             }
-            if (hasPlaces && !precise) {
+            if (explain) {
                 TextButton(onClick = { ask(false) }) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
             }
         }
