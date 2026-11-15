@@ -55,7 +55,7 @@ class WidgetRepository(context: Context) {
             row = row,
             page = WidgetIds.parse(prefs[PAGE]),
             widths = WidgetIds.parseWidths(prefs[WIDTHS]),
-            height = RowHeight.parse(prefs[HEIGHT]),
+            height = RowHeight.read(prefs[HEIGHT], prefs[LEGACY_HEIGHT]),
             extraPages = WidgetIds.parsePages(prefs[EXTRA_PAGES]),
         )
     }
@@ -65,6 +65,7 @@ class WidgetRepository(context: Context) {
         this[PAGE] = WidgetIds.format(layout.page)
         this[WIDTHS] = WidgetIds.formatWidths(WidgetIds.pruneWidths(layout.row, layout.widths))
         this[HEIGHT] = layout.height.name
+        remove(LEGACY_HEIGHT)
         this[EXTRA_PAGES] = WidgetIds.formatPages(layout.extraPages)
         remove(LEGACY_MAIN)
     }
@@ -226,12 +227,15 @@ class WidgetRepository(context: Context) {
         val ROW = stringPreferencesKey("row_main")
         val PAGE = stringPreferencesKey("stack_page")
         val WIDTHS = stringPreferencesKey("row_widths")
-        val HEIGHT = stringPreferencesKey("row_height")
+        val HEIGHT = stringPreferencesKey("main_row_height")
         val EXTRA_PAGES = stringPreferencesKey("extra_pages")
         const val SEM_CONFIGURE = "android.appwidget.provider.semConfigureActivity"
         const val SAMSUNG_COLORFUL_INFO = "samsung.appwidget.colorful.info"
 
         /** The single Main stack before widgets could sit side by side. */
         val LEGACY_MAIN = stringPreferencesKey("stack_main")
+
+        /** The row height under the old names (Short 128, Medium 168, Tall 224); see [RowHeight.read]. */
+        val LEGACY_HEIGHT = stringPreferencesKey("row_height")
     }
 }

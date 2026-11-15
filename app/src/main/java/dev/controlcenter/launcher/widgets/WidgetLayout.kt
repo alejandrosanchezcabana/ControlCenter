@@ -11,7 +11,7 @@ data class WidgetLayout(
     /** Row cell widths, keyed by a widget in the cell; see [WidgetIds.widthOf]. */
     val widths: Map<Int, CellWidth> = emptyMap(),
     /** Height of Main's widget row; every cell shares it. */
-    val height: RowHeight = RowHeight.Medium,
+    val height: RowHeight = RowHeight.Tall,
     /** Pages added to the right of the Widgets page, each one stack. Empty pages are kept. */
     val extraPages: List<List<Int>> = emptyList(),
 ) {
@@ -27,16 +27,27 @@ enum class CellWidth(val weight: Int) {
     Wide(7),
 }
 
-/** Height of Main's widget row, in dp. Medium is the original fixed height. */
+/** Height of Main's widget row, in dp. Tall is the original fixed height and the default. */
 enum class RowHeight(val dp: Int) {
-    Short(128),
-    Medium(168),
-    Tall(224),
+    Short(96),
+    Medium(128),
+    Tall(168),
     ;
 
     companion object {
-        /** A stored name back to a height; unknown or missing falls back to [Medium]. */
-        fun parse(name: String?): RowHeight = entries.firstOrNull { it.name == name } ?: Medium
+        /** A stored name back to a height; unknown or missing falls back to [Tall]. */
+        fun parse(name: String?): RowHeight = entries.firstOrNull { it.name == name } ?: Tall
+
+        /**
+         * The stored height: [current] if set, else [legacy], a name from when the heights were
+         * Short 128, Medium 168 and Tall 224, mapped so the row keeps (or, for the old Tall, comes
+         * closest to) its height on screen.
+         */
+        fun read(current: String?, legacy: String?): RowHeight = when {
+            current != null -> parse(current)
+            legacy == "Short" -> Medium
+            else -> Tall
+        }
     }
 }
 
