@@ -401,6 +401,11 @@ private fun AddPlaceDialog(
 ) {
     val context = LocalContext.current
     var off by remember { mutableStateOf(false) }
+    // Back from the location settings: drop the warning once it's on.
+    LifecycleResumeEffect(Unit) {
+        if (off) off = !locationOn()
+        onPauseOrDispose {}
+    }
     var name by rememberSaveable { mutableStateOf("") }
     var radius by rememberSaveable { mutableIntStateOf(Places.DEFAULT_RADIUS_METERS) }
     var locating by remember { mutableStateOf(false) }

@@ -281,6 +281,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         getApplication<Application>().registerReceiver(timeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        // Held matches at once, without waiting for the stored scenes to be read again.
+        scenes.value?.config?.scenes?.flatMap { it.places }?.let(::publishPlaces)
         placeJob = viewModelScope.launch { followPlaces() }
         clockJob = viewModelScope.launch {
             combine(sceneStore.stored, timeChanged) { stored, _ -> stored }.collectLatest { stored ->
