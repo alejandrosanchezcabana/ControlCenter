@@ -62,6 +62,7 @@ import dev.controlcenter.launcher.apps.IconCache
 import dev.controlcenter.launcher.clock.ClockHeader
 import dev.controlcenter.launcher.clock.HeaderActions
 import dev.controlcenter.launcher.clock.TickRule
+import dev.controlcenter.launcher.favorites.FavoritesOrder
 import dev.controlcenter.launcher.news.NewsPage
 import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.style.LocalLook
@@ -477,17 +478,24 @@ private fun FavoritesList(
         Hint(stringResource(R.string.favorites_empty))
         return
     }
+    // Moves stay within a group, so Move up/down hide at each group's ends.
+    val moves = remember(state.favorites, state.favoriteGroups) {
+        FavoritesOrder.moves(state.favorites.map { it.key }, state.favoriteGroups)
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Bottom,
     ) {
         if (line != null) item(key = "scene-line") { SceneLineRow(line, onSceneLine) }
         items(state.favorites, key = { it.key }) { app ->
+            val move = moves[app.key]
             AppRow(
                 app, icons,
                 actions = actions,
                 fontSize = LocalLook.current.favoriteSize,
                 canUninstall = canUninstall(app),
+                canMoveUp = move?.up == true,
+                canMoveDown = move?.down == true,
             )
         }
     }

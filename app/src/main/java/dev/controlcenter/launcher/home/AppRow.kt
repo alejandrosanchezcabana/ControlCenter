@@ -77,6 +77,8 @@ fun AppRow(
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
     canUninstall: Boolean = false,
+    canMoveUp: Boolean = true,
+    canMoveDown: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
@@ -156,13 +158,17 @@ fun AppRow(
                 actions.onFavorites(app)
             }
             actions.onMove?.let { move ->
-                MenuItem(R.string.menu_move_up) {
-                    menuOpen = false
-                    move(app, -1)
+                if (canMoveUp) {
+                    MenuItem(R.string.menu_move_up) {
+                        menuOpen = false
+                        move(app, -1)
+                    }
                 }
-                MenuItem(R.string.menu_move_down) {
-                    menuOpen = false
-                    move(app, 1)
+                if (canMoveDown) {
+                    MenuItem(R.string.menu_move_down) {
+                        menuOpen = false
+                        move(app, 1)
+                    }
                 }
             }
             MenuItem(R.string.menu_app_info) {
