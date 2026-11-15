@@ -10,6 +10,8 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.UnknownHostException
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -100,9 +102,10 @@ class NewsRepository private constructor(context: Context) {
     private class PageResult(val image: String?)
 
     /**
-     * The preview image declared by the article page at [link]. Null when the answer may change
-     * (offline, timeout, server error), so it's tried again on a later refresh; a page that isn't
-     * HTML or is gone (4xx) counts as having no image.
+     * The preview image declared by the article page at [link]. Null only when the answer is likely
+     * to change soon (offline, server error, rate limited), so it's tried again on a later refresh.
+     * Anything else (not HTML, 4xx, redirect loops, TLS errors, timeouts) counts as no image, so a
+     * page that will never work doesn't take a lookup slot on every refresh.
      */
     private fun pageImage(link: String): PageResult? = try {
         val https = if (link.startsWith("http://", ignoreCase = true)) "https://" + link.substring("http://".length) else link
@@ -115,10 +118,15 @@ class NewsRepository private constructor(context: Context) {
             }
         }
     } catch (e: HttpStatusException) {
-        if (e.code in 400..499) PageResult(null) else null
+        if (e.code >= 500 || e.code == 408 || e.code == 429) null else PageResult(null)
+    } catch (e: UnknownHostException) {
+        null
+    } catch (e: SocketException) {
+        // ConnectException, NoRouteToHostException, a dropped connection: no network right now.
+        null
     } catch (e: Exception) {
         Log.w(TAG, "Page image lookup failed: $link", e)
-        null
+        PageResult(null)
     }
 
     /** The start of an HTML page, up to where [PageImage] has what it needs (or a size cap). */

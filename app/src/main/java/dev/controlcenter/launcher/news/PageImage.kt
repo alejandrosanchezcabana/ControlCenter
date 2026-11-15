@@ -49,7 +49,11 @@ object PageImage {
     /** Best first: og:image:secure_url is the https variant when a site gives both. */
     private val META_KEYS = listOf("og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src")
     private const val IMAGE_SRC = "image_src"
-    private val OG_IMAGE = Regex("<meta\\b[^>]*og:image[^>]*>", RegexOption.IGNORE_CASE)
+    /** A whole tag whose property is exactly one of the og:image keys [find] uses (not og:image:width). */
+    private val OG_IMAGE = Regex(
+        "<meta\\b[^>]*\\sproperty\\s*=\\s*[\"']?og:image(?::secure_url|:url)?(?:[\"'\\s/][^>]*)?>",
+        RegexOption.IGNORE_CASE,
+    )
     private val META = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val LINK = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val ATTRIBUTE = Regex("""\s([a-zA-Z_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")

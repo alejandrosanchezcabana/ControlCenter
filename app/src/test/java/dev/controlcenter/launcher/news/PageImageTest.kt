@@ -51,5 +51,10 @@ class PageImageTest {
         assertTrue(PageImage.enough("<head><meta property=\"og:image\" content=\"a.jpg\">", 0))
         assertTrue(PageImage.enough("<head></HEAD><body>", 0))
         assertFalse(PageImage.enough("<head></head><body>", 20))
+        // Only the image itself counts, not its size or alt text, nor a mention of it.
+        assertFalse(PageImage.enough("<head><meta property=\"og:image:width\" content=\"1200\">", 0))
+        assertFalse(PageImage.enough("<head><meta name=\"description\" content=\"about og:image tags\">", 0))
+        assertFalse(PageImage.enough("<head><meta property=\"og:image\" content=\"a.jpg", 0))
+        assertTrue(PageImage.enough("<head><meta content='a.jpg' property=og:image:secure_url />", 0))
     }
 }
