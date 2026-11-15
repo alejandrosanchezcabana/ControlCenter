@@ -199,6 +199,11 @@ class FeedParserTest {
         assertNull(resolveImage("https://example.com/", "data:image/png;base64,AAAA"))
         assertEquals(emptyList<String>(), htmlImages("<img src=\"\"><p>no picture</p>"))
         assertEquals(listOf("https://example.com/10.jpg"), htmlImages("<img width=\"10\" src=\"https://example.com/10.jpg\">"))
+        // WordPress escapes & as &#038;; left as is, the # would start a fragment and drop the rest of the query.
+        assertEquals(
+            listOf("https://i0.wp.com/site/x.jpg?resize=750%2C422&ssl=1", "https://example.com/a.jpg?w=1&h=2"),
+            htmlImages("<img src=\"https://i0.wp.com/site/x.jpg?resize=750%2C422&#038;ssl=1\"><img src='https://example.com/a.jpg?w=1&#x26;h=2'>"),
+        )
     }
 
     @Test

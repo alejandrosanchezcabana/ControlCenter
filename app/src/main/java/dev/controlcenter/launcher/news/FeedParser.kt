@@ -167,7 +167,7 @@ object FeedParser {
                     depth++
                     if (keepImages && parser.name == "img") {
                         val src = parser.getAttributeValue(null, "src")
-                        if (src != null) text.append("<img src=\"").append(src.replace("\"", "&quot;")).append("\">")
+                        if (src != null) text.append("<img src=\"").append(src.replace("&", "&amp;").replace("\"", "&quot;")).append("\">")
                     }
                 }
                 XmlPullParser.END_TAG -> depth--
@@ -241,15 +241,18 @@ internal fun resolveLink(base: String, href: String): String? {
  * app); null if it isn't a web address.
  */
 internal fun resolveImage(base: String, href: String): String? {
-    val resolved = resolveLink(base, href.replace("&amp;", "&")) ?: return null
+    val resolved = resolveLink(base, href) ?: return null
     return if (resolved.startsWith("http://", ignoreCase = true)) "https://" + resolved.substring("http://".length) else resolved
 }
 
-/** The srcs of the `<img>`s in [html], in order, leaving out empty ones and 1×1 tracking pixels. */
+/**
+ * The srcs of the `<img>`s in [html], in order and with entities decoded (WordPress writes `&` as
+ * `&#038;`), leaving out empty ones and 1×1 tracking pixels.
+ */
 internal fun htmlImages(html: String): List<String> = IMG_TAG.findAll(html)
     .map { it.value }
     .filterNot { tag -> PIXEL_SIZE.containsMatchIn(tag) }
-    .mapNotNull { tag -> IMG_SRC.find(tag)?.groupValues?.let { it[1].ifEmpty { it[2] } }?.takeIf(String::isNotBlank) }
+    .mapNotNull { tag -> IMG_SRC.find(tag)?.groupValues?.let { decodeEntities(it[1].ifEmpty { it[2] }) }?.takeIf(String::isNotBlank) }
     .toList()
 
 private val IMG_TAG = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
@@ -257,17 +260,17 @@ private val IMG_SRC = Regex("\\ssrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", RegexOp
 private val PIXEL_SIZE = Regex("\\s(?:width|height)\\s*=\\s*[\"']?[01](?:px)?[\"'\\s/>]", RegexOption.IGNORE_CASE)
 
 /** Strips tags from (often HTML-escaped) titles, decodes the common entities and collapses whitespace. */
-internal fun cleanText(raw: String): String {
-    val noTags = raw.replace(TAG, " ")
-    val decoded = ENTITY.replace(noTags) { match ->
-        val name = match.groupValues[1]
-        when {
-            name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(16)?.let(::codePoint)
-            name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePoint)
-            else -> NAMED_ENTITIES[name]
-        } ?: match.value
-    }
-    return decoded.replace(WHITESPACE, " ").trim()
+internal fun cleanText(raw: String): String =
+    decodeEntities(raw.replace(TAG, " ")).replace(WHITESPACE, " ").trim()
+
+/** Decodes numeric and common named HTML entities; unknown ones are left as they are. */
+internal fun decodeEntities(text: String): String = ENTITY.replace(text) { match ->
+    val name = match.groupValues[1]
+    when {
+        name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(16)?.let(::codePoint)
+        name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePoint)
+        else -> NAMED_ENTITIES[name]
+    } ?: match.value
 }
 
 private fun codePoint(value: Int): String? =
