@@ -20,4 +20,19 @@ object FavoritesOrder {
         val order = slots.map { keys[it] }.toMutableList().apply { add(to, removeAt(from)) }
         return keys.toMutableList().apply { slots.forEachIndexed { i, slot -> this[slot] = order[i] } }
     }
+
+    /** Which way each shown favorite can move, given the group it moves within. */
+    data class Moves(val up: Boolean, val down: Boolean)
+
+    /**
+     * For the shown [keys] in screen order: a key can move up if an earlier key shares its group,
+     * and down if a later one does. A key with no group can't move at all.
+     */
+    fun moves(keys: List<String>, groupOf: Map<String, String>): Map<String, Moves> {
+        val seen = mutableSetOf<String>()
+        val up = keys.associateWith { key -> groupOf[key]?.let { !seen.add(it) } ?: false }
+        seen.clear()
+        val down = keys.asReversed().associateWith { key -> groupOf[key]?.let { !seen.add(it) } ?: false }
+        return keys.associateWith { Moves(up.getValue(it), down.getValue(it)) }
+    }
 }

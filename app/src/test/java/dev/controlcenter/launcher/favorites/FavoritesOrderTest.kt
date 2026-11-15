@@ -35,4 +35,23 @@ class FavoritesOrderTest {
         assertEquals(keys, FavoritesOrder.move(keys, "x", 1, all))
         assertEquals(keys, FavoritesOrder.move(keys, "a", 1, setOf("a")))
     }
+
+    @Test
+    fun `moves stop at the ends of each group`() {
+        val keys = listOf("a", "b", "c", "d")
+        val groups = mapOf("a" to "always", "b" to "always", "c" to "work", "d" to "always")
+        val moves = FavoritesOrder.moves(keys, groups)
+        assertEquals(FavoritesOrder.Moves(up = false, down = true), moves["a"])
+        assertEquals(FavoritesOrder.Moves(up = true, down = true), moves["b"])
+        // Alone in its group: nowhere to go.
+        assertEquals(FavoritesOrder.Moves(up = false, down = false), moves["c"])
+        assertEquals(FavoritesOrder.Moves(up = true, down = false), moves["d"])
+    }
+
+    @Test
+    fun `a key without a group cannot move`() {
+        val moves = FavoritesOrder.moves(listOf("a", "b"), mapOf("b" to "always"))
+        assertEquals(FavoritesOrder.Moves(up = false, down = false), moves["a"])
+        assertEquals(FavoritesOrder.Moves(up = false, down = false), moves["b"])
+    }
 }
