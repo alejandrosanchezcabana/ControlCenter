@@ -89,21 +89,6 @@ class NewsTest {
     }
 
     @Test
-    fun `pages that keep failing are tried after new ones and given up on`() {
-        val feed = ParsedFeed("A", listOf(FeedItem("flaky", "https://a.example/flaky", 30), FeedItem("older", "https://a.example/older", 10)))
-        var snapshot = News.update(a, null, feed, now = 100)
-        val flaky = "https://a.example/flaky"
-        snapshot = News.withPageImages(listOf(snapshot), emptyMap(), setOf(flaky)).single()
-        // A failed try sends it behind the untried older article, and survives a refresh and the cache.
-        assertEquals(listOf("https://a.example/older", flaky), News.pageLookups(listOf(snapshot), limit = 5))
-        snapshot = News.update(a, snapshot, feed, now = 200)
-        assertEquals(snapshot, News.decode(News.encode(listOf(snapshot))).single())
-        assertEquals(1, snapshot.articles.first { it.link == flaky }.pageTries)
-        repeat(News.MAX_PAGE_TRIES - 1) { snapshot = News.withPageImages(listOf(snapshot), emptyMap(), setOf(flaky)).single() }
-        assertEquals(listOf("https://a.example/older"), News.pageLookups(listOf(snapshot), limit = 5))
-    }
-
-    @Test
     fun `ages use the largest whole unit`() {
         val minute = 60_000L
         assertEquals(Age(0, AgeUnit.Now), News.age(now = 1000, then = 5000))

@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 /**
  * One article on the News page. [image] is an https URL of its preview picture, from the feed or
- * else from the article page; [pageChecked] is true once the page has been looked at for one, and
- * [pageTries] counts lookups that failed in a way that might pass (server down, rate limited).
+ * else from the article page; [pageChecked] is true once the page has been looked at for one
+ * (whether or not that worked: a page is only tried once).
  */
 data class Article(
     val feedUrl: String,
@@ -17,7 +17,6 @@ data class Article(
     val publishedAt: Long,
     val image: String? = null,
     val pageChecked: Boolean = false,
-    val pageTries: Int = 0,
 )
 
 /**
@@ -69,7 +68,6 @@ object News {
                     item.publishedAt ?: before?.publishedAt ?: now,
                     if (fromPage) before.image else item.image,
                     pageChecked = fromPage,
-                    pageTries = if (item.image == null && before?.pageChecked == false) before.pageTries else 0,
                 )
             }
         return FeedSnapshot(url, source, articles, fetchedAt = now, failed = false)
@@ -85,40 +83,30 @@ object News {
             .take(MAX_TIMELINE)
     }
 
-    /** Lookups of one page that failed in a way that might pass, before it counts as having no image. */
-    const val MAX_PAGE_TRIES = 3
-
     /**
-     * Links of articles that have no image and whose page hasn't been looked at yet, at most
-     * [limit] of them: never tried first, so pages that keep failing can't crowd out new ones;
-     * then newest first.
+     * Links of articles that have no image and whose page hasn't been looked at yet, newest first,
+     * at most [limit] of them.
      */
     fun pageLookups(snapshots: List<FeedSnapshot>, limit: Int): List<String> = snapshots
         .flatMap { it.articles }
         .filter { it.image == null && !it.pageChecked }
-        .sortedWith(compareBy<Article> { it.pageTries }.thenByDescending { it.publishedAt })
+        .sortedByDescending { it.publishedAt }
         .map { it.link }
         .distinct()
         .take(limit)
 
-    /**
-     * [snapshots] with a pass of page lookups applied: [found] maps links to their image (null for
-     * none); [failed] links get another try counted, and are given up on after [MAX_PAGE_TRIES].
-     */
-    fun withPageImages(snapshots: List<FeedSnapshot>, found: Map<String, String?>, failed: Set<String> = emptySet()): List<FeedSnapshot> =
-        if (found.isEmpty() && failed.isEmpty()) {
+    /** [snapshots] with the page lookups in [found] (link to the image, or null for none) applied. */
+    fun withPageImages(snapshots: List<FeedSnapshot>, found: Map<String, String?>): List<FeedSnapshot> =
+        if (found.isEmpty()) {
             snapshots
         } else {
             snapshots.map { snapshot ->
                 snapshot.copy(
                     articles = snapshot.articles.map { article ->
-                        when (article.link) {
-                            in found -> article.copy(image = article.image ?: found[article.link], pageChecked = true)
-                            in failed -> {
-                                val tries = article.pageTries + 1
-                                article.copy(pageTries = tries, pageChecked = article.pageChecked || tries >= MAX_PAGE_TRIES)
-                            }
-                            else -> article
+                        if (article.link in found) {
+                            article.copy(image = article.image ?: found[article.link], pageChecked = true)
+                        } else {
+                            article
                         }
                     },
                 )
@@ -173,7 +161,6 @@ object News {
                         .apply {
                             article.image?.let { put("image", it) }
                             if (article.pageChecked) put("pageChecked", true)
-                            if (article.pageTries > 0) put("pageTries", article.pageTries)
                         },
                 )
             }
@@ -213,7 +200,6 @@ object News {
                         // Absent in caches written before images were kept; the next refresh fills it in.
                         article.optString("image").ifEmpty { null },
                         article.optBoolean("pageChecked"),
-                        article.optInt("pageTries"),
                     )
                 },
                 fetchedAt = feed.optLong("fetchedAt"),
