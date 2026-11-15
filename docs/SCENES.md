@@ -2,7 +2,7 @@
 
 Favorites that change with what I'm doing. Some apps are always there (WhatsApp), some only matter at work (Outlook), while driving (Waze) or at the climbing gym (Boardsesh). A **scene** is a named group of favorites with rules for when it's active. The favorites list shows the **Always** apps plus the apps of every active scene.
 
-Tracked in #61. One issue per phase (see [Phases](#phases)).
+Tracked in #61. All three phases are in: time rules (#68), Android Auto (#69) and places (#70).
 
 ## Decisions
 
