@@ -87,7 +87,8 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
         if (started) runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }
         started = false
         handler.removeCallbacks(recheck)
-        seenPausedAt.clear()
+        // seenPausedAt is kept, so a session that stays paused while the launcher is hidden doesn't
+        // start its timeout again when the launcher comes back.
         notificationsJob?.cancel()
         notificationsJob = null
         watch(emptyList())
@@ -142,7 +143,7 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
         handler.removeCallbacks(recheck)
         val notified = MediaNotifications.sessions.value
         val now = SystemClock.elapsedRealtime()
-        seenPausedAt.keys.retainAll(controllers.filter { it.playbackState?.state == PlaybackState.STATE_PAUSED }.map { it.sessionToken }.toSet())
+        if (started) trackPaused(now)
         val pausedFor = { controller: MediaController -> now - pausedSince(controller, now) }
         val picked = MediaPick.choose(
             controllers,
@@ -168,10 +169,23 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
         }
     }
 
+    /**
+     * Notes when each paused session without its own pause time was first seen paused, whether or
+     * not it's the one shown, and forgets sessions that are no longer paused. Only while started:
+     * after [stop] the list is empty, which says nothing about the sessions.
+     */
+    private fun trackPaused(now: Long) {
+        val paused = controllers.filter { it.playbackState?.state == PlaybackState.STATE_PAUSED }
+        seenPausedAt.keys.retainAll(paused.mapTo(HashSet()) { it.sessionToken })
+        paused.filter { reportedPauseTime(it, now) == null }.forEach { seenPausedAt.putIfAbsent(it.sessionToken, now) }
+    }
+
     /** When the session paused: its own last update time, else when this watcher first saw it paused. */
     private fun pausedSince(controller: MediaController, now: Long): Long =
+        reportedPauseTime(controller, now) ?: seenPausedAt.getOrPut(controller.sessionToken) { now }
+
+    private fun reportedPauseTime(controller: MediaController, now: Long): Long? =
         controller.playbackState?.lastPositionUpdateTime?.takeIf { it in 1..now }
-            ?: seenPausedAt.getOrPut(controller.sessionToken) { now }
 
     private fun title(controller: MediaController): String? =
         controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
