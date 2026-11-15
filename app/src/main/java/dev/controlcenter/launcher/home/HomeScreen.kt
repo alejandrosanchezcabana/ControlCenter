@@ -5,6 +5,11 @@ import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -244,7 +249,16 @@ fun HomeScreen(
                                     onLongPress = { stylePickerOpen = true },
                                 ),
                             )
-                            nowPlaying?.let { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) }
+                            // Fades and folds away instead of popping, showing the last track while it goes.
+                            var lastPlaying by remember { mutableStateOf(nowPlaying) }
+                            nowPlaying?.let { lastPlaying = it }
+                            AnimatedVisibility(
+                                visible = nowPlaying != null,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                lastPlaying?.let { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) }
+                            }
                             WidgetRow(
                                 layout = widgetLayout,
                                 repository = widgets.repository,
