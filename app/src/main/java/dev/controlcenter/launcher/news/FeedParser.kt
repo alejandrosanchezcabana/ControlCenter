@@ -13,8 +13,11 @@ import org.xmlpull.v1.XmlPullParserFactory
 /** A feed as downloaded: its own title and its items in document order. */
 data class ParsedFeed(val title: String, val items: List<FeedItem>)
 
-/** One entry. [link] is an absolute http(s) URL; [publishedAt] is epoch millis when the feed gives a date. */
-data class FeedItem(val title: String, val link: String, val publishedAt: Long?)
+/**
+ * One entry. [link] is an absolute http(s) URL; [publishedAt] is epoch millis when the feed gives a
+ * date; [image] is an absolute https URL of a preview picture when the feed has one.
+ */
+data class FeedItem(val title: String, val link: String, val publishedAt: Long?, val image: String? = null)
 
 /**
  * Reads RSS 2.0, RSS 1.0 (RDF) and Atom. Lenient on purpose: real feeds are often slightly
@@ -91,11 +94,13 @@ object FeedParser {
         val name = parser.name
         val namespace = parser.namespace.orEmpty()
         when {
-            name == "title" -> item.title = cleanText(readText(parser))
+            // Not media:title, which describes the picture or video rather than the article.
+            name == "title" && namespace != MEDIA -> item.title = cleanText(readText(parser))
             name == "link" && namespace == ATOM -> {
                 val rel = parser.getAttributeValue(null, "rel")
                 val href = parser.getAttributeValue(null, "href")
                 if ((rel == null || rel == "alternate") && item.atomLink == null) item.atomLink = href
+                if (rel == "enclosure" && isImage(parser.getAttributeValue(null, "type"), null, href)) item.offerImage(Rank.ENCLOSURE, href)
                 readText(parser)
             }
             name == "link" -> {
@@ -110,17 +115,61 @@ object FeedParser {
             name == "pubDate" || name == "published" || (name == "date" && namespace == DC) ->
                 item.published = item.published ?: parseDate(readText(parser))
             name == "updated" -> item.updated = parseDate(readText(parser))
+            name == "thumbnail" && namespace == MEDIA -> {
+                item.offerImage(Rank.THUMBNAIL, parser.getAttributeValue(null, "url"))
+                readText(parser)
+            }
+            // media:content may hold its own media:thumbnail; media:group holds several of both.
+            name == "content" && namespace == MEDIA -> {
+                val url = parser.getAttributeValue(null, "url")
+                if (isImage(parser.getAttributeValue(null, "type"), parser.getAttributeValue(null, "medium"), url)) {
+                    item.offerImage(Rank.MEDIA, url)
+                }
+                readChildren(parser, item)
+            }
+            name == "group" && namespace == MEDIA -> readChildren(parser, item)
+            name == "enclosure" -> {
+                val url = parser.getAttributeValue(null, "url")
+                if (isImage(parser.getAttributeValue(null, "type"), null, url)) item.offerImage(Rank.ENCLOSURE, url)
+                readText(parser)
+            }
+            name == "image" && namespace == ITUNES -> {
+                item.offerImage(Rank.ITUNES, parser.getAttributeValue(null, "href"))
+                readText(parser)
+            }
+            name == "description" || name == "summary" || (name == "encoded" && namespace == CONTENT) ||
+                (name == "content" && namespace == ATOM) ->
+                htmlImages(readText(parser, keepImages = true)).forEach { item.offerImage(Rank.HTML, it) }
             else -> readText(parser)
         }
     }
 
-    /** All text inside the current element, nested markup included, up to its end tag. */
-    private fun readText(parser: XmlPullParser): String {
+    /** Reads every child element of the current one (as item fields), up to its end tag. */
+    private fun readChildren(parser: XmlPullParser, item: ItemBuilder) {
+        while (true) {
+            when (parser.next()) {
+                XmlPullParser.START_TAG -> readItemField(parser, item)
+                XmlPullParser.END_TAG, XmlPullParser.END_DOCUMENT -> return
+            }
+        }
+    }
+
+    /**
+     * All text inside the current element, nested markup included, up to its end tag. With
+     * [keepImages], inline XHTML images (Atom type="xhtml") come back as `<img src="…">` text.
+     */
+    private fun readText(parser: XmlPullParser, keepImages: Boolean = false): String {
         val text = StringBuilder()
         var depth = 1
         while (depth > 0) {
             when (parser.next()) {
-                XmlPullParser.START_TAG -> depth++
+                XmlPullParser.START_TAG -> {
+                    depth++
+                    if (keepImages && parser.name == "img") {
+                        val src = parser.getAttributeValue(null, "src")
+                        if (src != null) text.append("<img src=\"").append(src.replace("&", "&amp;").replace("\"", "&quot;")).append("\">")
+                    }
+                }
                 XmlPullParser.END_TAG -> depth--
                 XmlPullParser.TEXT -> text.append(parser.text)
                 XmlPullParser.END_DOCUMENT -> break
@@ -136,17 +185,44 @@ object FeedParser {
         var guid: String? = null
         var published: Long? = null
         var updated: Long? = null
+        private val images = Array(Rank.entries.size) { ArrayList<String>() }
+
+        /**
+         * Collects every candidate, by [rank]. [build] takes the first usable one of the best rank,
+         * so a lazy-load `data:` placeholder or a malformed URL doesn't hide a good image after it.
+         */
+        fun offerImage(rank: Rank, url: String?) {
+            val list = images[rank.ordinal]
+            if (!url.isNullOrBlank() && list.size < MAX_IMAGE_CANDIDATES) list.add(url)
+        }
 
         fun build(feedUrl: String): FeedItem? {
             val url = listOfNotNull(atomLink, link, guid).firstNotNullOfOrNull { resolveLink(feedUrl, it) } ?: return null
             if (title.isEmpty()) return null
-            return FeedItem(title, url, published ?: updated)
+            // Relative image paths are relative to the article page, not the feed.
+            val image = images.firstNotNullOfOrNull { list -> list.firstNotNullOfOrNull { resolveImage(url, it) } }
+            return FeedItem(title, url, published ?: updated, image)
         }
+    }
+
+    /** Where a preview image came from, best first: a thumbnail is sized for this, inline HTML is a guess. */
+    private enum class Rank { THUMBNAIL, MEDIA, ENCLOSURE, ITUNES, HTML }
+
+    /** True when a media element is a picture: by MIME type, by medium, or (neither given) by file extension. */
+    private fun isImage(type: String?, medium: String?, url: String?): Boolean = when {
+        type != null -> type.trim().startsWith("image/", ignoreCase = true)
+        medium != null -> medium.trim().equals("image", ignoreCase = true)
+        else -> url != null && IMAGE_EXTENSION.containsMatchIn(url)
     }
 
     private const val RELAXED = "http://xmlpull.org/v1/doc/features.html#relaxed"
     private const val ATOM = "http://www.w3.org/2005/Atom"
     private const val DC = "http://purl.org/dc/elements/1.1/"
+    private const val MAX_IMAGE_CANDIDATES = 8
+    private const val MEDIA = "http://search.yahoo.com/mrss/"
+    private const val CONTENT = "http://purl.org/rss/1.0/modules/content/"
+    private const val ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+    private val IMAGE_EXTENSION = Regex("\\.(jpe?g|png|webp|gif|avif)(\\?|#|$)", RegexOption.IGNORE_CASE)
     private val FEED_PARENTS = setOf("channel", "feed")
     private val ROOTS = setOf("rss", "RDF", "feed")
 }
@@ -160,18 +236,41 @@ internal fun resolveLink(base: String, href: String): String? {
     return resolved.toString()
 }
 
+/**
+ * An image URL made absolute against [base] and upgraded to https (cleartext is blocked for this
+ * app); null if it isn't a web address.
+ */
+internal fun resolveImage(base: String, href: String): String? {
+    val resolved = resolveLink(base, href) ?: return null
+    return if (resolved.startsWith("http://", ignoreCase = true)) "https://" + resolved.substring("http://".length) else resolved
+}
+
+/**
+ * The srcs of the `<img>`s in [html], in order and with entities decoded (WordPress writes `&` as
+ * `&#038;`), leaving out empty ones and 1×1 tracking pixels.
+ */
+internal fun htmlImages(html: String): List<String> = IMG_TAG.findAll(html)
+    .map { it.value }
+    .filterNot { tag -> PIXEL_SIZE.containsMatchIn(tag) }
+    .mapNotNull { tag -> IMG_SRC.find(tag)?.groupValues?.let { decodeEntities(it[1].ifEmpty { it[2] }) }?.takeIf(String::isNotBlank) }
+    .toList()
+
+private val IMG_TAG = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
+private val IMG_SRC = Regex("\\ssrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", RegexOption.IGNORE_CASE)
+private val PIXEL_SIZE = Regex("\\s(?:width|height)\\s*=\\s*[\"']?[01](?:px)?[\"'\\s/>]", RegexOption.IGNORE_CASE)
+
 /** Strips tags from (often HTML-escaped) titles, decodes the common entities and collapses whitespace. */
-internal fun cleanText(raw: String): String {
-    val noTags = raw.replace(TAG, " ")
-    val decoded = ENTITY.replace(noTags) { match ->
-        val name = match.groupValues[1]
-        when {
-            name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(16)?.let(::codePoint)
-            name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePoint)
-            else -> NAMED_ENTITIES[name]
-        } ?: match.value
-    }
-    return decoded.replace(WHITESPACE, " ").trim()
+internal fun cleanText(raw: String): String =
+    decodeEntities(raw.replace(TAG, " ")).replace(WHITESPACE, " ").trim()
+
+/** Decodes numeric and common named HTML entities; unknown ones are left as they are. */
+internal fun decodeEntities(text: String): String = ENTITY.replace(text) { match ->
+    val name = match.groupValues[1]
+    when {
+        name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(16)?.let(::codePoint)
+        name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePoint)
+        else -> NAMED_ENTITIES[name]
+    } ?: match.value
 }
 
 private fun codePoint(value: Int): String? =

@@ -10,6 +10,7 @@ junit = "4.13.2"
 work = "2.12.0"
 carApp = "1.7.0"
 kxml2 = "2.3.0"
+coil = "3.6.3"
 orgJson = "20260814"
 # Matches the kotlinx-coroutines-core version the AndroidX libraries resolve to.
 coroutines = "1.9.0"
@@ -25,6 +26,9 @@ junit = { module = "junit:junit", version.ref = "junit" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 # CarConnection only, to tell when Android Auto is connected; no car app.
 androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
+# News thumbnails: async loading with memory and disk caches, downsampled to the view size.
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 # Real XmlPullParser for JVM unit tests of the feed parser (android.jar only has stubs).
 kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 # Real org.json for JVM unit tests (android.jar only has stubs).

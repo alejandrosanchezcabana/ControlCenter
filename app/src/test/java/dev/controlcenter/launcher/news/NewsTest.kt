@@ -55,7 +55,9 @@ class NewsTest {
 
     @Test
     fun `cache round trips and survives garbage`() {
-        val snapshot = News.update(a, null, ParsedFeed("A", listOf(FeedItem("x", "https://a.example/x", 10))), now = 100)
+        val items = listOf(FeedItem("x", "https://a.example/x", 10), FeedItem("y", "https://a.example/y", 20, "https://a.example/y.jpg"))
+        val snapshot = News.update(a, null, ParsedFeed("A", items), now = 100)
+        assertEquals(listOf(null, "https://a.example/y.jpg"), snapshot.articles.map { it.image })
         val failed = News.update(b, null, null, now = 100)
         assertEquals(listOf(snapshot, failed), News.decode(News.encode(listOf(snapshot, failed))))
         assertTrue(News.decode("{nope").isEmpty())
