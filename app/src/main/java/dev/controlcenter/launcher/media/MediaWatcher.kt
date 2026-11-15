@@ -187,7 +187,7 @@ object MediaPick {
         state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
 
     /** How long a paused track stays. Android's own media controls wait 10 minutes. */
-    const val PAUSED_TIMEOUT_MS = 5 * 60 * 1000L
+    const val PAUSED_TIMEOUT_MS = 2 * 60 * 1000L
 
     /**
      * The first playing session with a title (sessions come most important first), else the first
