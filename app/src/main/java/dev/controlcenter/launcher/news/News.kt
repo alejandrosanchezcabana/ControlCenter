@@ -4,7 +4,11 @@ import java.net.URI
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One article on the News page. [image] is an https URL of its preview picture, if the feed gives one. */
+/**
+ * One article on the News page. [image] is an https URL of its preview picture, from the feed or
+ * else from the article page; [pageChecked] is true once the page has been looked at for one
+ * (whether or not that worked: a page is only tried once).
+ */
 data class Article(
     val feedUrl: String,
     val source: String,
@@ -12,6 +16,7 @@ data class Article(
     val link: String,
     val publishedAt: Long,
     val image: String? = null,
+    val pageChecked: Boolean = false,
 )
 
 /**
@@ -47,11 +52,24 @@ object News {
         // Shipped feeds use their short catalog name ("CNBC", not "US Top News and Analysis").
         val source = FeedList.catalogEntry(url)?.name
             ?: parsed.title.ifEmpty { old?.title.orEmpty() }.ifEmpty { hostOf(url) }
-        val seen = old?.articles?.associate { it.link to it.publishedAt }.orEmpty()
+        val seen = old?.articles?.associateBy { it.link }.orEmpty()
         val articles = parsed.items
             .distinctBy { it.link }
             .take(MAX_PER_FEED)
-            .map { Article(url, source, it.title, it.link, it.publishedAt ?: seen[it.link] ?: now, it.image) }
+            .map { item ->
+                val before = seen[item.link]
+                // An image found on the article page earlier is kept, so the page isn't fetched again.
+                val fromPage = item.image == null && before?.pageChecked == true
+                Article(
+                    url,
+                    source,
+                    item.title,
+                    item.link,
+                    item.publishedAt ?: before?.publishedAt ?: now,
+                    if (fromPage) before.image else item.image,
+                    pageChecked = fromPage,
+                )
+            }
         return FeedSnapshot(url, source, articles, fetchedAt = now, failed = false)
     }
 
@@ -64,6 +82,36 @@ object News {
             .sortedByDescending { it.publishedAt }
             .take(MAX_TIMELINE)
     }
+
+    /**
+     * Links of articles that have no image and whose page hasn't been looked at yet, newest first,
+     * at most [limit] of them.
+     */
+    fun pageLookups(snapshots: List<FeedSnapshot>, limit: Int): List<String> = snapshots
+        .flatMap { it.articles }
+        .filter { it.image == null && !it.pageChecked }
+        .sortedByDescending { it.publishedAt }
+        .map { it.link }
+        .distinct()
+        .take(limit)
+
+    /** [snapshots] with the page lookups in [found] (link to the image, or null for none) applied. */
+    fun withPageImages(snapshots: List<FeedSnapshot>, found: Map<String, String?>): List<FeedSnapshot> =
+        if (found.isEmpty()) {
+            snapshots
+        } else {
+            snapshots.map { snapshot ->
+                snapshot.copy(
+                    articles = snapshot.articles.map { article ->
+                        if (article.link in found) {
+                            article.copy(image = article.image ?: found[article.link], pageChecked = true)
+                        } else {
+                            article
+                        }
+                    },
+                )
+            }
+        }
 
     /**
      * A typed feed address made usable, or null if it can't be one. Adds https:// when there's no
@@ -110,7 +158,10 @@ object News {
                         .put("title", article.title)
                         .put("link", article.link)
                         .put("at", article.publishedAt)
-                        .apply { article.image?.let { put("image", it) } },
+                        .apply {
+                            article.image?.let { put("image", it) }
+                            if (article.pageChecked) put("pageChecked", true)
+                        },
                 )
             }
             feeds.put(
@@ -148,6 +199,7 @@ object News {
                         article.getLong("at"),
                         // Absent in caches written before images were kept; the next refresh fills it in.
                         article.optString("image").ifEmpty { null },
+                        article.optBoolean("pageChecked"),
                     )
                 },
                 fetchedAt = feed.optLong("fetchedAt"),

@@ -65,6 +65,30 @@ class NewsTest {
     }
 
     @Test
+    fun `page images are looked up once per article and kept across refreshes`() {
+        val feed = ParsedFeed(
+            "A",
+            listOf(
+                FeedItem("old", "https://a.example/old", 10),
+                FeedItem("new", "https://a.example/new", 30),
+                FeedItem("pictured", "https://a.example/pic", 20, "https://a.example/pic.jpg"),
+            ),
+        )
+        val first = listOf(News.update(a, null, feed, now = 100))
+        assertEquals(listOf("https://a.example/new", "https://a.example/old"), News.pageLookups(first, limit = 5))
+        assertEquals(listOf("https://a.example/new"), News.pageLookups(first, limit = 1))
+
+        val looked = News.withPageImages(first, mapOf("https://a.example/new" to "https://a.example/new.jpg", "https://a.example/old" to null))
+        assertEquals(emptyList<String>(), News.pageLookups(looked, limit = 5))
+        assertEquals(listOf("https://a.example/old", "https://a.example/new.jpg", "https://a.example/pic.jpg"), looked[0].articles.map { it.image ?: it.link })
+
+        // The next refresh brings the same items without images; what the pages gave is kept.
+        val again = News.update(a, looked[0], feed, now = 200)
+        assertEquals(looked[0].articles, again.articles)
+        assertEquals(looked, News.decode(News.encode(looked)))
+    }
+
+    @Test
     fun `ages use the largest whole unit`() {
         val minute = 60_000L
         assertEquals(Age(0, AgeUnit.Now), News.age(now = 1000, then = 5000))

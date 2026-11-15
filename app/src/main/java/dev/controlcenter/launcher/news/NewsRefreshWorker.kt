@@ -14,8 +14,12 @@ import java.util.concurrent.TimeUnit
 /** Refreshes every feed in the background, about once an hour while there's a network. */
 class NewsRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result =
-        if (NewsRepository.get(applicationContext).refresh()) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        val repository = NewsRepository.get(applicationContext)
+        if (!repository.refresh()) return Result.retry()
+        repository.fillPageImages()
+        return Result.success()
+    }
 
     companion object {
         private const val WORK_NAME = "news-refresh"

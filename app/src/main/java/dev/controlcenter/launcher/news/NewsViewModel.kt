@@ -76,11 +76,14 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
             val newest = repository.snapshots.value.orEmpty().maxOfOrNull { it.fetchedAt } ?: 0L
             if (!force && System.currentTimeMillis() - newest < STALE_AFTER_MS) return@launch
             refreshing = true
-            try {
+            val loaded = try {
                 repository.refresh()
             } finally {
                 refreshing = false
             }
+            // Its own job, after the spinner is gone, so it doesn't hold up the next pull to refresh.
+            // Only after feeds loaded: if they couldn't, the pages would fail too and stay empty.
+            if (loaded) viewModelScope.launch { repository.fillPageImages() }
         }
     }
 
@@ -97,7 +100,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
         val url = News.normalizeFeedUrl(input) ?: return false
         viewModelScope.launch {
             repository.add(url)
-            repository.refresh(only = url)
+            if (repository.refresh(only = url)) repository.fillPageImages()
         }
         return true
     }
