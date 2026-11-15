@@ -21,7 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -33,6 +35,9 @@ class NewsRepository private constructor(context: Context) {
     private val store = FeedStore(context)
     private val cache = AtomicFile(File(context.filesDir, CACHE_FILE))
     private val mutex = Mutex()
+
+    /** One page-image pass at a time, so two don't fetch the same pages. */
+    private val pageMutex = Mutex()
     private var loaded = false
     private val _snapshots = MutableStateFlow<List<FeedSnapshot>?>(null)
 
@@ -62,6 +67,75 @@ class NewsRepository private constructor(context: Context) {
         _snapshots.value = updated
         save(updated)
         targets.isEmpty() || results.values.any { it != null }
+    }
+
+    /**
+     * Fills in pictures for articles whose feed has none, from their pages. Separate from [refresh]
+     * and run after it, so new headlines (and the pull-to-refresh spinner) don't wait for this; the
+     * pages are fetched without holding the lock, and the results are merged into whatever the
+     * articles are by then.
+     */
+    suspend fun fillPageImages() = pageMutex.withLock {
+        load()
+        val found = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
+        if (found.isEmpty()) return@withLock
+        mutex.withLock {
+            val withImages = News.withPageImages(_snapshots.value.orEmpty(), found)
+            _snapshots.value = withImages
+            save(withImages)
+        }
+    }
+
+    /** Each link's page image (null when it has none); links that failed for now are left out. */
+    private suspend fun lookUpPageImages(links: List<String>): Map<String, String?> {
+        if (links.isEmpty()) return emptyMap()
+        val gate = Semaphore(PAGE_PARALLELISM)
+        return coroutineScope {
+            links.map { link ->
+                async(Dispatchers.IO) { gate.withPermit { pageImage(link)?.let { link to it.image } } }
+            }.awaitAll()
+        }.filterNotNull().toMap()
+    }
+
+    private class PageResult(val image: String?)
+
+    /**
+     * The preview image declared by the article page at [link]. Null when the answer may change
+     * (offline, timeout, server error), so it's tried again on a later refresh; a page that isn't
+     * HTML or is gone (4xx) counts as having no image.
+     */
+    private fun pageImage(link: String): PageResult? = try {
+        val https = if (link.startsWith("http://", ignoreCase = true)) "https://" + link.substring("http://".length) else link
+        download(https, PAGE_ACCEPT, PAGE_TIMEOUT_MS) { finalUrl, connection ->
+            val type = connection.contentType.orEmpty().lowercase()
+            if ("html" !in type) {
+                PageResult(null)
+            } else {
+                PageResult(PageImage.find(connection.inputStream.use(::readPageStart), finalUrl))
+            }
+        }
+    } catch (e: HttpStatusException) {
+        if (e.code in 400..499) PageResult(null) else null
+    } catch (e: Exception) {
+        Log.w(TAG, "Page image lookup failed: $link", e)
+        null
+    }
+
+    /** The start of an HTML page, up to where [PageImage] has what it needs (or a size cap). */
+    private fun readPageStart(input: InputStream): String {
+        val bytes = ByteArrayOutputStream()
+        // Latin-1 maps each byte to one char, so tags can be spotted without decoding mid-character.
+        val scan = StringBuilder()
+        val buffer = ByteArray(16 * 1024)
+        while (bytes.size() < MAX_PAGE_BYTES) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            bytes.write(buffer, 0, read)
+            val from = scan.length - SCAN_OVERLAP
+            scan.append(String(buffer, 0, read, Charsets.ISO_8859_1))
+            if (PageImage.enough(scan, from)) break
+        }
+        return bytes.toString(Charsets.UTF_8.name())
     }
 
     suspend fun add(url: String) = store.add(url)
@@ -106,24 +180,31 @@ class NewsRepository private constructor(context: Context) {
 
     /** Null on any network or parse failure; the caller keeps the old articles. */
     private fun fetch(url: String): ParsedFeed? = try {
-        val (finalUrl, body) = download(url)
+        val (finalUrl, body) = download(url, FEED_ACCEPT, NETWORK_TIMEOUT_MS) { at, connection ->
+            at to connection.inputStream.use(::readCapped)
+        }
         FeedParser.parse(ByteArrayInputStream(body), finalUrl)
     } catch (e: Exception) {
         Log.w(TAG, "Feed failed: $url", e)
         null
     }
 
-    /** Follows redirects (upgrading http to https, since cleartext is blocked) and caps the size. */
-    private fun download(url: String): Pair<String, ByteArray> {
+    private class HttpStatusException(val code: Int) : IOException("HTTP $code")
+
+    /**
+     * Follows redirects (upgrading http to https, since cleartext is blocked) and hands the final
+     * URL and its 200 response to [read]. Any other status throws [HttpStatusException].
+     */
+    private fun <T> download(url: String, accept: String, timeoutMs: Int, read: (String, HttpURLConnection) -> T): T {
         var current = url
         repeat(MAX_REDIRECTS) {
             val connection = URL(current).openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
-                connection.connectTimeout = NETWORK_TIMEOUT_MS
-                connection.readTimeout = NETWORK_TIMEOUT_MS
+                connection.connectTimeout = timeoutMs
+                connection.readTimeout = timeoutMs
                 connection.setRequestProperty("User-Agent", USER_AGENT)
-                connection.setRequestProperty("Accept", ACCEPT)
+                connection.setRequestProperty("Accept", accept)
                 val code = connection.responseCode
                 if (code in 300..399) {
                     val location = connection.getHeaderField("Location") ?: throw IOException("Redirect without Location")
@@ -135,8 +216,8 @@ class NewsRepository private constructor(context: Context) {
                     }
                     if (!current.startsWith("https://")) throw IOException("Unsupported redirect: $current")
                 } else {
-                    if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-                    return current to connection.inputStream.use(::readCapped)
+                    if (code != HttpURLConnection.HTTP_OK) throw HttpStatusException(code)
+                    return read(current, connection)
                 }
             } finally {
                 connection.disconnect()
@@ -164,7 +245,19 @@ class NewsRepository private constructor(context: Context) {
         private const val NETWORK_TIMEOUT_MS = 15_000
         private const val MAX_FEED_BYTES = 5 * 1024 * 1024
         private const val USER_AGENT = "ControlCenter-Launcher"
-        private const val ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
+        private const val PAGE_ACCEPT = "text/html, application/xhtml+xml;q=0.9, */*;q=0.1"
+        private const val PAGE_TIMEOUT_MS = 10_000
+        private const val PAGE_PARALLELISM = 4
+
+        /** Per refresh; the rest wait for the next one. The first run on a new feed is the big one. */
+        private const val MAX_PAGE_LOOKUPS = 40
+
+        /** Heads run large on news sites (CNBC's is ~600 KB), but reading stops at og:image. */
+        private const val MAX_PAGE_BYTES = 1024 * 1024
+
+        /** Enough to catch a tag split across two chunks. */
+        private const val SCAN_OVERLAP = 2048
+        private const val FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
 
         @Volatile
         private var instance: NewsRepository? = null

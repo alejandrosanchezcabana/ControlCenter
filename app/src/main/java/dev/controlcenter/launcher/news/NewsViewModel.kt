@@ -81,6 +81,8 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 refreshing = false
             }
+            // Its own job, after the spinner is gone, so it doesn't hold up the next pull to refresh.
+            viewModelScope.launch { repository.fillPageImages() }
         }
     }
 
@@ -98,6 +100,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.add(url)
             repository.refresh(only = url)
+            repository.fillPageImages()
         }
         return true
     }
