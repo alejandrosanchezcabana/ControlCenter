@@ -139,7 +139,7 @@ object FeedParser {
             }
             name == "description" || name == "summary" || (name == "encoded" && namespace == CONTENT) ||
                 (name == "content" && namespace == ATOM) ->
-                item.offerImage(Rank.HTML, firstHtmlImage(readText(parser, keepImages = true)))
+                htmlImages(readText(parser, keepImages = true)).forEach { item.offerImage(Rank.HTML, it) }
             else -> readText(parser)
         }
     }
@@ -185,18 +185,22 @@ object FeedParser {
         var guid: String? = null
         var published: Long? = null
         var updated: Long? = null
-        private val images = arrayOfNulls<String>(Rank.entries.size)
+        private val images = Array(Rank.entries.size) { ArrayList<String>() }
 
-        /** Keeps the first candidate of each [rank]; the best rank wins in [build]. */
+        /**
+         * Collects every candidate, by [rank]. [build] takes the first usable one of the best rank,
+         * so a lazy-load `data:` placeholder or a malformed URL doesn't hide a good image after it.
+         */
         fun offerImage(rank: Rank, url: String?) {
-            if (!url.isNullOrBlank() && images[rank.ordinal] == null) images[rank.ordinal] = url
+            val list = images[rank.ordinal]
+            if (!url.isNullOrBlank() && list.size < MAX_IMAGE_CANDIDATES) list.add(url)
         }
 
         fun build(feedUrl: String): FeedItem? {
             val url = listOfNotNull(atomLink, link, guid).firstNotNullOfOrNull { resolveLink(feedUrl, it) } ?: return null
             if (title.isEmpty()) return null
             // Relative image paths are relative to the article page, not the feed.
-            val image = images.firstNotNullOfOrNull { it?.let { raw -> resolveImage(url, raw) } }
+            val image = images.firstNotNullOfOrNull { list -> list.firstNotNullOfOrNull { resolveImage(url, it) } }
             return FeedItem(title, url, published ?: updated, image)
         }
     }
@@ -214,6 +218,7 @@ object FeedParser {
     private const val RELAXED = "http://xmlpull.org/v1/doc/features.html#relaxed"
     private const val ATOM = "http://www.w3.org/2005/Atom"
     private const val DC = "http://purl.org/dc/elements/1.1/"
+    private const val MAX_IMAGE_CANDIDATES = 8
     private const val MEDIA = "http://search.yahoo.com/mrss/"
     private const val CONTENT = "http://purl.org/rss/1.0/modules/content/"
     private const val ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
@@ -240,11 +245,12 @@ internal fun resolveImage(base: String, href: String): String? {
     return if (resolved.startsWith("http://", ignoreCase = true)) "https://" + resolved.substring("http://".length) else resolved
 }
 
-/** The src of the first `<img>` in [html] that isn't a 1×1 tracking pixel; null if there's none. */
-internal fun firstHtmlImage(html: String): String? = IMG_TAG.findAll(html)
+/** The srcs of the `<img>`s in [html], in order, leaving out empty ones and 1×1 tracking pixels. */
+internal fun htmlImages(html: String): List<String> = IMG_TAG.findAll(html)
     .map { it.value }
     .filterNot { tag -> PIXEL_SIZE.containsMatchIn(tag) }
-    .firstNotNullOfOrNull { tag -> IMG_SRC.find(tag)?.groupValues?.let { it[1].ifEmpty { it[2] } }?.takeIf(String::isNotBlank) }
+    .mapNotNull { tag -> IMG_SRC.find(tag)?.groupValues?.let { it[1].ifEmpty { it[2] } }?.takeIf(String::isNotBlank) }
+    .toList()
 
 private val IMG_TAG = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
 private val IMG_SRC = Regex("\\ssrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", RegexOption.IGNORE_CASE)

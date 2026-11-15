@@ -142,6 +142,7 @@ class FeedParserTest {
                 <title>Inline only</title>
                 <link>https://example.com/posts/d</link>
                 <content:encoded><![CDATA[<p><img width="1" height="1" src="https://pixel.example/t.gif">
+                  <img src="data:image/svg+xml,%3Csvg%20width='1024'%3E%3C/svg%3E" data-lazy-src="hero.jpg">
                   <img class="hero" src='hero.jpg?w=600&amp;h=400'></p>]]></content:encoded>
               </item>
               <item>
@@ -196,8 +197,8 @@ class FeedParserTest {
         assertEquals("https://cdn.example/a.jpg", resolveImage("https://example.com/post", "http://cdn.example/a.jpg"))
         assertEquals("https://example.com/img/a.jpg", resolveImage("https://example.com/post/", "../img/a.jpg"))
         assertNull(resolveImage("https://example.com/", "data:image/png;base64,AAAA"))
-        assertNull(firstHtmlImage("<img src=\"\"><p>no picture</p>"))
-        assertEquals("https://example.com/10.jpg", firstHtmlImage("<img width=\"10\" src=\"https://example.com/10.jpg\">"))
+        assertEquals(emptyList<String>(), htmlImages("<img src=\"\"><p>no picture</p>"))
+        assertEquals(listOf("https://example.com/10.jpg"), htmlImages("<img width=\"10\" src=\"https://example.com/10.jpg\">"))
     }
 
     @Test
