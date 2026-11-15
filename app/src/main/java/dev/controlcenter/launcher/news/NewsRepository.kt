@@ -80,10 +80,11 @@ class NewsRepository private constructor(context: Context) {
     suspend fun fillPageImages() = pageMutex.withLock {
         load()
         val results = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
-        val found = results.filterValues { it != null }.mapValues { it.value?.image }
-        // Nothing got through at all: most likely offline, so don't count it against these pages.
-        if (found.isEmpty()) return@withLock
-        val failed = results.filterValues { it == null }.keys
+        val found = results.mapNotNull { (link, result) -> (result as? PageResult.Done)?.let { link to it.image } }.toMap()
+        // Only network failures: most likely offline, so don't count it against these pages. A
+        // server that answered (even with 503 or 429) shows we're online, so that try counts.
+        if (results.values.all { it == PageResult.Offline }) return@withLock
+        val failed = results.filterValues { it !is PageResult.Done }.keys
         mutex.withLock {
             val withImages = News.withPageImages(_snapshots.value.orEmpty(), found, failed)
             _snapshots.value = withImages
@@ -91,8 +92,8 @@ class NewsRepository private constructor(context: Context) {
         }
     }
 
-    /** Each link's lookup result; null for a failure that might pass on a later try. */
-    private suspend fun lookUpPageImages(links: List<String>): Map<String, PageResult?> {
+    /** Each link's lookup result. */
+    private suspend fun lookUpPageImages(links: List<String>): Map<String, PageResult> {
         if (links.isEmpty()) return emptyMap()
         val gate = Semaphore(PAGE_PARALLELISM)
         return coroutineScope {
@@ -100,34 +101,43 @@ class NewsRepository private constructor(context: Context) {
         }.toMap()
     }
 
-    private class PageResult(val image: String?)
+    private sealed interface PageResult {
+        /** A final answer: the page's image, or null for none. */
+        class Done(val image: String?) : PageResult
+
+        /** The server answered but may do better later (5xx, 408, 429). */
+        data object Busy : PageResult
+
+        /** No network got through (no DNS, no connection). */
+        data object Offline : PageResult
+    }
 
     /**
-     * The preview image declared by the article page at [link]. Null only when the answer is likely
-     * to change soon (offline, server error, rate limited), so it's tried again on a later refresh.
-     * Anything else (not HTML, 4xx, redirect loops, TLS errors, timeouts) counts as no image, so a
-     * page that will never work doesn't take a lookup slot on every refresh.
+     * The preview image declared by the article page at [link]. [PageResult.Busy] and
+     * [PageResult.Offline] are tried again on a later refresh. Anything else (not HTML, 4xx,
+     * redirect loops, TLS errors, timeouts) counts as no image, so a page that will never work
+     * doesn't take a lookup slot on every refresh.
      */
-    private fun pageImage(link: String): PageResult? = try {
+    private fun pageImage(link: String): PageResult = try {
         val https = if (link.startsWith("http://", ignoreCase = true)) "https://" + link.substring("http://".length) else link
         download(https, PAGE_ACCEPT, PAGE_TIMEOUT_MS) { finalUrl, connection ->
             val type = connection.contentType.orEmpty().lowercase()
             if ("html" !in type) {
-                PageResult(null)
+                PageResult.Done(null)
             } else {
-                PageResult(PageImage.find(connection.inputStream.use(::readPageStart), finalUrl))
+                PageResult.Done(PageImage.find(connection.inputStream.use(::readPageStart), finalUrl))
             }
         }
     } catch (e: HttpStatusException) {
-        if (e.code >= 500 || e.code == 408 || e.code == 429) null else PageResult(null)
+        if (e.code >= 500 || e.code == 408 || e.code == 429) PageResult.Busy else PageResult.Done(null)
     } catch (e: UnknownHostException) {
-        null
+        PageResult.Offline
     } catch (e: SocketException) {
         // ConnectException, NoRouteToHostException, a dropped connection: no network right now.
-        null
+        PageResult.Offline
     } catch (e: Exception) {
         Log.w(TAG, "Page image lookup failed: $link", e)
-        PageResult(null)
+        PageResult.Done(null)
     }
 
     /** The start of an HTML page, up to where [PageImage] has what it needs (or a size cap). */
