@@ -79,24 +79,25 @@ class NewsRepository private constructor(context: Context) {
      */
     suspend fun fillPageImages() = pageMutex.withLock {
         load()
-        val found = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
+        val results = lookUpPageImages(News.pageLookups(_snapshots.value.orEmpty(), MAX_PAGE_LOOKUPS))
+        val found = results.filterValues { it != null }.mapValues { it.value?.image }
+        // Nothing got through at all: most likely offline, so don't count it against these pages.
         if (found.isEmpty()) return@withLock
+        val failed = results.filterValues { it == null }.keys
         mutex.withLock {
-            val withImages = News.withPageImages(_snapshots.value.orEmpty(), found)
+            val withImages = News.withPageImages(_snapshots.value.orEmpty(), found, failed)
             _snapshots.value = withImages
             save(withImages)
         }
     }
 
-    /** Each link's page image (null when it has none); links that failed for now are left out. */
-    private suspend fun lookUpPageImages(links: List<String>): Map<String, String?> {
+    /** Each link's lookup result; null for a failure that might pass on a later try. */
+    private suspend fun lookUpPageImages(links: List<String>): Map<String, PageResult?> {
         if (links.isEmpty()) return emptyMap()
         val gate = Semaphore(PAGE_PARALLELISM)
         return coroutineScope {
-            links.map { link ->
-                async(Dispatchers.IO) { gate.withPermit { pageImage(link)?.let { link to it.image } } }
-            }.awaitAll()
-        }.filterNotNull().toMap()
+            links.map { link -> async(Dispatchers.IO) { link to gate.withPermit { pageImage(link) } } }.awaitAll()
+        }.toMap()
     }
 
     private class PageResult(val image: String?)
