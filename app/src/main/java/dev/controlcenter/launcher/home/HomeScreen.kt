@@ -81,12 +81,14 @@ import dev.controlcenter.launcher.scenes.SceneSwitcher
 import dev.controlcenter.launcher.scenes.ScenesSettings
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
+import dev.controlcenter.launcher.wallpaper.WallpaperBlur
 import dev.controlcenter.launcher.widgets.AddTarget
 import dev.controlcenter.launcher.widgets.WidgetPageStack
 import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.WidgetRow
 import dev.controlcenter.launcher.widgets.WidgetsViewModel
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
@@ -183,6 +185,11 @@ fun HomeScreen(
 
     LookTheme(look) {
         Box(Modifier.fillMaxSize()) {
+            // Headlines are hard to read over a busy wallpaper, so News softens it as it swipes in.
+            WallpaperBlur(amount = {
+                val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                1f - abs(position - NEWS_PAGE)
+            })
             HorizontalPager(
                 state = pagerState,
                 // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
