@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -41,9 +42,10 @@ fun WallpaperBlur(amount: () -> Float, modifier: Modifier = Modifier) {
         }
     }
 
+    val currentAmount by rememberUpdatedState(amount)
     LaunchedEffect(window, maxRadius) {
         // Only whole-pixel changes reach the window, so a settled page costs nothing.
-        snapshotFlow { (amount().coerceIn(0f, 1f) * maxRadius).roundToInt() }
+        snapshotFlow { (currentAmount().coerceIn(0f, 1f) * maxRadius).roundToInt() }
             .collect { window?.setBackgroundBlurRadius(it) }
     }
 
