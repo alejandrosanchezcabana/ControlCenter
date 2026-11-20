@@ -70,7 +70,7 @@ fun SearchField(
                         }
                     }
                 }
-                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .padding(horizontal = 20.dp, vertical = 10.dp)
             Box(modifier = shape) {
                 if (query.isEmpty()) {
                     val hint = stringResource(R.string.search_hint)
