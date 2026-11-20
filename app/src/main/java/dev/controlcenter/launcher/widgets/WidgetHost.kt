@@ -7,6 +7,7 @@ import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /** AppWidgetHost whose views report long-presses, so the launcher can show its widget menu. */
@@ -33,6 +34,7 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private var downX = 0f
     private var downY = 0f
     private var longPressed = false
+    private var verticalLocked = false
 
     private val trigger = Runnable {
         longPressed = true
@@ -48,12 +50,22 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 longPressed = false
+                verticalLocked = false
                 downX = event.x
                 downY = event.y
                 postDelayed(trigger, timeout)
             }
-            MotionEvent.ACTION_MOVE ->
-                if (hypot(event.x - downX, event.y - downY) > slop) removeCallbacks(trigger)
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - downX)
+                val dy = abs(event.y - downY)
+                if (hypot(dx, dy) > slop) removeCallbacks(trigger)
+                // A gesture that starts vertical stays the widget's, so a slightly diagonal
+                // scroll through a list can't flip a pager halfway. Super skips the no-op below.
+                if (!verticalLocked && dy > slop && dy > dx) {
+                    verticalLocked = true
+                    super.requestDisallowInterceptTouchEvent(true)
+                }
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN ->
                 removeCallbacks(trigger)
         }
@@ -68,7 +80,8 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
      * parents not to intercept once it starts to scroll. If that reached Compose's AndroidView
      * holder, the widget would take every event first and the pagers above it (the stack's and
      * the launcher's pages) would never see a horizontal swipe that starts on the widget.
-     * Vertical scrolling inside the widget still works: the pagers only take horizontal drags.
+     * Vertical scrolling keeps working: [dispatchTouchEvent] makes that request itself, but only
+     * for a gesture that starts vertical.
      */
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 
