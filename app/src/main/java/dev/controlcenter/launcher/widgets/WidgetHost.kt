@@ -35,6 +35,7 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private var downY = 0f
     private var longPressed = false
     private var verticalLocked = false
+    private var multiTouch = false
 
     private val trigger = Runnable {
         longPressed = true
@@ -51,6 +52,7 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
             MotionEvent.ACTION_DOWN -> {
                 longPressed = false
                 verticalLocked = false
+                multiTouch = false
                 downX = event.x
                 downY = event.y
                 postDelayed(trigger, timeout)
@@ -61,13 +63,17 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 if (hypot(dx, dy) > slop) removeCallbacks(trigger)
                 // A gesture that starts vertical stays the widget's, so a slightly diagonal
                 // scroll through a list can't flip a pager halfway. Super skips the no-op below.
-                if (!verticalLocked && dy > slop && dy > dx) {
+                // Single finger only: after a second finger, index 0 may not be the finger at down.
+                if (!verticalLocked && !multiTouch && dy > slop && dy > dx) {
                     verticalLocked = true
                     super.requestDisallowInterceptTouchEvent(true)
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN ->
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                multiTouch = true
                 removeCallbacks(trigger)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> removeCallbacks(trigger)
         }
         if (longPressed) return true
         super.dispatchTouchEvent(event)
