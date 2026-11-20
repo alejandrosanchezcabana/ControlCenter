@@ -63,6 +63,15 @@ class LongPressWidgetHostView(context: Context) : AppWidgetHostView(context) {
         return true
     }
 
+    /**
+     * Stops here instead of reaching Compose. A scrolling widget (a list, a calendar) asks its
+     * parents not to intercept once it starts to scroll. If that reached Compose's AndroidView
+     * holder, the widget would take every event first and the pagers above it (the stack's and
+     * the launcher's pages) would never see a horizontal swipe that starts on the widget.
+     * Vertical scrolling inside the widget still works: the pagers only take horizontal drags.
+     */
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
+
     override fun onDetachedFromWindow() {
         removeCallbacks(trigger)
         super.onDetachedFromWindow()
