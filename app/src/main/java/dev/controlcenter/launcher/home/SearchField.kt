@@ -50,8 +50,10 @@ fun SearchField(
         keyboardActions = KeyboardActions(onAny = { onGo() }),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp),
         decorationBox = { inner ->
+            // The vertical margin sits inside the decoration box so taps there still focus the
+            // field: the visible field is short, but the touch target stays well over 48dp.
             val shape = Modifier
                 .fillMaxWidth()
                 .let {
@@ -71,17 +73,19 @@ fun SearchField(
                     }
                 }
                 .padding(horizontal = 20.dp, vertical = 10.dp)
-            Box(modifier = shape) {
-                if (query.isEmpty()) {
-                    val hint = stringResource(R.string.search_hint)
-                    Text(
-                        text = cased(hint),
-                        color = color.copy(alpha = 0.6f),
-                        fontSize = 18.sp,
-                        letterSpacing = look.letterSpacing,
-                    )
+            Box(modifier = Modifier.padding(vertical = 12.dp)) {
+                Box(modifier = shape) {
+                    if (query.isEmpty()) {
+                        val hint = stringResource(R.string.search_hint)
+                        Text(
+                            text = cased(hint),
+                            color = color.copy(alpha = 0.6f),
+                            fontSize = 18.sp,
+                            letterSpacing = look.letterSpacing,
+                        )
+                    }
+                    inner()
                 }
-                inner()
             }
         },
     )
