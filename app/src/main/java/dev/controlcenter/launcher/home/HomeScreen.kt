@@ -33,7 +33,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
@@ -51,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -115,6 +118,11 @@ fun HomeScreen(
     val widgetLayout = loadedLayout ?: return
     val pageCount = FIXED_PAGES + widgetLayout.extraPages.size
     val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { pageCount }
+    val defaultPageConnection = PagerDefaults.pageNestedScrollConnection(pagerState, Orientation.Horizontal)
+    val minFlingVelocity = with(LocalDensity.current) { MIN_FLING_VELOCITY.toPx() }
+    val pageConnection = remember(pagerState, defaultPageConnection, minFlingVelocity) {
+        ChildFlingSettlesPage(pagerState, defaultPageConnection, minFlingVelocity)
+    }
     // The indicator only appears once pages were added; every page then leaves room for it.
     val showIndicator = pageCount > FIXED_PAGES
     val indicatorSpace = if (showIndicator) INDICATOR_SPACE else 0.dp
@@ -203,6 +211,7 @@ fun HomeScreen(
                             ?: "empty:$page"
                     }
                 },
+                pageNestedScrollConnection = pageConnection,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
@@ -475,6 +484,9 @@ private const val FIXED_PAGES = 3
 
 /** Room each page leaves at the bottom for the page indicator: the 5dp dots and some air. */
 private val INDICATOR_SPACE = 16.dp
+
+/** Per second: a release this fast counts as a flick. Matches Compose's pager default. */
+private val MIN_FLING_VELOCITY = 400.dp
 
 /** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
 private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {
