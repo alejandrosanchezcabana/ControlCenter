@@ -55,11 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -120,8 +122,9 @@ fun HomeScreen(
     val pagerState = rememberPagerState(initialPage = MAIN_PAGE) { pageCount }
     val defaultPageConnection = PagerDefaults.pageNestedScrollConnection(pagerState, Orientation.Horizontal)
     val minFlingVelocity = with(LocalDensity.current) { MIN_FLING_VELOCITY.toPx() }
-    val pageConnection = remember(pagerState, defaultPageConnection, minFlingVelocity) {
-        ChildFlingSettlesPage(pagerState, defaultPageConnection, minFlingVelocity)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val pageConnection = remember(pagerState, defaultPageConnection, minFlingVelocity, rtl) {
+        ChildFlingSettlesPage(pagerState, defaultPageConnection, minFlingVelocity, rtl)
     }
     // The indicator only appears once pages were added; every page then leaves room for it.
     val showIndicator = pageCount > FIXED_PAGES

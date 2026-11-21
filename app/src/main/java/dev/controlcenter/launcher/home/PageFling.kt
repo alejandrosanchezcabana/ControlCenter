@@ -37,15 +37,17 @@ class ChildFlingSettlesPage(
     private val state: PagerState,
     private val default: NestedScrollConnection,
     private val minFlingVelocity: Float,
+    private val rtl: Boolean,
 ) : NestedScrollConnection by default {
 
     override suspend fun onPreFling(available: Velocity): Velocity {
         val offset = state.currentPageOffsetFraction
         if (abs(offset) < MOVED) return default.onPreFling(available)
-        // Nested scroll velocity follows the finger; a finger moving left goes to later pages.
+        // Nested scroll velocity follows the finger. Later pages sit to the right, so a finger
+        // moving left goes to them; right-to-left layouts mirror the pages, and so the sign.
         val target = PageSettle.target(
             position = state.currentPage + offset,
-            velocity = -available.x,
+            velocity = if (rtl) available.x else -available.x,
             minFlingVelocity = minFlingVelocity,
             pageCount = state.pageCount,
         )
