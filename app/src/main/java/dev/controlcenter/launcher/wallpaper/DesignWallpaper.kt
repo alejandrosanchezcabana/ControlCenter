@@ -338,7 +338,6 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
         override fun Pen.paint() {
             // Kept small and still pale (luminance ≥ 0.75), so Android reads the picture as light and offers dark text.
             dot(w * .42f, h * .66f, w * .22f, 0xFFF7DCC8.toInt())
-            ring(w * .42f, h * .66f, w * .3f, gray(60, .2f), w / 400)
         }
     };
 
