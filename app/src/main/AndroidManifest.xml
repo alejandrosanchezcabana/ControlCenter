@@ -63,6 +63,20 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Live wallpaper: a bundled design that follows dark and light mode. -->
+        <service
+            android:name=".wallpaper.ThemeWallpaperService"
+            android:exported="true"
+            android:label="@string/wallpaper_theme_service"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/theme_wallpaper" />
+        </service>
     </application>
 
 </manifest>

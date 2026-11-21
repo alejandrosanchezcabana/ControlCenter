@@ -2,8 +2,10 @@ package dev.controlcenter.launcher.wallpaper
 
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
@@ -33,20 +35,55 @@ class WallpaperRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val manager = WallpaperManager.getInstance(appContext)
+    private val store = WallpaperStore(appContext)
 
     /** A small rendering of [design] for the picker, [width] pixels wide in the screen's proportions. */
-    suspend fun thumbnail(design: DesignWallpaper, width: Int): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun thumbnail(design: DesignWallpaper, width: Int, night: Boolean): Bitmap = withContext(Dispatchers.Default) {
         val (screenWidth, screenHeight) = screenSize()
-        render(design, width, width * screenHeight / screenWidth)
+        render(design, width, width * screenHeight / screenWidth, night)
     }
 
-    /** Sets [design], drawn at the screen's full resolution. Returns whether it worked. */
+    /**
+     * Sets [design] as a still picture, drawn at the screen's full resolution in the version for the
+     * theme that's on now. Returns whether it worked.
+     */
     suspend fun apply(design: DesignWallpaper, target: WallpaperTarget): Boolean {
+        val night = isNight()
         val bitmap = withContext(Dispatchers.Default) {
             val (width, height) = screenSize()
-            render(design, width, height)
+            render(design, width, height, night)
         }
-        return set(bitmap, target)
+        return set(bitmap, target, light = !night)
+    }
+
+    /**
+     * Shows [design] on the home screen through [ThemeWallpaperService], so it follows dark and light mode.
+     * If that live wallpaper is already on, it just switches design. Otherwise Android's own preview opens,
+     * since only the user can turn a live wallpaper on.
+     */
+    suspend fun followTheme(design: DesignWallpaper) {
+        if (!store.setThemeDesign(design)) {
+            toast(appContext.getString(R.string.wallpaper_failed))
+            return
+        }
+        val service = ComponentName(appContext, ThemeWallpaperService::class.java)
+        if (manager.wallpaperInfo?.component == service) {
+            toast(appContext.getString(R.string.wallpaper_set))
+            return
+        }
+        try {
+            appContext.startActivity(
+                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                    .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, service)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No live wallpaper preview", e)
+            toast(appContext.getString(R.string.wallpaper_failed))
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Not allowed to open the live wallpaper preview", e)
+            toast(appContext.getString(R.string.wallpaper_failed))
+        }
     }
 
     /** Sets the picture at [uri], scaled to cover the screen and centre-cropped. Returns whether it worked. */
@@ -79,10 +116,10 @@ class WallpaperRepository(context: Context) {
             toast(appContext.getString(R.string.wallpaper_failed))
             return false
         }
-        return set(bitmap, target)
+        return set(bitmap, target, light = false)
     }
 
-    /** Opens the system's own wallpaper screen, for live wallpapers and manual cropping. */
+    /** Opens the system's own wallpaper screen, for other live wallpapers and manual cropping. */
     fun openSystemPicker() {
         try {
             appContext.startActivity(Intent(Intent.ACTION_SET_WALLPAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -92,20 +129,27 @@ class WallpaperRepository(context: Context) {
         }
     }
 
-    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget): Boolean {
-        val done = withContext(Dispatchers.IO) {
+    /**
+     * Sets [bitmap] for [target]. When it goes on the home screen, remembers whether it's a [light] design
+     * version (see [WallpaperStore.lightStillId]). Returns whether it worked.
+     */
+    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
+        val id = withContext(Dispatchers.IO) {
             try {
                 manager.setBitmap(bitmap, null, true, target.flags)
-                true
             } catch (e: IOException) {
                 Log.w(TAG, "Couldn't set the wallpaper", e)
-                false
+                0
             } catch (e: SecurityException) {
                 Log.w(TAG, "Not allowed to set the wallpaper", e)
-                false
+                0
             } finally {
                 bitmap.recycle()
             }
+        }
+        val done = id != 0
+        if (done && target.flags and WallpaperManager.FLAG_SYSTEM != 0) {
+            store.setLightStillId(if (light) id else null)
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
@@ -115,11 +159,14 @@ class WallpaperRepository(context: Context) {
         Toast.makeText(appContext, text, Toast.LENGTH_SHORT).show()
     }
 
-    private fun render(design: DesignWallpaper, width: Int, height: Int): Bitmap {
+    private fun render(design: DesignWallpaper, width: Int, height: Int, night: Boolean): Bitmap {
         val bitmap = createBitmap(width, height)
-        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat())
+        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), night)
         return bitmap
     }
+
+    private fun isNight(): Boolean =
+        appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /**
      * The panel's full resolution in portrait: the largest supported mode, not the current one,

@@ -146,11 +146,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { styleStore.setIcons(style) }
     }
 
-    suspend fun wallpaperThumbnail(design: DesignWallpaper, widthPx: Int): ImageBitmap =
-        wallpapers.thumbnail(design, widthPx).asImageBitmap()
+    suspend fun wallpaperThumbnail(design: DesignWallpaper, widthPx: Int, night: Boolean): ImageBitmap =
+        wallpapers.thumbnail(design, widthPx, night).asImageBitmap()
 
     fun setWallpaper(design: DesignWallpaper, target: WallpaperTarget) {
         applyWallpaper { wallpapers.apply(design, target) }
+    }
+
+    fun followTheme(design: DesignWallpaper) {
+        applyWallpaper { wallpapers.followTheme(design) }
     }
 
     fun setWallpaper(picture: Uri, target: WallpaperTarget) {
