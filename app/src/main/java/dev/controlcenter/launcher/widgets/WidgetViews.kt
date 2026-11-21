@@ -173,6 +173,8 @@ private fun WidgetCell(
         HorizontalPager(
             state = pagerState,
             key = { ids[it] },
+            // A single widget has nothing to flip to, so its swipes go straight to the page.
+            userScrollEnabled = ids.size > 1,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
