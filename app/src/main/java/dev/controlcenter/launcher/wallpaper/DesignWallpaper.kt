@@ -328,7 +328,7 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
                     val x = w * s / 80
                     if (s == 0) path.moveTo(x, wave(i, x)) else path.lineTo(x, wave(i, x))
                 }
-                stroke(path, 0xFFBFE3E6.toInt().withAlpha(if (i == 3) .45f else .16f), w / 300)
+                stroke(path, 0xFFBFE3E6.toInt().withAlpha(if (i == 3) .35f else .16f), w / 300)
             }
             // In the left margin, clear of the favorites and the A-Z rail.
             dot(w * .025f, wave(3, w * .025f), w * .012f, RED)
