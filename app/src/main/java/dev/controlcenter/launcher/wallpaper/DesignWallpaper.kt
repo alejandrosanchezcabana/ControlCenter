@@ -240,8 +240,8 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
         override fun Pen.paint() {
             val y = h * .7f
             line(0f, y, w, y, gray(230, .35f), w / 350)
-            // A red sun half-set on the line, left of centre, clear of the A-Z rail.
-            canvas.withClip(0f, 0f, w, y) { dot(w * .3f, y, w * .045f, RED) }
+            // A red sun setting at the left edge: in the margin, clear of the favorites and the A-Z rail.
+            canvas.withClip(0f, 0f, w, y) { dot(0f, y, w * .04f, RED) }
         }
     },
     Ruler(R.string.wallpaper_ruler, 0xFFEEEBE3.toInt()) {
@@ -266,7 +266,6 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
             // Flat tonal discs, each still dark enough for light text over it.
             dot(w * .5f, h * .8f, w * .42f, 0xFF24479E.toInt())
             dot(w * .3f, h * .88f, w * .22f, 0xFF2C54B0.toInt())
-            dot(w * .3f, h * .88f, w * .018f, RED)
         }
     },
     Contour(R.string.wallpaper_contour, 0xFF15382E.toInt()) {
@@ -285,8 +284,6 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
                 path.close()
                 stroke(path, 0xFFB8D8C6.toInt().withAlpha(if (i % 3 == 0) .4f else .16f), w / 350)
             }
-            // The summit.
-            dot(cx, cy, w * .014f, RED)
         }
     },
     Ember(R.string.wallpaper_ember, 0xFF7A2E1F.toInt()) {
@@ -320,7 +317,6 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
                 val half = w * (.4f - i * .1f)
                 roundRect(cx - half, cy - half, half * 2, half * 2, half * .22f, tone)
             }
-            dot(cx, cy, w * .016f, RED)
         }
     },
     Tide(R.string.wallpaper_tide, 0xFF0F3A42.toInt()) {
@@ -334,15 +330,15 @@ enum class DesignWallpaper(@param:StringRes val label: Int, internal val backgro
                 }
                 stroke(path, 0xFFBFE3E6.toInt().withAlpha(if (i == 3) .45f else .16f), w / 300)
             }
-            dot(w * .2f, wave(3, w * .2f), w * .016f, RED)
+            // In the left margin, clear of the favorites and the A-Z rail.
+            dot(w * .025f, wave(3, w * .025f), w * .012f, RED)
         }
     },
     Apricot(R.string.wallpaper_apricot, 0xFFFAE8DA.toInt()) {
         override fun Pen.paint() {
-            // Kept small and mid-tone so Android still reads the picture as light (dark text).
-            dot(w * .42f, h * .66f, w * .22f, 0xFFF3CFB6.toInt())
+            // Kept small and still pale (luminance ≥ 0.75), so Android reads the picture as light and offers dark text.
+            dot(w * .42f, h * .66f, w * .22f, 0xFFF7DCC8.toInt())
             ring(w * .42f, h * .66f, w * .3f, gray(60, .2f), w / 400)
-            dot(w * .42f, h * .66f - w * .3f, w * .014f, RED)
         }
     };
 
