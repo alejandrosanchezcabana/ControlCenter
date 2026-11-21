@@ -24,7 +24,7 @@ private const val BACKGROUND_ISOMETRIC = 0xFF202125.toInt()
  * at the phone's full resolution and the same drawing serves as its own thumbnail. All sizes
  * are fractions of the width [w] or height [h], never pixels.
  */
-enum class DesignWallpaper(@param:StringRes val label: Int, private val background: Int) {
+enum class DesignWallpaper(@param:StringRes val label: Int, internal val background: Int) {
     Grille(R.string.wallpaper_grille, 0xFFC9C8C3.toInt()) {
         override fun Pen.paint() {
             val cx = w * .5f
@@ -235,6 +235,110 @@ enum class DesignWallpaper(@param:StringRes val label: Int, private val backgrou
             val row = kotlin.math.round((band(x) - pitch / 2) / pitch)
             dot(x, pitch / 2 + row * pitch, pitch * .32f, RED)
         }
+    },
+    Horizon(R.string.wallpaper_horizon, 0xFF141518.toInt()) {
+        override fun Pen.paint() {
+            val y = h * .7f
+            line(0f, y, w, y, gray(230, .35f), w / 350)
+            // A red sun setting at the left edge: in the margin, clear of the favorites and the A-Z rail.
+            canvas.withClip(0f, 0f, w, y) { dot(0f, y, w * .04f, RED) }
+        }
+    },
+    Ruler(R.string.wallpaper_ruler, 0xFFEEEBE3.toInt()) {
+        override fun Pen.paint() {
+            // Millimetre ticks down the left margin, short of the text column (24dp ≈ 6% of the width).
+            val top = h * .42f
+            val step = h * .005f
+            val stroke = w / 400
+            for (i in 0..100) {
+                val length = w * when {
+                    i % 10 == 0 -> .04f
+                    i % 5 == 0 -> .028f
+                    else -> .016f
+                }
+                line(0f, top + i * step, length, top + i * step, gray(40, if (i % 10 == 0) .6f else .35f), stroke)
+            }
+            dot(w * .02f, top + 62.5f * step, w * .008f, RED)
+        }
+    },
+    Cobalt(R.string.wallpaper_cobalt, 0xFF1C3A8C.toInt()) {
+        override fun Pen.paint() {
+            // Flat tonal discs, each still dark enough for light text over it.
+            dot(w * .5f, h * .8f, w * .42f, 0xFF24479E.toInt())
+            dot(w * .3f, h * .88f, w * .22f, 0xFF2C54B0.toInt())
+        }
+    },
+    Contour(R.string.wallpaper_contour, 0xFF15382E.toInt()) {
+        override fun Pen.paint() {
+            val cx = w * .38f
+            val cy = h * .68f
+            for (i in 1..9) {
+                val path = Path()
+                for (s in 0..120) {
+                    val t = s / 120.0 * 2 * PI
+                    val r = w * .06f * i * (1 + .08 * sin(3 * t + i * .5) + .05 * cos(5 * t - i * .3)).toFloat()
+                    val x = cx + cos(t).toFloat() * r
+                    val y = cy + sin(t).toFloat() * r
+                    if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                stroke(path, 0xFFB8D8C6.toInt().withAlpha(if (i % 3 == 0) .4f else .16f), w / 350)
+            }
+        }
+    },
+    Ember(R.string.wallpaper_ember, 0xFF7A2E1F.toInt()) {
+        override fun Pen.paint() {
+            dot(w * .3f, h * .52f, w * .1f, 0xFFA44730.toInt())
+            // Dunes, darker towards the front, where the favorites sit.
+            dune(h * .62f, h * .02f, 1.3f, 0f, 0xFF6A2718.toInt())
+            dune(h * .72f, h * .025f, 1.0f, 1.5f, 0xFF5A2013.toInt())
+            dune(h * .84f, h * .02f, .8f, 3f, 0xFF4B1A0F.toInt())
+        }
+
+        /** A flat band from a gentle wave at [top] to the bottom of the screen. */
+        private fun Pen.dune(top: Float, amplitude: Float, waves: Float, phase: Float, color: Int) {
+            val path = Path()
+            path.moveTo(0f, h)
+            for (s in 0..60) {
+                val x = w * s / 60
+                path.lineTo(x, top + sin(x / w * waves * 2 * PI + phase).toFloat() * amplitude)
+            }
+            path.lineTo(w, h)
+            path.close()
+            fill(path, color)
+        }
+    },
+    Bezel(R.string.wallpaper_bezel, 0xFF34203F.toInt()) {
+        override fun Pen.paint() {
+            val cx = w * .5f
+            val cy = h * .66f
+            val tones = listOf(0xFF3D2649, 0xFF472C54, 0xFF51325F).map { it.toInt() }
+            tones.forEachIndexed { i, tone ->
+                val half = w * (.4f - i * .1f)
+                roundRect(cx - half, cy - half, half * 2, half * 2, half * .22f, tone)
+            }
+        }
+    },
+    Tide(R.string.wallpaper_tide, 0xFF0F3A42.toInt()) {
+        override fun Pen.paint() {
+            fun wave(i: Int, x: Float) = h * (.5f + i * .05f) + sin(x / w * 2.5 * PI + i * .6).toFloat() * h * (.012f + i * .002f)
+            for (i in 0..7) {
+                val path = Path()
+                for (s in 0..80) {
+                    val x = w * s / 80
+                    if (s == 0) path.moveTo(x, wave(i, x)) else path.lineTo(x, wave(i, x))
+                }
+                stroke(path, 0xFFBFE3E6.toInt().withAlpha(if (i == 3) .35f else .16f), w / 300)
+            }
+            // In the left margin, clear of the favorites and the A-Z rail.
+            dot(w * .025f, wave(3, w * .025f), w * .012f, RED)
+        }
+    },
+    Apricot(R.string.wallpaper_apricot, 0xFFFAE8DA.toInt()) {
+        override fun Pen.paint() {
+            // Kept small and still pale (luminance ≥ 0.75), so Android reads the picture as light and offers dark text.
+            dot(w * .42f, h * .66f, w * .22f, 0xFFF7DCC8.toInt())
+        }
     };
 
     protected abstract fun Pen.paint()
@@ -288,6 +392,14 @@ class Pen(val canvas: Canvas, val w: Float, val h: Float) {
         canvas.drawPath(path, paint)
         stroke(path, strokeColor, width)
     }
+
+    fun fill(path: Path, color: Int) {
+        fill(color)
+        canvas.drawPath(path, paint)
+    }
+
+    /** [this] colour with its alpha replaced by [alpha] (0–1). */
+    fun Int.withAlpha(alpha: Float): Int = Color.argb((alpha * 255).roundToInt(), Color.red(this), Color.green(this), Color.blue(this))
 
     fun stroke(path: Path, color: Int, width: Float) {
         outline(color, width)
