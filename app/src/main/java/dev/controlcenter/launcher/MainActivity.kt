@@ -26,6 +26,9 @@ import dev.controlcenter.launcher.home.HomeScreen
 import dev.controlcenter.launcher.home.HomeViewModel
 import dev.controlcenter.launcher.home.LocalNotifiedApps
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import dev.controlcenter.launcher.wallpaper.WallpaperStore
+import kotlinx.coroutines.launch
 import dev.controlcenter.launcher.notifications.NotificationDots
 import dev.controlcenter.launcher.news.NewsViewModel
 import dev.controlcenter.launcher.ui.theme.ControlCenterTheme
@@ -47,8 +50,13 @@ class MainActivity : ComponentActivity() {
 
     private val wallpaperManager by lazy { WallpaperManager.getInstance(this) }
     private var lightWallpaper by mutableStateOf(false)
+    private var wallpaperColors: WallpaperColors? = null
+    private var lightStillId: Int? = null
     private val wallpaperColorsListener = WallpaperManager.OnColorsChangedListener { colors, which ->
-        if (which and WallpaperManager.FLAG_SYSTEM != 0) applyWallpaperColors(colors)
+        if (which and WallpaperManager.FLAG_SYSTEM != 0) {
+            wallpaperColors = colors
+            updateTextColour()
+        }
     }
 
     private val requestHomeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -61,8 +69,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applyWallpaperColors(wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM))
+        wallpaperColors = wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        updateTextColour()
         wallpaperManager.addOnColorsChangedListener(wallpaperColorsListener, Handler(Looper.getMainLooper()))
+        lifecycleScope.launch {
+            WallpaperStore(this@MainActivity).lightStillId.collect {
+                lightStillId = it
+                updateTextColour()
+            }
+        }
         setContent {
             ControlCenterTheme(lightWallpaper = lightWallpaper) {
                 val notified by NotificationDots.apps.collectAsStateWithLifecycle()
@@ -88,15 +103,27 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Follows the home wallpaper's own hint: dark text and bar icons when it's light enough for them,
-     * light otherwise. Live wallpapers may report no colours; those keep light text. No scrim either way.
+     * Dark text and bar icons on a light home wallpaper, light otherwise. No scrim either way.
+     * - **Android's hint:** the wallpaper's own colours say whether it suits dark text. Live wallpapers may
+     *   report no colours; those keep light text.
+     * - **The launcher's own designs:** a light design version the launcher set is light while it's still the
+     *   one showing, even when Android's guess misses it.
      */
-    private fun applyWallpaperColors(colors: WallpaperColors?) {
-        val light = colors != null && colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+    private fun updateTextColour() {
+        val hinted = wallpaperColors?.let { it.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0 } ?: false
+        val ownLight = lightStillId?.let { it == currentWallpaperId() } ?: false
+        val light = hinted || ownLight
         lightWallpaper = light
         val transparent = android.graphics.Color.TRANSPARENT
         val bars = if (light) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    }
+
+    private fun currentWallpaperId(): Int? = try {
+        wallpaperManager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Can't read the wallpaper id", e)
+        null
     }
 
     override fun onStart() {

@@ -53,7 +53,7 @@ class WallpaperRepository(context: Context) {
             val (width, height) = screenSize()
             render(design, width, height, night)
         }
-        return set(bitmap, target)
+        return set(bitmap, target, light = !night)
     }
 
     /**
@@ -116,7 +116,7 @@ class WallpaperRepository(context: Context) {
             toast(appContext.getString(R.string.wallpaper_failed))
             return false
         }
-        return set(bitmap, target)
+        return set(bitmap, target, light = false)
     }
 
     /** Opens the system's own wallpaper screen, for other live wallpapers and manual cropping. */
@@ -129,20 +129,27 @@ class WallpaperRepository(context: Context) {
         }
     }
 
-    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget): Boolean {
-        val done = withContext(Dispatchers.IO) {
+    /**
+     * Sets [bitmap] for [target]. When it goes on the home screen, remembers whether it's a [light] design
+     * version (see [WallpaperStore.lightStillId]). Returns whether it worked.
+     */
+    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
+        val id = withContext(Dispatchers.IO) {
             try {
                 manager.setBitmap(bitmap, null, true, target.flags)
-                true
             } catch (e: IOException) {
                 Log.w(TAG, "Couldn't set the wallpaper", e)
-                false
+                0
             } catch (e: SecurityException) {
                 Log.w(TAG, "Not allowed to set the wallpaper", e)
-                false
+                0
             } finally {
                 bitmap.recycle()
             }
+        }
+        val done = id != 0
+        if (done && target.flags and WallpaperManager.FLAG_SYSTEM != 0) {
+            store.setLightStillId(if (light) id else null)
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
