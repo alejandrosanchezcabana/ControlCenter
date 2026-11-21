@@ -354,6 +354,7 @@ fun HomeScreen(
                         WallpaperActions(
                             thumbnail = viewModel::wallpaperThumbnail,
                             onDesign = viewModel::setWallpaper,
+                            onFollowTheme = viewModel::followTheme,
                             onPhoto = viewModel::setWallpaper,
                             onMore = viewModel::openWallpaperPicker,
                         )

@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,15 +46,17 @@ import dev.controlcenter.launcher.style.cased
 
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
-    val thumbnail: suspend (DesignWallpaper, widthPx: Int) -> ImageBitmap,
+    val thumbnail: suspend (DesignWallpaper, widthPx: Int, night: Boolean) -> ImageBitmap,
     val onDesign: (DesignWallpaper, WallpaperTarget) -> Unit,
+    val onFollowTheme: (DesignWallpaper) -> Unit,
     val onPhoto: (Uri, WallpaperTarget) -> Unit,
     val onMore: () -> Unit,
 )
 
 /**
  * A row of wallpaper tiles: a photo of your own, the bundled designs, then the system picker.
- * Tapping a tile asks where it goes (home, lock or both).
+ * Tapping a tile asks where it goes (home, lock or both). A design can also follow the theme
+ * on the home screen, switching between its dark and light versions.
  */
 @Composable
 fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
@@ -76,7 +79,11 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
             }) { TileMark("+") }
         }
         items(DesignWallpaper.entries, key = { it.name }) { design ->
-            TargetTile(label = design.label, onTarget = { actions.onDesign(design, it) }) {
+            TargetTile(
+                label = design.label,
+                onTarget = { actions.onDesign(design, it) },
+                onFollowTheme = { actions.onFollowTheme(design) },
+            ) {
                 DesignThumbnail(design, actions)
             }
         }
@@ -86,13 +93,29 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
     }
 }
 
-/** A tile whose tap opens a home / lock / both menu. */
+/** A tile whose tap opens a home / lock / both menu, led by "follow theme" when [onFollowTheme] is given. */
 @Composable
-private fun TargetTile(label: Int, onTarget: (WallpaperTarget) -> Unit, content: @Composable () -> Unit) {
+private fun TargetTile(
+    label: Int,
+    onTarget: (WallpaperTarget) -> Unit,
+    onFollowTheme: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         Tile(label = label, onClick = { menuOpen = true }, content = content)
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onFollowTheme != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(cased(stringResource(R.string.wallpaper_follow_theme)), letterSpacing = LocalLook.current.letterSpacing)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onFollowTheme()
+                    },
+                )
+            }
             for ((target, text) in TARGETS) {
                 DropdownMenuItem(
                     text = { Text(cased(stringResource(text)), letterSpacing = LocalLook.current.letterSpacing) },
@@ -137,8 +160,10 @@ private fun TileMark(mark: String) {
 @Composable
 private fun DesignThumbnail(design: DesignWallpaper, actions: WallpaperActions) {
     val widthPx = with(LocalDensity.current) { TILE_WIDTH.roundToPx() }
-    val thumbnail by produceState<ImageBitmap?>(null, design, widthPx) {
-        value = actions.thumbnail(design, widthPx)
+    // The version a still wallpaper would get now, so the picture matches what tapping it sets.
+    val night = isSystemInDarkTheme()
+    val thumbnail by produceState<ImageBitmap?>(null, design, widthPx, night) {
+        value = actions.thumbnail(design, widthPx, night)
     }
     thumbnail?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
 }
