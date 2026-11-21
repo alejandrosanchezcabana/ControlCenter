@@ -69,9 +69,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Listen first, then read: a theme switch recreates this activity while the theme-following
+        // wallpaper reports its new colours, and a change between a read and a later registration would be lost.
+        wallpaperManager.addOnColorsChangedListener(wallpaperColorsListener, Handler(Looper.getMainLooper()))
         wallpaperColors = wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
         updateTextColour()
-        wallpaperManager.addOnColorsChangedListener(wallpaperColorsListener, Handler(Looper.getMainLooper()))
         lifecycleScope.launch {
             WallpaperStore(this@MainActivity).lightStillId.collect {
                 lightStillId = it
