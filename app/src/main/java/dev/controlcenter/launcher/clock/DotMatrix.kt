@@ -1,6 +1,6 @@
 package dev.controlcenter.launcher.clock
 
-/** 5x7 dot-matrix glyphs for the Industrial clock ('#' = lit dot). */
+/** 5x7 dot-matrix glyphs for the dot-matrix clocks ('#' = lit dot). */
 object DotMatrix {
 
     const val ROWS = 7
@@ -20,16 +20,27 @@ object DotMatrix {
         '8' to listOf(".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."),
         '9' to listOf(".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."),
         ':' to listOf(".", ".", "#", ".", "#", ".", "."),
+        '°' to listOf(".#.", "#.#", ".#.", "...", "...", "...", "..."),
+        '-' to listOf("....", "....", "....", "####", "....", "....", "...."),
     )
 
     /**
      * Glyph rows for [char], or null if it can't be drawn (callers skip it). Digits of any
-     * script (Arabic-Indic, Devanagari, ...) map to their 0-9 glyph.
+     * script (Arabic-Indic, Devanagari, ...) map to their 0-9 glyph, and the minus sign (U+2212)
+     * to the hyphen's.
      */
     fun glyph(char: Char): List<String>? {
         val digit = Character.digit(char, 10)
-        return glyphs[if (digit >= 0) '0' + digit else char]
+        val key = when {
+            digit >= 0 -> '0' + digit
+            char == '\u2212' -> '-'
+            else -> char
+        }
+        return glyphs[key]
     }
+
+    /** Row of the colon's lower dot, the accent in the Transit and Departure board clocks. */
+    const val COLON_ACCENT_ROW = 4
 
     /** Total columns [text] occupies, including gaps between drawable glyphs. */
     fun columns(text: String): Int {
