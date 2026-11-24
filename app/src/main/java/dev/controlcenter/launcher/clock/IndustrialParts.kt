@@ -128,7 +128,7 @@ fun DayBar(hour: Int, modifier: Modifier = Modifier) {
             if (i == hour) {
                 drawRect(IndustrialRed, Offset(x, 0f), Size(segment, size.height))
             } else {
-                val fill = color.copy(alpha = if (i < hour) 0.7f else 0.16f)
+                val fill = if (i < hour) color else color.copy(alpha = 0.18f)
                 drawRect(fill, Offset(x, size.height - low), Size(segment, low))
             }
         }

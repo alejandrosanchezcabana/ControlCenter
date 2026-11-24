@@ -212,14 +212,14 @@ fun ClockHeader(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, singleLine = true,
+                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, singleLine = true, lineHeight = READOUT_LINE,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(12.dp))
                 WeatherPart(
                     weather, actions, fontSize = READOUT_SIZE, singleLine = true, industrial = true,
-                    alpha = READOUT_WEATHER_ALPHA, conditionOnly = true,
+                    alpha = READOUT_WEATHER_ALPHA, conditionOnly = true, lineHeight = READOUT_LINE,
                 )
             }
         }
@@ -264,6 +264,7 @@ private fun DayBarLabels(locale: Locale) {
                 Text(
                     String.format(locale, "%02d", hour),
                     fontSize = 9.sp,
+                    lineHeight = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.sp,
                     color = color,
