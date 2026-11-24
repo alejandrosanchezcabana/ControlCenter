@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper: light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
-2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
+2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -50,7 +50,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   | Industrial | 9dp | ≈135dp | Time, tick rule, date, weather | The dot before the date |
   | Transit | 6dp | ≈62dp | Time, a hairline, then weekday, date and weather on three lines; tick rule under | The colon's lower dot |
   | HUD | 6dp, square pixels | ≈92dp | Time in viewfinder corner brackets, the same readout beside it; a 24-segment day bar under, past hours solid | The current hour on the day bar |
-  | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of panel dots; date and conditions under | The colon's lower dot |
+  | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of unlit panel dots (only when there is a temperature); date and conditions under | The colon's lower dot |
 - **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp (12sp in the Transit, HUD and Departure board readouts), rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
 - **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.

@@ -144,7 +144,7 @@ fun dayBarOffset(hour: Int, width: Float, gap: Float): Float {
 /** A row of unlit panel dots along the bottom of a dot-matrix line, joining two readings. */
 @Composable
 fun DotLeader(pitch: Dp, modifier: Modifier = Modifier) {
-    val color = LocalContentColor.current.copy(alpha = 0.22f)
+    val color = LocalContentColor.current.copy(alpha = unlitAlpha(pitch))
     Canvas(modifier.height(pitch * DotMatrix.ROWS)) {
         val step = pitch.toPx()
         val y = (DotMatrix.ROWS - 0.5f) * step

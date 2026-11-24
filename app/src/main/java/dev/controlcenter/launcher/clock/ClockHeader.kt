@@ -180,7 +180,7 @@ fun ClockHeader(
                     parts.time,
                     Modifier
                         .headerClick(actions.onClock, R.string.clock_label, actions)
-                        .viewfinder(LocalContentColor.current.copy(alpha = 0.6f))
+                        .viewfinder(LocalContentColor.current.copy(alpha = 0.5f))
                         .padding(8.dp),
                     pitch = 6.dp, square = true,
                 )
@@ -255,7 +255,7 @@ private fun Readout(
 /** 00, 06, 12, 18 and 24 under a [DayBar], each at the start of its hour (24 at the end). */
 @Composable
 private fun DayBarLabels(locale: Locale) {
-    val color = LocalContentColor.current.copy(alpha = 0.5f)
+    val color = LocalContentColor.current.copy(alpha = 0.6f)
     val gap = with(LocalDensity.current) { DAY_BAR_GAP.toPx() }
     val hours = listOf(0, 6, 12, 18, 24)
     Layout(
@@ -278,7 +278,8 @@ private fun DayBarLabels(locale: Locale) {
         layout(width, placeables.maxOf { it.height }) {
             placeables.forEachIndexed { i, placeable ->
                 val start = dayBarOffset(hours[i], width.toFloat(), gap).toInt()
-                placeable.placeRelative(start.coerceAtMost(width - placeable.width), 0)
+                // place, not placeRelative: the bar runs left to right in every language.
+                placeable.place(start.coerceAtMost(width - placeable.width), 0)
             }
         }
     }
