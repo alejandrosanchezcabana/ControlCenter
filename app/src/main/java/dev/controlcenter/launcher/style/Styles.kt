@@ -19,6 +19,15 @@ enum class ClockStyle(@param:StringRes val label: Int) {
     Centered(R.string.clock_style_centered),
     Compact(R.string.clock_style_compact),
     Industrial(R.string.clock_style_industrial),
+
+    /** Compact dot-matrix time with a three-line readout beside it, like a station sign. */
+    Transit(R.string.clock_style_transit),
+
+    /** Square-pixel time in a viewfinder frame, with a 24-hour day bar. */
+    Hud(R.string.clock_style_hud),
+
+    /** Time and temperature on one dot-matrix row, like a departures board. */
+    Board(R.string.clock_style_board),
 }
 
 /** How app icons show in favorites and the app list, whatever the look. */

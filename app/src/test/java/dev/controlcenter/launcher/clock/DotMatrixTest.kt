@@ -9,7 +9,7 @@ class DotMatrixTest {
 
     @Test
     fun `every clock character is a well-formed glyph`() {
-        "0123456789:".forEach { char ->
+        "0123456789:°-".forEach { char ->
             val glyph = DotMatrix.glyph(char)!!
             assertEquals("$char rows", DotMatrix.ROWS, glyph.size)
             assertTrue("$char ragged", glyph.all { it.length == glyph.first().length })
@@ -39,5 +39,19 @@ class DotMatrixTest {
         // Arabic-Indic "١٢:٤١" and Devanagari "९"
         assertEquals(DotMatrix.columns("12:41"), DotMatrix.columns("\u0661\u0662:\u0664\u0661"))
         assertEquals(DotMatrix.glyph('9'), DotMatrix.glyph('\u096F'))
+    }
+
+    @Test
+    fun `temperatures can be drawn, including below zero`() {
+        // 5 + 1 + 5 + 1 + 3 (degree)
+        assertEquals(15, DotMatrix.columns("12°"))
+        // 4 (minus) + 1 + 5 + 1 + 3
+        assertEquals(14, DotMatrix.columns("-3°"))
+        assertEquals(DotMatrix.glyph('-'), DotMatrix.glyph('\u2212'))
+    }
+
+    @Test
+    fun `the colon's accent row is lit`() {
+        assertEquals('#', DotMatrix.glyph(':')!![DotMatrix.COLON_ACCENT_ROW].single())
     }
 }

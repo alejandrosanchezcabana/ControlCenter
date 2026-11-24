@@ -70,6 +70,9 @@
     <string name="clock_style_centered">Centered</string>
     <string name="clock_style_compact">Compact</string>
     <string name="clock_style_industrial">Industrial</string>
+    <string name="clock_style_transit">Transit</string>
+    <string name="clock_style_hud">HUD</string>
+    <string name="clock_style_board">Departure board</string>
     <string name="look_default">Default</string>
     <string name="look_text_only">Light</string>
     <string name="look_compact">Compact</string>

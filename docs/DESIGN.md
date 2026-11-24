@@ -33,7 +33,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Faint | content colour (`onBackground`) at 12%; white at 14% in the icon | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
-| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot, the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
+| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot (or its colon or current hour, per style), the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
 
 - The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.
@@ -42,7 +42,15 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Type
 
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
-- **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. The dot pitch is 9dp, and dots have a radius of 0.36 of the pitch.
+- **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. Dots have a radius of 0.36 of the pitch. Unlit dots are 12%, or 9% below a 7dp pitch, where a denser grid would crowd the digits.
+- **Dot-matrix clock styles:** all share the matrix, hairlines and one red mark, and differ in size and layout.
+
+  | Style | Pitch | Height | Layout | Red mark |
+  | --- | --- | --- | --- | --- |
+  | Industrial | 9dp | ≈135dp | Time, tick rule, date, weather | The dot before the date |
+  | Transit | 6dp | ≈62dp | Time, a hairline, then weekday, date and weather on three lines; tick rule under | The colon's lower dot |
+  | HUD | 6dp, square pixels | ≈92dp | Time in viewfinder corner brackets, the same readout beside it; a 24-segment day bar under, past hours solid | The current hour on the day bar |
+  | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of panel dots; date and conditions under | The colon's lower dot |
 - **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp, rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
 - **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.

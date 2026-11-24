@@ -14,5 +14,9 @@ object DateText {
 
     /** "Saturday 14th of November". */
     fun english(weekday: String, day: Int, month: String): String =
-        "$weekday $day${ordinalSuffix(day)} of $month"
+        "$weekday ${englishDayMonth(day, month)}"
+
+    /** "14th of November", the date without its weekday. */
+    fun englishDayMonth(day: Int, month: String): String =
+        "$day${ordinalSuffix(day)} of $month"
 }
