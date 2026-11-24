@@ -198,8 +198,9 @@ fun ClockHeader(
                     parts.time, Modifier.headerClick(actions.onClock, R.string.clock_label, actions),
                     pitch = BOARD_PITCH, accentColon = true,
                 )
-                DotLeader(BOARD_PITCH, Modifier.weight(1f))
+                // The leader joins time and temperature; with no temperature there's nothing to join.
                 if (weather is WeatherUi.Ready) {
+                    DotLeader(BOARD_PITCH, Modifier.weight(1f))
                     DotMatrixText(
                         stringResource(R.string.weather_temperature, weather.temperature),
                         Modifier.headerClick(actions.onWeather, R.string.weather_label, actions),

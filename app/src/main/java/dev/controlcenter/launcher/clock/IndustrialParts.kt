@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -106,8 +107,8 @@ fun Modifier.viewfinder(color: Color, arm: Dp = 8.dp): Modifier = drawBehind {
         Offset(h, ht - h) to Offset(1f, -1f),
         Offset(w - h, ht - h) to Offset(-1f, -1f),
     ).forEach { (corner, dir) ->
-        drawLine(color, corner, corner + Offset(dir.x * a, 0f), stroke)
-        drawLine(color, corner, corner + Offset(0f, dir.y * a), stroke)
+        drawLine(color, corner, corner + Offset(dir.x * a, 0f), stroke, StrokeCap.Square)
+        drawLine(color, corner, corner + Offset(0f, dir.y * a), stroke, StrokeCap.Square)
     }
 }
 
