@@ -237,13 +237,23 @@ private fun Readout(
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
+    val color = LocalContentColor.current
     Column(modifier) {
-        listOf(parts.weekday, parts.dayMonth).forEach { line ->
-            Part(
-                line.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, singleLine = true, lineHeight = READOUT_LINE,
-                fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
-            )
+        // Weekday and date are one calendar target, one TalkBack stop.
+        Column(Modifier.headerClick(actions.onCalendar, R.string.calendar_label, actions)) {
+            listOf(parts.weekday, parts.dayMonth).forEach { line ->
+                Text(
+                    text = line.uppercase(locale),
+                    fontSize = READOUT_SIZE,
+                    lineHeight = READOUT_LINE,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = INDUSTRIAL_TRACKING,
+                    color = color.copy(alpha = color.alpha * SECONDARY_ALPHA),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         WeatherPart(
             weather, actions, fontSize = READOUT_SIZE, singleLine = true, industrial = true,
