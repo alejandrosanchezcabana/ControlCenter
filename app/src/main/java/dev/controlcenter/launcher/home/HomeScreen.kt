@@ -655,7 +655,7 @@ private fun EntryRow(
             actions = actions,
             fontSize = fontSize,
             canUninstall = canUninstall(entry.app),
-            tagChip = AppTags.chip(appTags[entry.app.key].orEmpty()),
+            tags = AppTags.shown(appTags[entry.app.key].orEmpty()),
         )
         is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag)
     }
@@ -678,7 +678,7 @@ private fun TagApps(
                 actions = actions,
                 fontSize = LocalLook.current.listSize,
                 canUninstall = canUninstall(app),
-                tagChip = AppTags.chip(appTags[app.key].orEmpty(), except = tag.name),
+                tags = AppTags.shown(appTags[app.key].orEmpty(), except = tag.name),
             )
         }
     }

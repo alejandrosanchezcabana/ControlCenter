@@ -33,7 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -85,8 +88,8 @@ fun AppRow(
     canUninstall: Boolean = false,
     canMoveUp: Boolean = true,
     canMoveDown: Boolean = true,
-    /** The app's tags as shown after its label; null shows none. */
-    tagChip: AppTags.Chip? = null,
+    /** Tags shown as chips after the label, as many as fit. */
+    tags: List<String> = emptyList(),
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
@@ -133,22 +136,13 @@ fun AppRow(
                 AppIcon(app, icons, look.iconSize, mono = look.icons == IconStyle.Mono)
                 Spacer(Modifier.width(16.dp))
             }
-            Text(
-                text = if (look.uppercase) app.label.uppercase(locale) else app.label,
+            LabelAndTags(
+                label = if (look.uppercase) app.label.uppercase(locale) else app.label,
+                tags = tags,
                 fontSize = fontSize,
-                fontWeight = look.labelWeight,
-                letterSpacing = look.letterSpacing,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // Gives way before the tag and the dot do.
-                modifier = Modifier.weight(1f, fill = false),
+                notified = NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current,
+                modifier = Modifier.weight(1f),
             )
-            tagChip?.let { TagChip(it, fontSize) }
-            if (NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current) {
-                Spacer(Modifier.width(10.dp))
-                // The accent marks something live: here, an unread notification.
-                Box(Modifier.size(NOTIFICATION_DOT).background(MaterialTheme.colorScheme.primary, CircleShape))
-            }
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -221,36 +215,97 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
     )
 }
 
-/** An app's first tag as a small outlined chip, then how many more it has. */
+/**
+ * The app's label, then its tags as chips, then the notification dot, on one line. The label keeps
+ * its full width while it can: the tags that don't fit after it collapse into "+N". Only when even
+ * the first tag (and its "+N") doesn't fit does the label give way, so a tag always shows. The dot
+ * never gives way.
+ */
 @Composable
-private fun TagChip(chip: AppTags.Chip, labelSize: TextUnit) {
+private fun LabelAndTags(label: String, tags: List<String>, fontSize: TextUnit, notified: Boolean, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val content = LocalContentColor.current
-    val size = labelSize * TAG_CHIP_SCALE
-    Spacer(Modifier.width(10.dp))
+    val accent = MaterialTheme.colorScheme.primary
+    val chipSize = fontSize * TAG_CHIP_SCALE
+    val chipTexts = tags.map { "#" + cased(it) }
+    SubcomposeLayout(modifier) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val maxWidth = constraints.maxWidth
+        val lead = TAG_LEAD.roundToPx()
+        val gap = TAG_GAP.roundToPx()
+
+        val dot = if (notified) {
+            // The accent marks something live: here, an unread notification.
+            subcompose("dot") { Box(Modifier.size(NOTIFICATION_DOT).background(accent, CircleShape)) }.single().measure(loose)
+        } else {
+            null
+        }
+        val dotWidth = dot?.let { lead + it.width } ?: 0
+        val chips = chipTexts.mapIndexed { i, text ->
+            subcompose("tag$i") { TagChip(text, chipSize, content) }.single().measure(loose)
+        }
+        val mores = HashMap<Int, Placeable>()
+        fun more(hidden: Int): Placeable = mores.getOrPut(hidden) {
+            subcompose("more$hidden") {
+                Text(text = "+$hidden", fontSize = chipSize, letterSpacing = look.letterSpacing, color = content.copy(alpha = 0.6f), maxLines = 1)
+            }.single().measure(loose)
+        }
+
+        val n = chips.size
+        val leastTags = if (n == 0) 0 else lead + chips[0].width + if (n > 1) gap + more(n - 1).width else 0
+        val text = subcompose("label") {
+            Text(
+                text = label,
+                fontSize = fontSize,
+                fontWeight = look.labelWeight,
+                letterSpacing = look.letterSpacing,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }.single().measure(loose.copy(maxWidth = (maxWidth - dotWidth - leastTags).coerceAtLeast(0)))
+        val shown = AppTags.fit(chips.map { it.width }, { more(it).width }, maxWidth - dotWidth - text.width - lead, gap)
+
+        val placed = buildList {
+            add(text to 0)
+            chips.take(shown).forEachIndexed { i, chip -> add(chip to if (i == 0) lead else gap) }
+            if (shown < n) add(more(n - shown) to gap)
+            dot?.let { add(it to lead) }
+        }
+        val width = placed.sumOf { (p, before) -> before + p.width }.coerceIn(constraints.minWidth, maxWidth)
+        val height = placed.maxOf { it.first.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            var x = 0
+            placed.forEach { (p, before) ->
+                x += before
+                p.placeRelative(x, (height - p.height) / 2)
+                x += p.width
+            }
+        }
+    }
+}
+
+/** One tag as a small outlined chip, capped so one long tag can't take the row. */
+@Composable
+private fun TagChip(text: String, fontSize: TextUnit, content: Color) {
     Text(
-        text = "#" + cased(chip.name),
-        fontSize = size,
-        letterSpacing = look.letterSpacing,
+        text = text,
+        fontSize = fontSize,
+        letterSpacing = LocalLook.current.letterSpacing,
         color = content.copy(alpha = 0.75f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        // Unweighted, so it's measured before the label: capped so a long tag can't push out the
-        // label, the +N or the notification dot.
         modifier = Modifier
             .widthIn(max = TAG_CHIP_MAX_WIDTH)
             .border(1.dp, content.copy(alpha = 0.4f), TAG_CHIP_SHAPE)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     )
-    if (chip.more > 0) {
-        Spacer(Modifier.width(6.dp))
-        Text(text = "+${chip.more}", fontSize = size, letterSpacing = look.letterSpacing, color = content.copy(alpha = 0.6f), maxLines = 1)
-    }
 }
 
 private const val TAG_CHIP_SCALE = 0.65f
 private val TAG_CHIP_MAX_WIDTH = 112.dp
 private val TAG_CHIP_SHAPE = RoundedCornerShape(2.dp)
+private val TAG_LEAD = 10.dp
+private val TAG_GAP = 6.dp
 private val SHORTCUT_ICON_SIZE = 20.dp
 private val NOTIFICATION_DOT = 6.dp
 private const val SHORTCUTS_TIMEOUT_MS = 300L

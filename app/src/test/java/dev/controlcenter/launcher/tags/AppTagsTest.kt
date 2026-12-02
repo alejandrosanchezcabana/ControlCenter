@@ -58,16 +58,30 @@ class AppTagsTest {
     }
 
     @Test
-    fun `chip shows the first tag and counts the rest`() {
-        assertEquals(null, AppTags.chip(emptyList()))
-        assertEquals(AppTags.Chip("Car", 0), AppTags.chip(listOf("Car")))
-        assertEquals(AppTags.Chip("Finance", 2), AppTags.chip(listOf("Finance", "Travel", "Work")))
+    fun `shown leaves out the open tag, matched like any tag`() {
+        assertEquals(listOf("Finance", "Travel"), AppTags.shown(listOf("Finance", "Travel")))
+        assertEquals(emptyList<String>(), AppTags.shown(listOf("Car"), except = "car "))
+        assertEquals(listOf("Travel"), AppTags.shown(listOf("Finance", "Travel"), except = "FINANCE"))
+    }
+
+    private val more = { hidden: Int -> 10 + hidden }
+
+    @Test
+    fun `fit shows every chip that fits`() {
+        assertEquals(0, AppTags.fit(emptyList(), more, 100, 5))
+        assertEquals(3, AppTags.fit(listOf(20, 20, 20), more, 70, 5))
     }
 
     @Test
-    fun `chip leaves out the open tag, matched like any tag`() {
-        assertEquals(null, AppTags.chip(listOf("Car"), except = "car "))
-        assertEquals(AppTags.Chip("Travel", 0), AppTags.chip(listOf("Finance", "Travel"), except = "FINANCE"))
-        assertEquals(AppTags.Chip("Finance", 0), AppTags.chip(listOf("Finance", "Travel"), except = "Travel"))
+    fun `fit leaves room for the plus count`() {
+        // Two chips fit alone (45) but not with "+1" (45 + 5 + 11 = 61), so one shows, then "+2".
+        assertEquals(1, AppTags.fit(listOf(20, 20, 20), more, 60, 5))
+        assertEquals(2, AppTags.fit(listOf(20, 20, 20), more, 61, 5))
+    }
+
+    @Test
+    fun `fit always shows the first chip`() {
+        assertEquals(1, AppTags.fit(listOf(80, 20), more, 10, 5))
+        assertEquals(1, AppTags.fit(listOf(80), more, 0, 5))
     }
 }
