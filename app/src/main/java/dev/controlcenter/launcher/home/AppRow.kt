@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -233,7 +234,11 @@ private fun TagChip(chip: AppTags.Chip, labelSize: TextUnit) {
         letterSpacing = look.letterSpacing,
         color = content.copy(alpha = 0.75f),
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        // Unweighted, so it's measured before the label: capped so a long tag can't push out the
+        // label, the +N or the notification dot.
         modifier = Modifier
+            .widthIn(max = TAG_CHIP_MAX_WIDTH)
             .border(1.dp, content.copy(alpha = 0.4f), TAG_CHIP_SHAPE)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     )
@@ -244,6 +249,7 @@ private fun TagChip(chip: AppTags.Chip, labelSize: TextUnit) {
 }
 
 private const val TAG_CHIP_SCALE = 0.65f
+private val TAG_CHIP_MAX_WIDTH = 112.dp
 private val TAG_CHIP_SHAPE = RoundedCornerShape(2.dp)
 private val SHORTCUT_ICON_SIZE = 20.dp
 private val NOTIFICATION_DOT = 6.dp
