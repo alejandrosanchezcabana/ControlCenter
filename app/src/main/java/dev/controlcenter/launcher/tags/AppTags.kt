@@ -74,17 +74,28 @@ object AppTags {
         return byId.values.map { (name, keys) -> Tag(name, keys) }
     }
 
-    /** What an app row shows of its tags: the first one, and how many more there are. */
-    data class Chip(val name: String, val more: Int)
+    /**
+     * The tags an app row shows for an app with tags [names], leaving out [except] (the tag whose
+     * apps are open, which every row there has).
+     */
+    fun shown(names: List<String>, except: String? = null): List<String> {
+        val exceptId = except?.let(::id) ?: return names
+        return names.filterNot { id(it) == exceptId }
+    }
 
     /**
-     * The chip for an app with tags [names], leaving out [except] (the tag whose apps are open, which
-     * every row there has). Null when nothing is left to show.
+     * How many tag chips of [widths] fit, in order, in [available] width with [gap] between items.
+     * When some are left out, a "+N" of width [moreWidth] (N hidden) follows the last one shown and
+     * must fit too. At least one shows when there are any: the label makes room for it.
      */
-    fun chip(names: List<String>, except: String? = null): Chip? {
-        val exceptId = except?.let(::id)
-        val shown = names.filterNot { id(it) == exceptId }
-        return shown.firstOrNull()?.let { Chip(it, shown.size - 1) }
+    fun fit(widths: List<Int>, moreWidth: (hidden: Int) -> Int, available: Int, gap: Int): Int {
+        val n = widths.size
+        for (k in n downTo 2) {
+            val chips = widths.subList(0, k).sum() + (k - 1) * gap
+            val more = if (k < n) gap + moreWidth(n - k) else 0
+            if (chips + more <= available) return k
+        }
+        return minOf(n, 1)
     }
 
     private fun distinct(names: List<String>): List<String> =
