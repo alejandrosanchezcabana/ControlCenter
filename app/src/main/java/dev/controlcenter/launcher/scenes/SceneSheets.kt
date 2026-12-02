@@ -590,7 +590,7 @@ private fun minutesText(minutes: Int) = "%d:%02d".format(java.util.Locale.ROOT, 
 // --- Rows ---
 
 @Composable
-private fun Title(text: String) {
+internal fun Title(text: String) {
     Text(
         text = cased(text),
         style = MaterialTheme.typography.titleMedium,
@@ -624,7 +624,7 @@ private fun LazyListScope.header(key: String, label: Int) {
 }
 
 @Composable
-private fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -744,7 +744,7 @@ private fun MenuItem(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NameField(
+internal fun NameField(
     label: String,
     button: String,
     onSubmit: (String) -> Unit,

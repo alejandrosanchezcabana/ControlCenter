@@ -52,6 +52,8 @@ import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.LookStyle
 import dev.controlcenter.launcher.style.StyleSettings
 import dev.controlcenter.launcher.style.StyleStore
+import dev.controlcenter.launcher.tags.AppTags
+import dev.controlcenter.launcher.tags.TagStore
 import dev.controlcenter.launcher.wallpaper.DesignWallpaper
 import dev.controlcenter.launcher.wallpaper.WallpaperRepository
 import dev.controlcenter.launcher.wallpaper.WallpaperTarget
@@ -80,7 +82,12 @@ enum class HomeMode { Favorites, AllApps }
 data class HomeState(
     /** Null until the first app list has loaded. */
     val apps: List<AppInfo>? = null,
-    val sections: List<Pair<Char, List<AppInfo>>> = emptyList(),
+    /** The all-apps list: apps and tags together, by letter. */
+    val sections: List<Pair<Char, List<ListEntry>>> = emptyList(),
+    /** Tags that at least one installed app has. */
+    val tags: List<ListEntry.Tag> = emptyList(),
+    /** Each app's tags, by app key. */
+    val appTags: Map<String, List<String>> = emptyMap(),
     /** What the favorites list shows: Always plus the scenes that are on, or the override scene. */
     val favorites: List<AppInfo> = emptyList(),
     /** The group each shown favorite is under, for Move up and Move down. */
@@ -124,6 +131,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopMedia() = media.stop()
     private val sceneStore = SceneStore(application)
+    private val tagStore = TagStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
     private val styleStore = StyleStore(application)
@@ -181,6 +189,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val mode = MutableStateFlow(HomeMode.Favorites)
 
+    /** The tag whose apps are shown (by [ListEntry.Tag.id]), over the list or the search results. */
+    var openTag by mutableStateOf<String?>(null)
+        private set
+
     private val _resets = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Fires when the UI should go back to its resting state (Home pressed, app launched). */
@@ -225,9 +237,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val state: StateFlow<HomeState> =
-        combine(apps, scenes, clock, signals, mode) { apps, stored, now, signals, mode ->
+        combine(combine(apps, tagStore.tags, ::Pair), scenes, clock, signals, mode) { (apps, savedTags), stored, now, signals, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
+            val tags = AppTags.group(savedTags, all.map { it.key }).map { tag ->
+                ListEntry.Tag(tag.name, tag.appKeys.map(byKey::getValue))
+            }
+            val appEntries: List<ListEntry> = all.map(ListEntry::App)
+            // The apps come sorted; tags only need fitting in.
+            val entries = if (tags.isEmpty()) appEntries else AppIndex.sort(appEntries + tags, ListEntry::label)
             val config = stored?.config ?: Scenes.migrate(emptyList())
             val states = Scenes.states(config, now.toLocalDateTime(), signals)
             val overrideId = stored?.override?.takeIf {
@@ -237,7 +255,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             HomeState(
                 // Nothing to show until both the apps and the favorites have loaded.
                 apps = apps.takeIf { stored != null },
-                sections = AppIndex.sections(all, AppInfo::label),
+                sections = AppIndex.sections(entries, ListEntry::label),
+                tags = tags,
+                appTags = savedTags,
                 favorites = shown.map { byKey.getValue(it.key) },
                 favoriteGroups = shown.associate { it.key to it.groupId },
                 mode = mode,
@@ -466,17 +486,42 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openWeather() = shortcuts.openWeather()
 
+    /** Typing leaves an open tag, so the results show. */
     fun onQueryChange(value: String) {
+        if (value != query) openTag = null
         query = value
+    }
+
+    fun showTag(tag: ListEntry.Tag) {
+        openTag = tag.id
+    }
+
+    fun closeTag() {
+        openTag = null
+    }
+
+    fun addTag(app: AppInfo, name: String) {
+        viewModelScope.launch { tagStore.add(app.key, name) }
+    }
+
+    fun removeTag(app: AppInfo, name: String) {
+        viewModelScope.launch { tagStore.remove(app.key, name) }
+    }
+
+    /** Removes the tag from every app. */
+    fun deleteTag(tag: ListEntry.Tag) {
+        if (openTag == tag.id) openTag = null
+        viewModelScope.launch { tagStore.delete(tag.name) }
     }
 
     fun showAllApps() {
         mode.value = HomeMode.AllApps
     }
 
-    /** Back: clear the search first, then leave the all-apps list. */
+    /** Back: close an open tag, then clear the search, then leave the all-apps list. */
     fun back() {
         when {
+            openTag != null -> openTag = null
             query.isNotEmpty() -> query = ""
             else -> mode.value = HomeMode.Favorites
         }
@@ -484,6 +529,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun reset() {
         query = ""
+        openTag = null
         mode.value = HomeMode.Favorites
         _resets.tryEmit(Unit)
     }

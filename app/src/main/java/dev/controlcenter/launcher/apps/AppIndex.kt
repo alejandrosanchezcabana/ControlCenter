@@ -52,19 +52,27 @@ object AppIndex {
 
     /**
      * Matches [query] against labels, ignoring case and accents. Labels starting with the
-     * query come first, then labels with a word starting with it, then any other match.
+     * query come first, then labels with a word starting with it, then any other match, then
+     * items with an [aliases] entry (such as a tag) that has a word starting with it.
      * Order within each group follows [items].
      */
-    fun <T> search(items: List<T>, query: String, label: (T) -> String): List<T> {
+    fun <T> search(
+        items: List<T>,
+        query: String,
+        aliases: (T) -> List<String> = { emptyList() },
+        label: (T) -> String,
+    ): List<T> {
         val q = normalize(query.trim())
         if (q.isEmpty()) return emptyList()
+        fun hasWord(text: String) = text.split(wordSeparator).any { it.startsWith(q) }
         return items
             .mapNotNull { item ->
                 val name = normalize(label(item))
                 val rank = when {
                     name.startsWith(q) -> 0
-                    name.split(wordSeparator).any { it.startsWith(q) } -> 1
+                    hasWord(name) -> 1
                     name.contains(q) -> 2
+                    aliases(item).any { hasWord(normalize(it)) } -> 3
                     else -> return@mapNotNull null
                 }
                 rank to item

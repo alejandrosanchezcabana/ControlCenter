@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,6 +86,7 @@ import dev.controlcenter.launcher.scenes.SceneActions
 import dev.controlcenter.launcher.scenes.SceneSwitcher
 import dev.controlcenter.launcher.scenes.ScenesSettings
 import dev.controlcenter.launcher.style.cased
+import dev.controlcenter.launcher.tags.TagsSheet
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperBlur
 import dev.controlcenter.launcher.widgets.AddTarget
@@ -141,6 +143,8 @@ fun HomeScreen(
     var stylePickerOpen by rememberSaveable { mutableStateOf(false) }
     // The app whose Favorites… sheet is open, by key.
     var favoritesFor by rememberSaveable { mutableStateOf<String?>(null) }
+    // The app whose Tags… sheet is open, by key.
+    var tagsFor by rememberSaveable { mutableStateOf<String?>(null) }
     var sceneSwitcherOpen by rememberSaveable { mutableStateOf(false) }
     var scenesOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
@@ -149,8 +153,23 @@ fun HomeScreen(
     }
     val focusManager = LocalFocusManager.current
     // Computed here from the live query so results never lag the text field.
-    val results = remember(state.apps, viewModel.query) {
-        AppIndex.search(state.apps.orEmpty(), viewModel.query, AppInfo::label)
+    val searchable = remember(state.tags, state.apps) { state.tags + state.apps.orEmpty().map(ListEntry::App) }
+    val results = remember(searchable, state.appTags, viewModel.query) {
+        AppIndex.search(
+            items = searchable,
+            query = viewModel.query,
+            aliases = { entry -> (entry as? ListEntry.App)?.let { state.appTags[it.app.key] }.orEmpty() },
+            label = ListEntry::label,
+        )
+    }
+    val openTag = viewModel.openTag?.let { id -> state.tags.firstOrNull { it.id == id } }
+    // A tag that's gone (removed from its last app, or its apps uninstalled) closes.
+    LaunchedEffect(viewModel.openTag, openTag, state.apps) {
+        if (viewModel.openTag != null && openTag == null && state.apps != null) viewModel.closeTag()
+    }
+    val onOpenTag = { tag: ListEntry.Tag ->
+        focusManager.clearFocus()
+        viewModel.showTag(tag)
     }
     val allAppsListState = rememberLazyListState()
 
@@ -158,6 +177,7 @@ fun HomeScreen(
         viewModel.resets.collect {
             stylePickerOpen = false
             favoritesFor = null
+            tagsFor = null
             sceneSwitcherOpen = false
             scenesOpen = false
             widgets.closePicker()
@@ -180,7 +200,7 @@ fun HomeScreen(
             scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
             return@BackHandler
         }
-        if (viewModel.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
+        if (viewModel.openTag == null && viewModel.query.isEmpty() && state.mode == HomeMode.Favorites) return@BackHandler
         if (viewModel.query.isNotEmpty()) focusManager.clearFocus()
         viewModel.back()
     }
@@ -188,6 +208,7 @@ fun HomeScreen(
     val actions = AppActions(
         onLaunch = viewModel::launch,
         onFavorites = { favoritesFor = it.key },
+        onTags = { tagsFor = it.key },
         onAppInfo = viewModel::openAppInfo,
         onUninstall = viewModel::uninstall,
         shortcuts = viewModel::shortcuts,
@@ -256,7 +277,7 @@ fun HomeScreen(
                         // Resting state only: the all-apps list and search results get the full height.
                         // While a finger is on the rail the header stays, so the rail doesn't grow
                         // under the finger and land on another letter; it hides on release.
-                        if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty()) || railHoldsLayout) {
+                        if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null) || railHoldsLayout) {
                             ClockHeader(
                                 style = style.clock,
                                 weather = weather,
@@ -294,14 +315,16 @@ fun HomeScreen(
                         Row(Modifier.weight(1f)) {
                             Box(Modifier.weight(1f).fillMaxSize()) {
                                 when {
-                                    viewModel.query.isNotBlank() -> SearchResults(results, state, viewModel.icons, actions, viewModel::canUninstall)
-                                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState)
+                                    openTag != null -> TagApps(openTag, viewModel.icons, actions, viewModel::canUninstall)
+                                    viewModel.query.isNotBlank() -> SearchResults(results, viewModel.icons, actions, viewModel::canUninstall, onOpenTag, viewModel::deleteTag)
+                                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
                                     else -> FavoritesList(
                                         state = state,
                                         icons = viewModel.icons,
                                         actions = AppActions(
                                             onLaunch = actions.onLaunch,
                                             onFavorites = actions.onFavorites,
+                                            onTags = actions.onTags,
                                             onAppInfo = actions.onAppInfo,
                                             onUninstall = actions.onUninstall,
                                             shortcuts = actions.shortcuts,
@@ -320,7 +343,8 @@ fun HomeScreen(
                                 onTouching = { touching ->
                                     // Only hold a layout that has the header: from search or the
                                     // list there is nothing to keep.
-                                    railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty()
+                                    railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty() &&
+                                        viewModel.openTag == null
                                 },
                                 onLetter = { letter ->
                                     val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
@@ -336,7 +360,13 @@ fun HomeScreen(
                         SearchField(
                             query = viewModel.query,
                             onQueryChange = viewModel::onQueryChange,
-                            onGo = { results.firstOrNull()?.let(viewModel::launch) },
+                            onGo = {
+                                when (val first = results.firstOrNull()) {
+                                    is ListEntry.App -> viewModel.launch(first.app)
+                                    is ListEntry.Tag -> onOpenTag(first)
+                                    null -> Unit
+                                }
+                            },
                         )
                     }
                 }
@@ -399,6 +429,22 @@ fun HomeScreen(
                         config = state.scenes,
                         actions = sceneActions,
                         onDismiss = { favoritesFor = null },
+                    )
+                }
+            }
+            tagsFor?.let { key ->
+                val app = state.apps?.firstOrNull { it.key == key }
+                if (app == null) {
+                    // Uninstalled while its sheet was open, or still loading after a restart.
+                    if (state.apps != null) tagsFor = null
+                } else {
+                    TagsSheet(
+                        appLabel = app.label,
+                        tags = state.appTags[key].orEmpty(),
+                        allTags = remember(state.tags) { state.tags.map { it.name }.sortedWith(String.CASE_INSENSITIVE_ORDER) },
+                        onAdd = { viewModel.addTag(app, it) },
+                        onRemove = { viewModel.removeTag(app, it) },
+                        onDismiss = { tagsFor = null },
                     )
                 }
             }
@@ -492,12 +538,12 @@ private val INDICATOR_SPACE = 16.dp
 /** Per second: a release this fast counts as a flick. Matches Compose's pager default. */
 private val MIN_FLING_VELOCITY = 400.dp
 
-/** Index of [letter]'s header in [AllAppsList]: each section is one header plus its apps. */
-private fun sectionStartIndex(sections: List<Pair<Char, List<AppInfo>>>, letter: Char): Int {
+/** Index of [letter]'s header in [AllAppsList]: each section is one header plus its entries. */
+private fun sectionStartIndex(sections: List<Pair<Char, List<ListEntry>>>, letter: Char): Int {
     var index = 0
-    for ((sectionLetter, apps) in sections) {
+    for ((sectionLetter, entries) in sections) {
         if (sectionLetter == letter) return index
-        index += 1 + apps.size
+        index += 1 + entries.size
     }
     return 0
 }
@@ -564,43 +610,57 @@ private fun AllAppsList(
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
     listState: LazyListState,
+    onOpenTag: (ListEntry.Tag) -> Unit,
+    onDeleteTag: (ListEntry.Tag) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-        state.sections.forEach { (letter, apps) ->
+        state.sections.forEach { (letter, entries) ->
             item(key = "header-$letter") {
-                SectionHeader(letter)
+                SectionHeader(letter.toString())
             }
-            items(apps, key = { it.key }) { app ->
-                AppRow(
-                    app, icons,
-                    actions = actions,
-                    fontSize = LocalLook.current.listSize,
-                    canUninstall = canUninstall(app),
-                )
+            items(entries, key = { it.key }) { entry ->
+                EntryRow(entry, icons, actions, canUninstall, LocalLook.current.listSize, onOpenTag, onDeleteTag)
             }
         }
     }
 }
 
 @Composable
-private fun SearchResults(
-    results: List<AppInfo>,
-    state: HomeState,
+private fun EntryRow(
+    entry: ListEntry,
+    icons: IconCache,
+    actions: AppActions,
+    canUninstall: (AppInfo) -> Boolean,
+    fontSize: TextUnit,
+    onOpenTag: (ListEntry.Tag) -> Unit,
+    onDeleteTag: (ListEntry.Tag) -> Unit,
+) {
+    when (entry) {
+        is ListEntry.App -> AppRow(
+            entry.app, icons,
+            actions = actions,
+            fontSize = fontSize,
+            canUninstall = canUninstall(entry.app),
+        )
+        is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag)
+    }
+}
+
+/** An open tag: its name, then its apps. */
+@Composable
+private fun TagApps(
+    tag: ListEntry.Tag,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
 ) {
-    if (results.isEmpty()) {
-        Hint(stringResource(R.string.no_results))
-        return
-    }
-    // Best match sits at the bottom, next to the search field.
-    LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-        items(results, key = { it.key }) { app ->
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item(key = "header") { SectionHeader("# " + cased(tag.name)) }
+        items(tag.apps, key = { it.key }) { app ->
             AppRow(
                 app, icons,
                 actions = actions,
-                fontSize = LocalLook.current.favoriteSize,
+                fontSize = LocalLook.current.listSize,
                 canUninstall = canUninstall(app),
             )
         }
@@ -608,14 +668,35 @@ private fun SearchResults(
 }
 
 @Composable
-private fun SectionHeader(letter: Char) {
+private fun SearchResults(
+    results: List<ListEntry>,
+    icons: IconCache,
+    actions: AppActions,
+    canUninstall: (AppInfo) -> Boolean,
+    onOpenTag: (ListEntry.Tag) -> Unit,
+    onDeleteTag: (ListEntry.Tag) -> Unit,
+) {
+    if (results.isEmpty()) {
+        Hint(stringResource(R.string.no_results))
+        return
+    }
+    // Best match sits at the bottom, next to the search field.
+    LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
+        items(results, key = { it.key }) { entry ->
+            EntryRow(entry, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
     val look = LocalLook.current
     val color = LocalContentColor.current.copy(alpha = 0.6f)
     Row(
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = letter.toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (look.rules) {
             Spacer(Modifier.width(12.dp))
             TickRule(Modifier.weight(1f), color = color.copy(alpha = 0.3f))

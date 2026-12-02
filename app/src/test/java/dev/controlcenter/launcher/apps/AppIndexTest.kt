@@ -48,4 +48,13 @@ class AppIndexTest {
         assertEquals(emptyList<String>(), AppIndex.search(apps, "  ") { it })
         assertEquals(emptyList<String>(), AppIndex.search(apps, "xyz") { it })
     }
+
+    @Test
+    fun `search matches aliases after every label match`() {
+        val apps = sort("Snapseed", "Revolut", "Trade Republic", "Stocard")
+        val tags = mapOf("Revolut" to listOf("Money"), "Trade Republic" to listOf("Stock apps"))
+        val found = AppIndex.search(apps, "sto", { tags[it].orEmpty() }) { it }
+        assertEquals(listOf("Stocard", "Trade Republic"), found)
+        assertEquals(listOf("Revolut"), AppIndex.search(apps, "mon", { tags[it].orEmpty() }) { it })
+    }
 }
