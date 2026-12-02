@@ -74,6 +74,19 @@ object AppTags {
         return byId.values.map { (name, keys) -> Tag(name, keys) }
     }
 
+    /** What an app row shows of its tags: the first one, and how many more there are. */
+    data class Chip(val name: String, val more: Int)
+
+    /**
+     * The chip for an app with tags [names], leaving out [except] (the tag whose apps are open, which
+     * every row there has). Null when nothing is left to show.
+     */
+    fun chip(names: List<String>, except: String? = null): Chip? {
+        val exceptId = except?.let(::id)
+        val shown = names.filterNot { id(it) == exceptId }
+        return shown.firstOrNull()?.let { Chip(it, shown.size - 1) }
+    }
+
     private fun distinct(names: List<String>): List<String> =
         names.map(::clean).filter { it.isNotEmpty() }.distinctBy(::id)
 }
