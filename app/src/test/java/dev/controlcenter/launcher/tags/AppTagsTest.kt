@@ -56,4 +56,18 @@ class AppTagsTest {
         )
         assertEquals(emptyList<AppTags.Tag>(), AppTags.group(tags, listOf("x")))
     }
+
+    @Test
+    fun `chip shows the first tag and counts the rest`() {
+        assertEquals(null, AppTags.chip(emptyList()))
+        assertEquals(AppTags.Chip("Car", 0), AppTags.chip(listOf("Car")))
+        assertEquals(AppTags.Chip("Finance", 2), AppTags.chip(listOf("Finance", "Travel", "Work")))
+    }
+
+    @Test
+    fun `chip leaves out the open tag, matched like any tag`() {
+        assertEquals(null, AppTags.chip(listOf("Car"), except = "car "))
+        assertEquals(AppTags.Chip("Travel", 0), AppTags.chip(listOf("Finance", "Travel"), except = "FINANCE"))
+        assertEquals(AppTags.Chip("Finance", 0), AppTags.chip(listOf("Finance", "Travel"), except = "Travel"))
+    }
 }

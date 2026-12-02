@@ -3,6 +3,8 @@ package dev.controlcenter.launcher.home
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -47,6 +50,7 @@ import dev.controlcenter.launcher.style.IconStyle
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.Look
 import dev.controlcenter.launcher.style.cased
+import dev.controlcenter.launcher.tags.AppTags
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -81,6 +85,8 @@ fun AppRow(
     canUninstall: Boolean = false,
     canMoveUp: Boolean = true,
     canMoveDown: Boolean = true,
+    /** The app's tags as shown after its label; null shows none. */
+    tagChip: AppTags.Chip? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
@@ -134,9 +140,10 @@ fun AppRow(
                 letterSpacing = look.letterSpacing,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                // Gives way before the dot does.
+                // Gives way before the tag and the dot do.
                 modifier = Modifier.weight(1f, fill = false),
             )
+            tagChip?.let { TagChip(it, fontSize) }
             if (NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current) {
                 Spacer(Modifier.width(10.dp))
                 // The accent marks something live: here, an unread notification.
@@ -214,6 +221,36 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
     )
 }
 
+/** An app's first tag as a small outlined chip, then how many more it has. */
+@Composable
+private fun TagChip(chip: AppTags.Chip, labelSize: TextUnit) {
+    val look = LocalLook.current
+    val content = LocalContentColor.current
+    val size = labelSize * TAG_CHIP_SCALE
+    Spacer(Modifier.width(10.dp))
+    Text(
+        text = "#" + cased(chip.name),
+        fontSize = size,
+        letterSpacing = look.letterSpacing,
+        color = content.copy(alpha = 0.75f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        // Unweighted, so it's measured before the label: capped so a long tag can't push out the
+        // label, the +N or the notification dot.
+        modifier = Modifier
+            .widthIn(max = TAG_CHIP_MAX_WIDTH)
+            .border(1.dp, content.copy(alpha = 0.4f), TAG_CHIP_SHAPE)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    )
+    if (chip.more > 0) {
+        Spacer(Modifier.width(6.dp))
+        Text(text = "+${chip.more}", fontSize = size, letterSpacing = look.letterSpacing, color = content.copy(alpha = 0.6f), maxLines = 1)
+    }
+}
+
+private const val TAG_CHIP_SCALE = 0.65f
+private val TAG_CHIP_MAX_WIDTH = 112.dp
+private val TAG_CHIP_SHAPE = RoundedCornerShape(2.dp)
 private val SHORTCUT_ICON_SIZE = 20.dp
 private val NOTIFICATION_DOT = 6.dp
 private const val SHORTCUTS_TIMEOUT_MS = 300L

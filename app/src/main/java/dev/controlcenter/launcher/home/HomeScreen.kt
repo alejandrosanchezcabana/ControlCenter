@@ -86,6 +86,7 @@ import dev.controlcenter.launcher.scenes.SceneActions
 import dev.controlcenter.launcher.scenes.SceneSwitcher
 import dev.controlcenter.launcher.scenes.ScenesSettings
 import dev.controlcenter.launcher.style.cased
+import dev.controlcenter.launcher.tags.AppTags
 import dev.controlcenter.launcher.tags.TagsSheet
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperBlur
@@ -316,8 +317,8 @@ fun HomeScreen(
                         Row(Modifier.weight(1f)) {
                             Box(Modifier.weight(1f).fillMaxSize()) {
                                 when {
-                                    openTag != null -> TagApps(openTag, viewModel.icons, actions, viewModel::canUninstall)
-                                    viewModel.query.isNotBlank() -> SearchResults(results, viewModel.icons, actions, viewModel::canUninstall, onOpenTag, viewModel::deleteTag)
+                                    openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
+                                    viewModel.query.isNotBlank() -> SearchResults(results, state.appTags, viewModel.icons, actions, viewModel::canUninstall, onOpenTag, viewModel::deleteTag)
                                     state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
                                     else -> FavoritesList(
                                         state = state,
@@ -631,7 +632,7 @@ private fun AllAppsList(
                 SectionHeader(letter.toString())
             }
             items(entries, key = { it.key }) { entry ->
-                EntryRow(entry, icons, actions, canUninstall, LocalLook.current.listSize, onOpenTag, onDeleteTag)
+                EntryRow(entry, state.appTags, icons, actions, canUninstall, LocalLook.current.listSize, onOpenTag, onDeleteTag)
             }
         }
     }
@@ -640,6 +641,7 @@ private fun AllAppsList(
 @Composable
 private fun EntryRow(
     entry: ListEntry,
+    appTags: Map<String, List<String>>,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
@@ -653,15 +655,17 @@ private fun EntryRow(
             actions = actions,
             fontSize = fontSize,
             canUninstall = canUninstall(entry.app),
+            tagChip = AppTags.chip(appTags[entry.app.key].orEmpty()),
         )
         is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag)
     }
 }
 
-/** An open tag: its name, then its apps. */
+/** An open tag: its name, then its apps, each with its other tags. */
 @Composable
 private fun TagApps(
     tag: ListEntry.Tag,
+    appTags: Map<String, List<String>>,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
@@ -674,6 +678,7 @@ private fun TagApps(
                 actions = actions,
                 fontSize = LocalLook.current.listSize,
                 canUninstall = canUninstall(app),
+                tagChip = AppTags.chip(appTags[app.key].orEmpty(), except = tag.name),
             )
         }
     }
@@ -682,6 +687,7 @@ private fun TagApps(
 @Composable
 private fun SearchResults(
     results: List<ListEntry>,
+    appTags: Map<String, List<String>>,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
@@ -695,7 +701,7 @@ private fun SearchResults(
     // Best match sits at the bottom, next to the search field.
     LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
         items(results, key = { it.key }) { entry ->
-            EntryRow(entry, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+            EntryRow(entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
         }
     }
 }
