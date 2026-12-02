@@ -350,6 +350,7 @@ fun HomeScreen(
                                     val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
                                     focusManager.clearFocus()
                                     viewModel.onQueryChange("")
+                                    viewModel.closeTag()
                                     viewModel.showAllApps()
                                     allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
                                 },
