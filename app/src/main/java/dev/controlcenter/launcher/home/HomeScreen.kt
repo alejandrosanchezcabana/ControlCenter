@@ -215,6 +215,7 @@ fun HomeScreen(
         onUninstall = viewModel::uninstall,
         shortcuts = viewModel::shortcuts,
         onShortcut = viewModel::launchShortcut,
+        onOpenTag = { name -> state.tags.firstOrNull { it.id == AppTags.id(name) }?.let(onOpenTag) },
     )
 
     LookTheme(look) {
