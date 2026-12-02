@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.controlcenter.launcher.notifications.NotifiedApp
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -75,6 +77,8 @@ class AppActions(
     val shortcuts: (suspend (AppInfo) -> List<AppShortcut>)? = null,
     val onShortcut: ((AppShortcut) -> Unit)? = null,
     val onMove: ((AppInfo, Int) -> Unit)? = null,
+    /** Opens the apps of the tag with this name, from a tag chip. */
+    val onOpenTag: ((String) -> Unit)? = null,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -88,7 +92,7 @@ fun AppRow(
     canUninstall: Boolean = false,
     canMoveUp: Boolean = true,
     canMoveDown: Boolean = true,
-    /** Tags shown as chips after the label, as many as fit. */
+    /** Tags shown as chips at the row's end, as many as fit. */
     tags: List<String> = emptyList(),
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -141,6 +145,8 @@ fun AppRow(
                 tags = tags,
                 fontSize = fontSize,
                 notified = NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current,
+                onTag = actions.onOpenTag,
+                onMore = { actions.onTags(app) },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -216,13 +222,22 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
 }
 
 /**
- * The app's label, then its tags as chips, then the notification dot, on one line. The label keeps
- * its full width while it can: the tags that don't fit after it collapse into "+N". Only when even
- * the first tag (and its "+N") doesn't fit does the label give way, so a tag always shows. The dot
- * never gives way.
+ * The app's label and the notification dot on the left, its tags as chips at the right end, on one
+ * line. The label keeps its full width while it can: the tags that don't fit beside it collapse into
+ * "+N". Only when even the first tag (and its "+N") doesn't fit does the label give way, so a tag
+ * always shows. The dot never gives way. Tapping a chip calls [onTag] with its tag, and "+N" calls
+ * [onMore]; without [onTag] the chips aren't tappable.
  */
 @Composable
-private fun LabelAndTags(label: String, tags: List<String>, fontSize: TextUnit, notified: Boolean, modifier: Modifier = Modifier) {
+private fun LabelAndTags(
+    label: String,
+    tags: List<String>,
+    fontSize: TextUnit,
+    notified: Boolean,
+    onTag: ((String) -> Unit)?,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val look = LocalLook.current
     val content = LocalContentColor.current
     val accent = MaterialTheme.colorScheme.primary
@@ -242,12 +257,21 @@ private fun LabelAndTags(label: String, tags: List<String>, fontSize: TextUnit, 
         }
         val dotWidth = dot?.let { lead + it.width } ?: 0
         val chips = chipTexts.mapIndexed { i, text ->
-            subcompose("tag$i") { TagChip(text, chipSize, content) }.single().measure(loose)
+            subcompose("tag$i") {
+                TagChip(text, chipSize, content, onClick = onTag?.let { open -> { open(tags[i]) } })
+            }.single().measure(loose)
         }
         val mores = HashMap<Int, Placeable>()
         fun more(hidden: Int): Placeable = mores.getOrPut(hidden) {
             subcompose("more$hidden") {
-                Text(text = "+$hidden", fontSize = chipSize, letterSpacing = look.letterSpacing, color = content.copy(alpha = 0.6f), maxLines = 1)
+                Text(
+                    text = "+$hidden",
+                    fontSize = chipSize,
+                    letterSpacing = look.letterSpacing,
+                    color = content.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    modifier = if (onTag != null) Modifier.clickable(onClick = onMore).padding(horizontal = 2.dp) else Modifier,
+                )
             }.single().measure(loose)
         }
 
@@ -265,17 +289,28 @@ private fun LabelAndTags(label: String, tags: List<String>, fontSize: TextUnit, 
         }.single().measure(loose.copy(maxWidth = (maxWidth - dotWidth - leastTags).coerceAtLeast(0)))
         val shown = AppTags.fit(chips.map { it.width }, { more(it).width }, maxWidth - dotWidth - text.width - lead, gap)
 
-        val placed = buildList {
+        // Each item with the space before it: the label and dot from the start, the tags from the end.
+        val start = buildList {
             add(text to 0)
-            chips.take(shown).forEachIndexed { i, chip -> add(chip to if (i == 0) lead else gap) }
-            if (shown < n) add(more(n - shown) to gap)
             dot?.let { add(it to lead) }
         }
-        val width = placed.sumOf { (p, before) -> before + p.width }.coerceIn(constraints.minWidth, maxWidth)
-        val height = placed.maxOf { it.first.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        val end = buildList {
+            chips.take(shown).forEachIndexed { i, chip -> add(chip to if (i == 0) lead else gap) }
+            if (shown < n) add(more(n - shown) to gap)
+        }
+        val all = start + end
+        // With tags, the row takes the full width so they sit at its end.
+        val width = if (end.isEmpty()) all.sumOf { (p, before) -> before + p.width }.coerceIn(constraints.minWidth, maxWidth) else maxWidth
+        val height = all.maxOf { it.first.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
             var x = 0
-            placed.forEach { (p, before) ->
+            start.forEach { (p, before) ->
+                x += before
+                p.placeRelative(x, (height - p.height) / 2)
+                x += p.width
+            }
+            x = width - end.sumOf { (p, before) -> before + p.width }
+            end.forEach { (p, before) ->
                 x += before
                 p.placeRelative(x, (height - p.height) / 2)
                 x += p.width
@@ -286,7 +321,7 @@ private fun LabelAndTags(label: String, tags: List<String>, fontSize: TextUnit, 
 
 /** One tag as a small outlined chip, capped so one long tag can't take the row. */
 @Composable
-private fun TagChip(text: String, fontSize: TextUnit, content: Color) {
+private fun TagChip(text: String, fontSize: TextUnit, content: Color, onClick: (() -> Unit)?) {
     Text(
         text = text,
         fontSize = fontSize,
@@ -296,6 +331,8 @@ private fun TagChip(text: String, fontSize: TextUnit, content: Color) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .widthIn(max = TAG_CHIP_MAX_WIDTH)
+            .clip(TAG_CHIP_SHAPE)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .border(1.dp, content.copy(alpha = 0.4f), TAG_CHIP_SHAPE)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     )
