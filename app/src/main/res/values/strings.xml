@@ -7,6 +7,7 @@
     <string name="menu_favorites">Favorites…</string>
     <string name="menu_tags">Tags…</string>
     <string name="menu_delete_tag">Remove tag from all apps</string>
+    <string name="tags_title">Tags</string>
     <string name="tags_new">New tag</string>
     <string name="tags_add">Add</string>
     <string name="menu_move_up">Move up</string>

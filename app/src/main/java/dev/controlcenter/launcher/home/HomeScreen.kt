@@ -153,7 +153,8 @@ fun HomeScreen(
     }
     val focusManager = LocalFocusManager.current
     // Computed here from the live query so results never lag the text field.
-    val searchable = remember(state.tags, state.apps) { state.tags + state.apps.orEmpty().map(ListEntry::App) }
+    // Apps first, so at the same rank Go launches an app rather than opening a tag.
+    val searchable = remember(state.tags, state.apps) { state.apps.orEmpty().map(ListEntry::App) + state.tags }
     val results = remember(searchable, state.appTags, viewModel.query) {
         AppIndex.search(
             items = searchable,
@@ -352,7 +353,7 @@ fun HomeScreen(
                                     viewModel.onQueryChange("")
                                     viewModel.closeTag()
                                     viewModel.showAllApps()
-                                    allAppsListState.requestScrollToItem(sectionStartIndex(state.sections, section))
+                                    allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
                                 },
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
@@ -539,10 +540,14 @@ private val INDICATOR_SPACE = 16.dp
 /** Per second: a release this fast counts as a flick. Matches Compose's pager default. */
 private val MIN_FLING_VELOCITY = 400.dp
 
-/** Index of [letter]'s header in [AllAppsList]: each section is one header plus its entries. */
-private fun sectionStartIndex(sections: List<Pair<Char, List<ListEntry>>>, letter: Char): Int {
-    var index = 0
-    for ((sectionLetter, entries) in sections) {
+/**
+ * Index of [letter]'s header in [AllAppsList]: the tags section (a header plus its tags, if any),
+ * then each letter's header plus its apps. The first letter goes to the very top, tags included.
+ */
+private fun sectionStartIndex(state: HomeState, letter: Char): Int {
+    if (state.sections.firstOrNull()?.first == letter) return 0
+    var index = if (state.tags.isEmpty()) 0 else 1 + state.tags.size
+    for ((sectionLetter, entries) in state.sections) {
         if (sectionLetter == letter) return index
         index += 1 + entries.size
     }
@@ -615,6 +620,12 @@ private fun AllAppsList(
     onDeleteTag: (ListEntry.Tag) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+        if (state.tags.isNotEmpty()) {
+            item(key = "header-tags") { SectionHeader(cased(stringResource(R.string.tags_title))) }
+            items(state.tags, key = { it.key }) { tag ->
+                TagRow(tag, LocalLook.current.listSize, onOpen = onOpenTag, onDelete = onDeleteTag)
+            }
+        }
         state.sections.forEach { (letter, entries) ->
             item(key = "header-$letter") {
                 SectionHeader(letter.toString())
@@ -697,7 +708,7 @@ private fun SectionHeader(title: String) {
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (look.rules) {
             Spacer(Modifier.width(12.dp))
             TickRule(Modifier.weight(1f), color = color.copy(alpha = 0.3f))

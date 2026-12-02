@@ -82,9 +82,9 @@ enum class HomeMode { Favorites, AllApps }
 data class HomeState(
     /** Null until the first app list has loaded. */
     val apps: List<AppInfo>? = null,
-    /** The all-apps list: apps and tags together, by letter. */
+    /** The all-apps list's apps, by letter. Tags have their own section above. */
     val sections: List<Pair<Char, List<ListEntry>>> = emptyList(),
-    /** Tags that at least one installed app has. */
+    /** Tags that at least one installed app has, by name. */
     val tags: List<ListEntry.Tag> = emptyList(),
     /** Each app's tags, by app key. */
     val appTags: Map<String, List<String>> = emptyMap(),
@@ -240,12 +240,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         combine(combine(apps, tagStore.tags, ::Pair), scenes, clock, signals, mode) { (apps, savedTags), stored, now, signals, mode ->
             val all = apps.orEmpty()
             val byKey = all.associateBy { it.key }
-            val tags = AppTags.group(savedTags, all.map { it.key }).map { tag ->
-                ListEntry.Tag(tag.name, tag.appKeys.map(byKey::getValue))
-            }
-            val appEntries: List<ListEntry> = all.map(ListEntry::App)
-            // The apps come sorted; tags only need fitting in.
-            val entries = if (tags.isEmpty()) appEntries else AppIndex.sort(appEntries + tags, ListEntry::label)
+            val tags = AppIndex.sort(
+                AppTags.group(savedTags, all.map { it.key }).map { tag ->
+                    ListEntry.Tag(tag.name, tag.appKeys.map(byKey::getValue))
+                },
+                ListEntry::label,
+            )
             val config = stored?.config ?: Scenes.migrate(emptyList())
             val states = Scenes.states(config, now.toLocalDateTime(), signals)
             val overrideId = stored?.override?.takeIf {
@@ -255,7 +255,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             HomeState(
                 // Nothing to show until both the apps and the favorites have loaded.
                 apps = apps.takeIf { stored != null },
-                sections = AppIndex.sections(entries, ListEntry::label),
+                sections = AppIndex.sections(all.map(ListEntry::App), ListEntry::label),
                 tags = tags,
                 appTags = savedTags,
                 favorites = shown.map { byKey.getValue(it.key) },
