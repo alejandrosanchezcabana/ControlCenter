@@ -60,6 +60,8 @@ class AppActions(
     val onLaunch: (AppInfo) -> Unit,
     /** Opens the sheet that puts the app in Always or in scenes. */
     val onFavorites: (AppInfo) -> Unit,
+    /** Opens the sheet that picks the app's tags. */
+    val onTags: (AppInfo) -> Unit,
     val onAppInfo: (AppInfo) -> Unit,
     val onUninstall: ((AppInfo) -> Unit)?,
     /** The app's shortcuts, shown at the top of its menu. */
@@ -157,6 +159,10 @@ fun AppRow(
                 menuOpen = false
                 actions.onFavorites(app)
             }
+            MenuItem(R.string.menu_tags) {
+                menuOpen = false
+                actions.onTags(app)
+            }
             actions.onMove?.let { move ->
                 if (canMoveUp) {
                     MenuItem(R.string.menu_move_up) {
@@ -242,3 +248,53 @@ private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean)
 }
 
 private val GREYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+/** A tag in the list: opens its apps on tap; long-press to remove it from every app. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TagRow(
+    tag: ListEntry.Tag,
+    fontSize: TextUnit,
+    onOpen: (ListEntry.Tag) -> Unit,
+    onDelete: (ListEntry.Tag) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val look = LocalLook.current
+    val faded = LocalContentColor.current.copy(alpha = 0.6f)
+    Box(modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = { onOpen(tag) }, onLongClick = { menuOpen = true })
+                .padding(horizontal = 24.dp, vertical = look.rowPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Where an app has its icon, so tags line up with apps but read as something else.
+            Box(
+                modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "#", fontSize = fontSize, fontWeight = look.labelWeight, color = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
+            Text(
+                text = cased(tag.name),
+                fontSize = fontSize,
+                fontWeight = look.labelWeight,
+                letterSpacing = look.letterSpacing,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(text = tag.apps.size.toString(), fontSize = fontSize * 0.7f, color = faded)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            MenuItem(R.string.menu_delete_tag) {
+                menuOpen = false
+                onDelete(tag)
+            }
+        }
+    }
+}
