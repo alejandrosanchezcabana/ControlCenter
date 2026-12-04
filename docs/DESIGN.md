@@ -16,11 +16,11 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Name and mark
 
 - **Name:** ControlCenter, one word with both C's capitalised. In the Industrial UI it's set in capitals: CONTROLCENTER.
-- **Mark:** the letter **C** in the clock's 5×7 dot matrix. Unlit dots stay faintly visible, like a display panel. One dot is red: the end of the C's top stroke.
+- **Mark:** a **dial** of dots, like an instrument face. Twelve hour dots sit on a ring round a centre dot, with faint minute dots between them, like the unlit dots of a display panel. One dot is red: 2 o'clock.
 - **App icon:** an adaptive icon.
   - **Background:** brand navy.
-  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas (dot pitch 6dp, dot radius 2.1dp).
-  - **Monochrome layer:** only the lit dots, for Android's themed icons.
+  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: a 21dp ring, hour dots of radius 2.1dp, a 2.4dp centre dot and 1.2dp minute dots.
+  - **Monochrome layer:** the hour dots and the centre, without the faint minute dots, for Android's themed icons.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`.
 - **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always dots.
 
