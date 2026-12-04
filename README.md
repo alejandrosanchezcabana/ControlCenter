@@ -21,7 +21,7 @@ A Niagara-inspired home screen for one phone, a Samsung Galaxy S26 Ultra. It's s
 - **Widgets page:** a full-page widget stack, with a searchable picker and per-widget settings (opacity, colours).
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** nine clock styles and six looks, Industrial by default. App icons in colour, mono or off.
-- **Wallpapers:** ten drawn designs that can follow dark and light mode, a photo of your own, or the system picker, on the home screen, the lock screen or both. Long-press the clock to find them.
+- **Wallpapers:** ten drawn designs or a photo of your own, for the home screen, the lock screen or both. On the home screen a design can also follow dark and light mode. The system picker is there too. Long-press the clock to find them.
 
 ## Design
 
