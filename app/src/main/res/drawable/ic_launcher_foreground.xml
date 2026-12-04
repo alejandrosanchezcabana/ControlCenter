@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon mark: a dial. Twelve hour dots on a 21dp ring round a centre dot, faint minute
-     dots between them, and the 2 o'clock dot in the accent red. 108dp adaptive canvas; the mark
-     stays inside the 66dp safe zone. Generated geometry: hour dot r 2.1, centre r 2.4, minute r 1.2. -->
+<!-- App icon mark: a dial. Twelve hour dots on a ring of radius 21dp round a centre dot at (54,54),
+     faint minute dots between them, and the 2 o'clock dot in the accent red. 108dp adaptive canvas;
+     the mark stays inside the 66dp safe zone. Dot centres are 54 + 21 * (sin, -cos) of the angle,
+     every 30 degrees from 12 o'clock for hours and offset by 15 for minutes.
+     Radii: hour dots 2.1, centre 2.4, minute dots 1.2. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

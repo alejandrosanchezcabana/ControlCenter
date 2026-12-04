@@ -19,7 +19,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Mark:** a **dial** of dots, like an instrument face. Twelve hour dots sit on a ring round a centre dot, with faint minute dots between them, like the unlit dots of a display panel. One dot is red: 2 o'clock.
 - **App icon:** an adaptive icon.
   - **Background:** brand navy.
-  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: a 21dp ring, hour dots of radius 2.1dp, a 2.4dp centre dot and 1.2dp minute dots.
+  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: a ring of radius 21dp, hour dots of radius 2.1dp, a 2.4dp centre dot and 1.2dp minute dots.
   - **Monochrome layer:** the hour dots and the centre, without the faint minute dots, for Android's themed icons.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`.
 - **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always dots.
