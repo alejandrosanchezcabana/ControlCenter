@@ -158,13 +158,13 @@ private fun Thumbnail(url: String) {
         onError = { failedThumbnails[url] = System.currentTimeMillis() },
         modifier = Modifier
             .padding(start = 12.dp, top = 2.dp)
-            .size(width = 96.dp, height = 72.dp)
+            .size(width = 128.dp, height = 96.dp)
             .clip(THUMBNAIL_SHAPE)
             .background(LocalContentColor.current.copy(alpha = 0.08f)),
     )
 }
 
-private val THUMBNAIL_SHAPE = RoundedCornerShape(10.dp)
+private val THUMBNAIL_SHAPE = RoundedCornerShape(12.dp)
 
 /** When each thumbnail URL last failed to load, for this process. */
 private val failedThumbnails = mutableStateMapOf<String, Long>()
