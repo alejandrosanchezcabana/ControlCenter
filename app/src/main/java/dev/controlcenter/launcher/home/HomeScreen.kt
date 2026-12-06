@@ -242,7 +242,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
-                    NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news) }
+                    NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news, onScreen = pagerState.settledPage == NEWS_PAGE) }
                     WIDGETS_PAGE -> WidgetsPage(
                         ids = widgetLayout.page,
                         target = AddTarget.Page,

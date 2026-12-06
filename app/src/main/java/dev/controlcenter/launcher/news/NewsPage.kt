@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -19,9 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,10 +41,13 @@ import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.cased
 import kotlinx.coroutines.delay
 
-/** Left page: articles from every configured feed, newest first. Pull down to refresh. */
+/**
+ * Left page: articles from every configured feed, newest first. Pull down to refresh. [onScreen] is
+ * whether the pager has settled on this page; each visit starts at the top.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsPage(viewModel: NewsViewModel) {
+fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val look = LocalLook.current
     // Ages tick once a minute while the page is shown.
@@ -50,6 +56,24 @@ fun NewsPage(viewModel: NewsViewModel) {
             delay(60_000)
             value = System.currentTimeMillis()
         }
+    }
+
+    val listState = rememberLazyListState()
+    // Back to the newest once the page is out of view, so the jump isn't seen.
+    LaunchedEffect(onScreen) {
+        if (!onScreen) listState.requestScrollToItem(0)
+    }
+    // A refresh puts new articles above the first one, and the list keeps the first one in place,
+    // so they'd land out of view. If the list was at the top (or had nothing), stay at the top.
+    // Checked by key: by the time this runs the list may have been laid out again, with the old
+    // first article further down.
+    val newest = state.articles?.firstOrNull()?.link
+    val shown = remember { ShownNewest() }
+    LaunchedEffect(newest) {
+        val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+        val atTop = first == null || first.key == shown.link && first.offset >= 0
+        if (shown.link == null || atTop) listState.requestScrollToItem(0)
+        shown.link = newest
     }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -79,7 +103,7 @@ fun NewsPage(viewModel: NewsViewModel) {
                 articles.isEmpty() -> EmptyHint(
                     if (state.feeds.none { it.enabled }) R.string.news_no_feeds else R.string.news_empty,
                 )
-                else -> LazyColumn(Modifier.fillMaxSize()) {
+                else -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     items(articles, key = { it.link }) { article ->
                         ArticleRow(article, now, onClick = { viewModel.open(article) })
                     }
@@ -98,6 +122,11 @@ fun NewsPage(viewModel: NewsViewModel) {
             onDismiss = viewModel::closeSettings,
         )
     }
+}
+
+/** The newest article as of the last refresh the list has followed. */
+private class ShownNewest {
+    var link: String? = null
 }
 
 @Composable
