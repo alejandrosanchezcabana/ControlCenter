@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,14 +68,16 @@ fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
     // A refresh puts new articles above the first one, and the list keeps the first one in place,
     // so they'd land out of view. If the list was at the top (or had nothing), stay at the top.
     // Checked by key: by the time this runs the list may have been laid out again, with the old
-    // first article further down.
+    // first article further down. Saveable like the list's position, so recreating the activity
+    // (a theme switch) keeps both.
     val newest = state.articles?.firstOrNull()?.link
-    val shown = remember { ShownNewest() }
+    var shownNewest by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(newest) {
+        if (newest == shownNewest) return@LaunchedEffect
         val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-        val atTop = first == null || first.key == shown.link && first.offset >= 0
-        if (shown.link == null || atTop) listState.requestScrollToItem(0)
-        shown.link = newest
+        val atTop = first == null || first.key == shownNewest && first.offset >= 0
+        if (shownNewest == null || atTop) listState.requestScrollToItem(0)
+        shownNewest = newest
     }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -122,11 +126,6 @@ fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
             onDismiss = viewModel::closeSettings,
         )
     }
-}
-
-/** The newest article as of the last refresh the list has followed. */
-private class ShownNewest {
-    var link: String? = null
 }
 
 @Composable
