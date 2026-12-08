@@ -58,7 +58,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Shape and line
 
-- **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches One UI widgets.
+- **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets, One UI's included.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). The search field is an underline with end ticks, not a filled pill.
 - **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
@@ -70,7 +70,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Drawn, not shipped:** each design is drawn in code, in fractions of the screen's width and height, at the panel's full resolution. The same drawing makes its thumbnail.
 - **Ten designs:** Horizon, Ruler, Dial and Blueprint are neutral. Cobalt, Contour, Ember, Bezel, Tide and Apricot are colourful, one hue each, with tonal shapes in that hue rather than a second colour. They draw on hardware and drawing references: a horizon, a ruler's edge, a dial, a technical drawing, contour lines, display bezels and tide lines. Flat colour, no gradients, shadows or photos.
 - **Dark and light:** every design has a dark and a light version (a `Palette` each), the same drawing in two sets of colours. A still wallpaper gets the version for the theme that's on when it's set, and the thumbnails show that version too.
-- **Follow theme:** the `ThemeWallpaperService` live wallpaper shows the chosen design (kept in `WallpaperStore`) and switches versions as the system theme changes. It reports its colours with explicit hints: dark text for the light version, dark theme for the dark one. So launcher text and bar icons flip with it. It's home screen only, because One UI's lock screen can't show a live wallpaper.
+- **Follow theme:** the `ThemeWallpaperService` live wallpaper shows the chosen design (kept in `WallpaperStore`) and switches versions as the system theme changes. It reports its colours with explicit hints: dark text for the light version, dark theme for the dark one. So launcher text and bar icons flip with it. It's home screen only, because some lock screens, One UI's among them, can't show a live wallpaper.
 - **Always readable:** launcher text is only ever light or dark, so each version keeps to one side of it. `DesignWallpaperTest` checks this.
   - **Dark versions:** the ground and the fills (tonal areas) have a relative luminance of 0.12 or less, which gives light text 4.5:1 or better.
   - **Light versions:** the ground is 0.8 or more and the fills are 0.55 or more. This usually gets Android's dark-text hint for a still wallpaper too, and the launcher covers the cases where it doesn't (see **Text colour**).

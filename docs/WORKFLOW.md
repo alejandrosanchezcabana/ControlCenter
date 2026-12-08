@@ -35,7 +35,7 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 
 ## 3. Phone
 
-The device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb.
+The app targets any Android 15+ phone. The test device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb. Don't make code depend on it: use the standard Android APIs, treat vendor-specific ones as optional extras, and read sizes from the screen rather than hard-coding them.
 
 ```bash
 ADB=~/Library/Android/sdk/platform-tools/adb
@@ -66,7 +66,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   $ADB -s $C exec-out screencap -p > "$TMPDIR/shot.png"
   sips -Z 1560 "$TMPDIR/shot.png" --out "$TMPDIR/shot-small.png"
   ```
-  Keep screenshots outside the repo (as above, or the session scratchpad) so a commit can't pick them up. The screen is 1440×3120, and the scaled image is roughly ÷2. Convert coordinates back before tapping.
+  Keep screenshots outside the repo (as above, or the session scratchpad) so a commit can't pick them up. The S26 Ultra's screen is 1440×3120, and the scaled image is roughly ÷2. Convert coordinates back before tapping.
 - **Driving the UI:** `input tap x y`, `input swipe x1 y1 x2 y2 ms` (page swipes) and `input swipe x y x y 900` (long-press) are fine inside ControlCenter.
 - **Crashes:** after installing, check `$ADB -s $C logcat -d -b crash | tail`.
 - **Don't change the phone without asking.** That covers system and developer settings (for example `svc power stayon`), widget settings, and data in other apps. If a check opens another app's settings screen, back out with Cancel or Back.
