@@ -42,6 +42,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -408,6 +409,9 @@ private fun AddPlaceDialog(
     }
     var name by rememberSaveable { mutableStateOf("") }
     var radius by rememberSaveable { mutableIntStateOf(Places.DEFAULT_RADIUS_METERS) }
+    val radiusSlider = remember {
+        SliderState(radius.toFloat(), 0, Places.MIN_RADIUS_METERS.toFloat()..Places.MAX_RADIUS_METERS.toFloat())
+    }
     var locating by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -430,9 +434,11 @@ private fun AddPlaceDialog(
                     modifier = Modifier.padding(top = 16.dp),
                 )
                 Slider(
-                    value = radius.toFloat(),
-                    onValueChange = { radius = (it / RADIUS_STEP).roundToInt() * RADIUS_STEP },
-                    valueRange = Places.MIN_RADIUS_METERS.toFloat()..Places.MAX_RADIUS_METERS.toFloat(),
+                    state = radiusSlider,
+                    onValueChange = {
+                        radius = (it / RADIUS_STEP).roundToInt() * RADIUS_STEP
+                        radiusSlider.value = radius.toFloat()
+                    },
                 )
                 Note(stringResource(R.string.scenes_place_here))
                 when {

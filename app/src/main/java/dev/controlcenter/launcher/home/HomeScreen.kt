@@ -354,7 +354,7 @@ fun HomeScreen(
                                 onLetter = { letter ->
                                     val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
                                     focusManager.clearFocus()
-                                    viewModel.onQueryChange("")
+                                    viewModel.clearSearch()
                                     viewModel.closeTag()
                                     viewModel.showAllApps()
                                     allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
@@ -364,8 +364,7 @@ fun HomeScreen(
                         }
 
                         SearchField(
-                            query = viewModel.query,
-                            onQueryChange = viewModel::onQueryChange,
+                            state = viewModel.search,
                             onGo = {
                                 when (val first = results.firstOrNull()) {
                                     is ListEntry.App -> viewModel.launch(first.app)

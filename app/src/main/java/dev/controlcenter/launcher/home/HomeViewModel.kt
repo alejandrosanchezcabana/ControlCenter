@@ -11,9 +11,12 @@ import android.content.IntentFilter
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
@@ -66,6 +69,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -184,11 +188,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val icons: IconCache get() = repository.icons
 
     /**
-     * Search text. Snapshot state, not a flow, so the text field reads it back synchronously;
-     * a round trip through a flow drops keystrokes on fast or predictive input.
+     * Search text, edited by the search field in place. Keeping the field's own state here means
+     * there is no round trip to drop keystrokes on fast or predictive input.
      */
-    var query by mutableStateOf("")
-        private set
+    val search = TextFieldState()
+
+    val query: String get() = search.text.toString()
 
     private val mode = MutableStateFlow(HomeMode.Favorites)
 
@@ -271,6 +276,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
     init {
+        // Typing leaves an open tag, so the results show.
+        viewModelScope.launch {
+            snapshotFlow { search.text.toString() }.drop(1).collect { openTag = null }
+        }
         // An uninstalled app leaves no trace, so a reinstall starts fresh. The manifest receiver
         // covers the launcher's own profile while it isn't running; this covers every profile.
         viewModelScope.launch {
@@ -496,10 +505,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openWeather() = shortcuts.openWeather()
 
-    /** Typing leaves an open tag, so the results show. */
-    fun onQueryChange(value: String) {
-        if (value != query) openTag = null
-        query = value
+    fun clearSearch() {
+        search.clearText()
     }
 
     fun showTag(tag: ListEntry.Tag) {
@@ -532,13 +539,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun back() {
         when {
             openTag != null -> openTag = null
-            query.isNotEmpty() -> query = ""
+            query.isNotEmpty() -> search.clearText()
             else -> mode.value = HomeMode.Favorites
         }
     }
 
     fun reset() {
-        query = ""
+        search.clearText()
         openTag = null
         mode.value = HomeMode.Favorites
         _resets.tryEmit(Unit)

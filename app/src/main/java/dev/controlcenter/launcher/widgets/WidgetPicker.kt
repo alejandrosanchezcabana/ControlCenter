@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +49,8 @@ fun WidgetPicker(
     onDismiss: () -> Unit,
 ) {
     val options = remember { loadOptions() }
-    var query by rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val query = search.text.toString()
     val byApp = remember(options, query) {
         WidgetSearch.filter(options, query, WidgetOption::appLabel, WidgetOption::label)
             .groupBy { it.appLabel }
@@ -66,7 +69,10 @@ fun WidgetPicker(
         }
     }
     // Open fully, so the search field stays above the keyboard.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Text(
             text = cased(stringResource(R.string.widget_picker_title)),
@@ -75,8 +81,7 @@ fun WidgetPicker(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         SearchField(
-            query = query,
-            onQueryChange = { query = it },
+            state = search,
             onGo = { focusManager.clearFocus() },
             modifier = Modifier.padding(horizontal = 8.dp),
             imeAction = ImeAction.Search,
