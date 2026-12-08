@@ -141,4 +141,4 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 | Widget host, row/page layout, picker, previews, settings | `widgets/` |
 | News page, feed parser, feed settings, background refresh | `news/` |
 | Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
-| Plan and milestones | `docs/PLAN.md`, GitHub issues #1–#5 |
+| Open work and milestones | GitHub issues (milestones are #1–#5) |
