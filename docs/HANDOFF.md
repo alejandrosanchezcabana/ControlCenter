@@ -23,7 +23,7 @@ The rest of this file is the original scoping context.
 ## Who / what
 
 - Owner: Alex, Mac (Apple Silicon, macOS), repo cloned at `~/dev/ControlCenter` (remote `git@github.com:alejandrosanchezcabana/ControlCenter.git`, SSH).
-- Goal: personal Android launcher, Niagara-inspired, local only (sideload via adb, no Play Store).
+- Goal: personal, text-first Android launcher, local only (sideload via adb, no Play Store).
 - Device: Samsung Galaxy S26 Ultra, latest Android / One UI. (Since then the target is any Android 15+ phone, with the S26 as the test device.)
 - Preferences: simplicity, minimalist look, short answers, Kotlin + Compose is fine.
 
