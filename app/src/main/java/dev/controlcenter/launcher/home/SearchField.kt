@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,8 +35,7 @@ import dev.controlcenter.launcher.ui.theme.LocalLightWallpaper
 /** Search input in the current look's style: a pill, an underline, or an underline with end ticks. */
 @Composable
 fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    state: TextFieldState,
     onGo: () -> Unit,
     modifier: Modifier = Modifier,
     imeAction: ImeAction = ImeAction.Go,
@@ -43,18 +45,17 @@ fun SearchField(
     // A tint that sets the text off the wallpaper: dark behind light text, light behind dark text.
     val pillColor = if (LocalLightWallpaper.current) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.35f)
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
+        state = state,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = TextStyle(color = color, fontSize = 18.sp, fontFamily = look.fontFamily),
         cursorBrush = SolidColor(color),
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        keyboardActions = KeyboardActions(onAny = { onGo() }),
+        onKeyboardAction = KeyboardActionHandler { onGo() },
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .testTag(TestTags.SEARCH_FIELD),
-        decorationBox = { inner ->
+        decorator = TextFieldDecorator { inner ->
             // The vertical margin sits inside the decoration box so taps there still focus the
             // field: the visible field is short, but the touch target stays well over 48dp.
             val shape = Modifier
@@ -78,7 +79,7 @@ fun SearchField(
                 .padding(horizontal = 20.dp, vertical = 10.dp)
             Box(modifier = Modifier.padding(vertical = 12.dp)) {
                 Box(modifier = shape) {
-                    if (query.isEmpty()) {
+                    if (state.text.isEmpty()) {
                         val hint = stringResource(R.string.search_hint)
                         Text(
                             text = cased(hint),
