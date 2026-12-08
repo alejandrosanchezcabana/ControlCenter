@@ -70,8 +70,6 @@
     <string name="wallpaper_apricot">Apricot</string>
     <string name="style_change">Change style</string>
     <string name="clock_style_classic">Classic</string>
-    <string name="clock_style_bold">Bold</string>
-    <string name="clock_style_stacked">Stacked</string>
     <string name="clock_style_centered">Centered</string>
     <string name="clock_style_compact">Compact</string>
     <string name="clock_style_industrial">Industrial</string>
