@@ -168,6 +168,9 @@ class WallpaperRepository(context: Context) {
     private fun isNight(): Boolean =
         appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
+    /** The screen's portrait width / height, the same shape the thumbnails and wallpapers are drawn in. */
+    fun screenAspect(): Float = screenSize().let { (width, height) -> width.toFloat() / height }
+
     /**
      * The panel's full resolution in portrait: the largest supported mode, not the current one,
      * so a design stays sharp if the screen resolution setting is raised later.

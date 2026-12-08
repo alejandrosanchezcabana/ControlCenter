@@ -104,7 +104,7 @@ class SystemShortcuts(private val context: Context) {
             "com.miui.weather2", // Xiaomi
             "net.oneplus.weather", // OnePlus
             "com.coloros.weather2", // Oppo / Realme
-            "com.huawei.android.totemweather", // Huawei / Honor
+            "com.hihonor.android.totemweather", // Honor
             "com.google.android.apps.weather", // Google
         )
     }

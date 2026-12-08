@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +47,8 @@ import dev.controlcenter.launcher.style.cased
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
     val thumbnail: suspend (DesignWallpaper, widthPx: Int, night: Boolean) -> ImageBitmap,
+    /** The screen's portrait width / height, the shape of every tile (and of the thumbnails drawn for it). */
+    val screenAspect: Float,
     val onDesign: (DesignWallpaper, WallpaperTarget) -> Unit,
     val onFollowTheme: (DesignWallpaper) -> Unit,
     val onPhoto: (Uri, WallpaperTarget) -> Unit,
@@ -74,7 +75,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "photo") {
-            TargetTile(label = R.string.wallpaper_photo, onTarget = { target ->
+            TargetTile(label = R.string.wallpaper_photo, aspect = actions.screenAspect, onTarget = { target ->
                 photoTarget = target
                 pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }) { TileMark("+") }
@@ -82,6 +83,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
         items(DesignWallpaper.entries, key = { it.name }) { design ->
             TargetTile(
                 label = design.label,
+                aspect = actions.screenAspect,
                 onTarget = { actions.onDesign(design, it) },
                 onFollowTheme = { actions.onFollowTheme(design) },
             ) {
@@ -89,7 +91,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
             }
         }
         item(key = "more") {
-            Tile(label = R.string.wallpaper_system, onClick = actions.onMore) { TileMark("→") }
+            Tile(label = R.string.wallpaper_system, aspect = actions.screenAspect, onClick = actions.onMore) { TileMark("→") }
         }
     }
 }
@@ -98,13 +100,14 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
 @Composable
 private fun TargetTile(
     label: Int,
+    aspect: Float,
     onTarget: (WallpaperTarget) -> Unit,
     onFollowTheme: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-        Tile(label = label, onClick = { menuOpen = true }, content = content)
+        Tile(label = label, aspect = aspect, onClick = { menuOpen = true }, content = content)
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             if (onFollowTheme != null) {
                 DropdownMenuItem(
@@ -131,10 +134,8 @@ private fun TargetTile(
 }
 
 @Composable
-private fun Tile(label: Int, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun Tile(label: Int, aspect: Float, onClick: () -> Unit, content: @Composable () -> Unit) {
     val hairline = LocalContentColor.current.copy(alpha = 0.3f)
-    val window = LocalWindowInfo.current.containerSize
-    val aspect = if (window.width > 0 && window.height > 0) window.width.toFloat() / window.height else FALLBACK_ASPECT
     Column(Modifier.width(TILE_WIDTH).clickable(onClick = onClick)) {
         Box(
             Modifier
@@ -178,9 +179,6 @@ private val TARGETS = listOf(
 )
 
 private val TILE_WIDTH = 64.dp
-
-/** Thumbnails keep this phone's screen proportions; this is only used before the window is measured. */
-private const val FALLBACK_ASPECT = 9f / 19.5f
 
 /** Near-square, like menus and sheets (docs/DESIGN.md). */
 private val TILE_SHAPE = RoundedCornerShape(2.dp)

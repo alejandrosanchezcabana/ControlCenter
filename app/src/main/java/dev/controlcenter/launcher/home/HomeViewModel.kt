@@ -154,6 +154,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { styleStore.setIcons(style) }
     }
 
+    val wallpaperAspect: Float get() = wallpapers.screenAspect()
+
     suspend fun wallpaperThumbnail(design: DesignWallpaper, widthPx: Int, night: Boolean): ImageBitmap =
         wallpapers.thumbnail(design, widthPx, night).asImageBitmap()
 
