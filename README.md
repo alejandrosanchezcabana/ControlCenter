@@ -6,14 +6,14 @@
 
 <p align="center">A personal, minimalist Android launcher. Quiet, precise and readable at a glance.</p>
 
-A Niagara-inspired home screen for any phone on Android 15 or newer. It's developed and tested on a Samsung Galaxy S26 Ultra, and uses Samsung extras (such as Samsung widgets' own settings screens) only when they're there. It's sideloaded over adb, not published on the Play Store.
+A text-first home screen for any phone on Android 15 or newer. It's developed and tested on a Samsung Galaxy S26 Ultra, and uses Samsung extras (such as Samsung widgets' own settings screens) only when they're there. It's sideloaded over adb, not published on the Play Store.
 
 ## Features
 
 - **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. More widget pages can be added to the right; dots at the bottom show up once there are more than three.
 - **Main page:**
   - A clock header with the full date and the weather (Open-Meteo). Each opens its own app.
-  - Media controls under the clock while something plays or is paused: play/pause, skip when the app allows it, and the title opens the app. They need notification access (style sheet, "Notification dots").
+  - Media controls under the clock while something plays or is paused: play/pause, skip when the app allows it, and the title opens the app. They need notification access, which you can grant from the style sheet under "Notification dots".
   - A widget row of narrow, half or wide spots, with swipeable stacks.
   - Favorites in thumb reach, a search field and an A-Z rail into the full app list, work profile and Private Space included.
 - **Apps:** long-press for shortcuts, favorite, reorder, app info or uninstall. Notification dots mark unread apps, with the same notification access. Tags group apps and show as chips in the list; tap one to see its apps.
