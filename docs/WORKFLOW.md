@@ -1,6 +1,6 @@
 # Workflow
 
-How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. It applies to everyone, human or coding agent.
+How changes get made in this repo, end to end: issue → change and its docs → build, unit tests and lint → open the PR → instrumented tests and phone check while CI runs → fresh review loop → merge. It applies to everyone, human or coding agent.
 
 - **Outside contributors** work on a fork. Follow sections 1–4 and the [conventions](#conventions), skipping the parts marked **Maintainer**; [CONTRIBUTING.md](../CONTRIBUTING.md) is the short version. The **Maintainer** parts describe the maintainer's own setup: several agent sessions sharing one checkout and a test phone, and merging.
 - **The maintainer's agent sessions** follow all of it. The maintainer has said yes, once and for all, to their creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
@@ -22,7 +22,14 @@ How changes get made in this repo, end to end: change → build and test (unit, 
 
 ## 2. Build and test
 
-Every step here is required. The only exception: a change that touches nothing but docs (`*.md`, `docs/`) skips this section and the phone check.
+Every step here is required. The only exception: a docs-only change, one that touches only files CI ignores (Markdown, `docs/`, `LICENSE`, issue templates; see the CI bullet in § 4), skips the build, unit tests, lint, instrumented tests and the phone check. It still follows the order below: open the PR once the docs are done, and merge only after a clean § 5 review.
+
+**Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
+
+1. Make the change and update the docs it affects (§ 4). Build, unit tests and lint locally.
+2. Once they pass, commit, push and open the PR (§ 4), with the checks still running left unticked. CI's emulator job starts now if the change touches the app or the build.
+3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
+4. Tick each check in the PR body as it passes. The PR is ready to merge when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
 
 The build uses Android Studio's bundled JDK 21, which isn't on the PATH by default:
 
@@ -39,9 +46,9 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
   ```bash
   scripts/emulator.sh test
   ```
-  Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They come before the phone check, not instead of it.
+  Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They don't replace the phone check, and run locally even though CI runs them too.
 - **New behaviour comes with its test** (see [Conventions](#conventions)). A PR that adds or changes something a user would notice adds or updates an instrumented test in the same PR.
-- **After every fix** during review, run the unit tests, lint and the instrumented suite again before pushing.
+- **After every fix** during review, run the unit tests and lint before pushing, then the instrumented suite locally while CI reruns it (if the change touches the app or the build).
 
 ## 3. Phone
 
@@ -103,7 +110,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
 - **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
 - **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
-- **Push and open the PR:**
+- **Push and open the PR** as soon as the change and its docs are done and, unless only docs changed, the build, unit tests and lint pass (§ 2), without waiting for the emulator run or the phone check:
   ```bash
   git push -u origin <branch>
   gh pr create -B main -H <branch> -t "…" -b "…"
@@ -112,8 +119,8 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   ```bash
   gh pr create -R alejandrosanchezcabana/ControlCenter -B main -H <your-user>:<branch> -t "…" -b "…"
   ```
-  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
-- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ControlCenter` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI". Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
+  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. Checks still running are left unticked and ticked when they pass. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
+- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ControlCenter` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
 
 ## 5. Review loop
 
