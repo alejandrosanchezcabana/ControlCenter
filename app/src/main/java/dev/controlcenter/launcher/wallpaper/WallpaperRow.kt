@@ -83,6 +83,8 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
                     pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 } catch (e: ActivityNotFoundException) {
                     Log.w(TAG, "No photo picker", e)
+                } catch (e: SecurityException) {
+                    Log.w(TAG, "Photo picker not allowed", e)
                 }
             }) { TileMark("+") }
         }
