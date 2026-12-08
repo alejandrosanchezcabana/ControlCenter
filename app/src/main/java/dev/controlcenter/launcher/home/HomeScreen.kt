@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +89,7 @@ import dev.controlcenter.launcher.scenes.ScenesSettings
 import dev.controlcenter.launcher.style.cased
 import dev.controlcenter.launcher.tags.AppTags
 import dev.controlcenter.launcher.tags.TagsSheet
+import dev.controlcenter.launcher.ui.TestTags
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperBlur
 import dev.controlcenter.launcher.widgets.AddTarget
@@ -239,7 +241,7 @@ fun HomeScreen(
                     }
                 },
                 pageNestedScrollConnection = pageConnection,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag(TestTags.HOME_PAGER),
             ) { page ->
                 when (page) {
                     NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news, onScreen = pagerState.settledPage == NEWS_PAGE) }

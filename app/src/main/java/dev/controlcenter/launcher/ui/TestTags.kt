@@ -1,0 +1,8 @@
+package dev.controlcenter.launcher.ui
+
+/** Compose test tags for elements the instrumented tests find by position rather than by text. */
+object TestTags {
+    const val SEARCH_FIELD = "search_field"
+    const val ALPHABET_RAIL = "alphabet_rail"
+    const val HOME_PAGER = "home_pager"
+}
