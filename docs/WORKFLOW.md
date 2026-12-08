@@ -29,7 +29,7 @@ Every step here is required. The only exception: a change that touches nothing b
 1. Build, unit tests and lint locally.
 2. Once they pass, commit, push and open the PR (§ 4), with the checks still running marked as pending. CI's emulator job starts now.
 3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
-4. Tick each check in the PR body as it passes. Merge only when the local run, CI and the phone check are all green.
+4. Tick each check in the PR body as it passes. Merge only when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
 
 The build uses Android Studio's bundled JDK 21, which isn't on the PATH by default:
 
