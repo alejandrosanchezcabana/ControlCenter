@@ -6,7 +6,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Principles
 
-1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. The one exception is the News page, which blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. Otherwise text is light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are two exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Industrial uses an underline instead. And the News page which blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. Otherwise text is light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
 2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
@@ -113,7 +113,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 | Do | Don't |
 | --- | --- |
-| Let the wallpaper show through | Add panels or scrims behind content (News's blur is the one exception) |
+| Let the wallpaper show through | Add panels or scrims behind content (News's blur and the search pill in some looks are the exceptions) |
 | Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
 | Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |
