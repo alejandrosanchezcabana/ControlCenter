@@ -45,9 +45,11 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 
 ## 3. Phone
 
+The app targets any Android 15+ phone. Don't make code depend on one: use the standard Android APIs, treat vendor-specific ones as optional extras, and read sizes from the screen rather than hard-coding them.
+
 Check how the change looks and feels on a real Android 15+ phone if you have one, and say in the PR whether you did. Never run the instrumented tests on it (see § 2).
 
-The rest of this section is **Maintainer** only. The app targets any Android 15+ phone. The maintainer's test device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb. Don't make code depend on it: use the standard Android APIs, treat vendor-specific ones as optional extras, and read sizes from the screen rather than hard-coding them.
+The rest of this section is **Maintainer** only. The maintainer's test device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb.
 
 ```bash
 ADB=~/Library/Android/sdk/platform-tools/adb
