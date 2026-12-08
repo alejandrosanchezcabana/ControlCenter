@@ -125,6 +125,8 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
             appContext.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "Couldn't open ${now.controller.packageName}", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Not allowed to open ${now.controller.packageName}", e)
         }
     }
 

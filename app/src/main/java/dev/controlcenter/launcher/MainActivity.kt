@@ -64,7 +64,15 @@ class MainActivity : ComponentActivity() {
         // After repeated denials the role dialog is no longer shown and the result comes back
         // at once. Only then open the system setting; a normal Cancel just stays here.
         val answeredInstantly = SystemClock.elapsedRealtime() - roleRequestedAt < DIALOG_NOT_SHOWN_MS
-        if (!isDefaultHome && answeredInstantly) startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        if (!isDefaultHome && answeredInstantly) {
+            try {
+                startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+            } catch (e: ActivityNotFoundException) {
+                Log.w(TAG, "No home settings screen", e)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Home settings screen not allowed", e)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -171,6 +179,9 @@ class MainActivity : ComponentActivity() {
             } catch (e: ActivityNotFoundException) {
                 Log.w(TAG, "No widget bind dialog", e)
                 widgets.onBindResult(false)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Widget bind dialog not allowed", e)
+                widgets.onBindResult(false)
             }
             is AddStep.Configure -> try {
                 // The host API only offers the legacy result path; see onActivityResult.
@@ -219,7 +230,13 @@ class MainActivity : ComponentActivity() {
 
     private fun requestDefaultHome() {
         roleRequestedAt = SystemClock.elapsedRealtime()
-        requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+        try {
+            requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No home role dialog", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Home role dialog not allowed", e)
+        }
     }
 
     private fun refreshDefaultHome() {
