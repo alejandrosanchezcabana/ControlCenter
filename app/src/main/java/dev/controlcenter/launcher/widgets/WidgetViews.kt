@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -252,7 +253,8 @@ private fun HostedWidget(
 
 /**
  * Stands in for a widget whose app was uninstalled (or whose id is gone). The whole card opens
- * the menu on tap or long-press, where it can be replaced or removed.
+ * the menu on tap or long-press, where it can be replaced or removed. Lines are capped so a
+ * narrow cell in a short row cuts them with an ellipsis rather than mid-line.
  */
 @Composable
 private fun UnavailableWidget(onMenu: () -> Unit) {
@@ -264,7 +266,7 @@ private fun UnavailableWidget(onMenu: () -> Unit) {
             .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
             .combinedClickable(onLongClick = onMenu, onClick = onMenu)
-            .padding(12.dp),
+            .padding(8.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -273,6 +275,8 @@ private fun UnavailableWidget(onMenu: () -> Unit) {
             color = color,
             letterSpacing = letterSpacing,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = cased(stringResource(R.string.widget_unavailable_hint)),
@@ -280,6 +284,8 @@ private fun UnavailableWidget(onMenu: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             letterSpacing = letterSpacing,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
