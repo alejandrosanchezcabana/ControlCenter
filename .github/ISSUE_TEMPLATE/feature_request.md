@@ -11,4 +11,4 @@ labels: enhancement
 What would it help you do?
 
 
-ControlCenter aims to stay small and quiet ([design guidelines](../../docs/DESIGN.md)), so say how the idea fits, or what it could replace.
+ControlCenter aims to stay small and quiet ([design guidelines](https://github.com/alejandrosanchezcabana/ControlCenter/blob/main/docs/DESIGN.md)), so say how the idea fits, or what it could replace.

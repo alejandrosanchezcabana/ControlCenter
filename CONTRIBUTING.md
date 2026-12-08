@@ -12,8 +12,8 @@ Thanks for your interest in ControlCenter. Bug reports, ideas and pull requests 
 
 You need:
 
-- JDK 21. Android Studio's bundled JDK works.
-- The Android SDK, with platform-tools 37 or newer.
+- JDK 21. Android Studio's bundled one works; point `JAVA_HOME` at it as shown in the [README](README.md#install).
+- The Android SDK.
 - An emulator image for API 35 or newer, for the instrumented tests.
 - An Android 15+ phone is helpful for checking how a change looks and feels, but it isn't required.
 
@@ -23,7 +23,7 @@ You need:
 
 1. Work on a branch of your fork, off `main`.
 2. Keep pure logic in plain Kotlin objects with JVM unit tests, and follow the [conventions](docs/WORKFLOW.md#conventions) and the [design guidelines](docs/DESIGN.md).
-3. Build and test. All of these must pass for any change to the app or the build:
+3. Build and test. All of these must pass for any change to the app or the build; a change to docs only skips them:
    ```bash
    ./gradlew testDebugUnitTest assembleDebug lintDebug
    scripts/emulator.sh test
