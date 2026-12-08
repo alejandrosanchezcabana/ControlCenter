@@ -156,7 +156,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
 - **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
-- **Bugs get a regression test** that fails without the fix. See [TESTING.md](TESTING.md#regression-tests).
+- **Bugs get a regression test** that fails without the fix; for a bug fix it stands in for the instrumented test below. See [TESTING.md](TESTING.md#regression-tests).
 - **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
