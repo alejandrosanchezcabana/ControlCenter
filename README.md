@@ -39,7 +39,7 @@ Full guidelines: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Status
 
-Milestones M0 to M4 in [docs/PLAN.md](docs/PLAN.md) are done, along with scenes, tags, wallpapers and more. Open work is in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues).
+In daily use. Open work is in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues).
 
 ## Build
 
@@ -53,4 +53,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Contributing
 
-[docs/WORKFLOW.md](docs/WORKFLOW.md) covers the loop: issue, a branch in your own worktree, build with tests and lint, check on the phone, PR, review until clean, squash-merge. [docs/HANDOFF.md](docs/HANDOFF.md) has background for a new session.
+[docs/WORKFLOW.md](docs/WORKFLOW.md) covers the loop: issue, a branch in your own worktree, build with tests and lint, check on the phone, PR, review until clean, squash-merge.
