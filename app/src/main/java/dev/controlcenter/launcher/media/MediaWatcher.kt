@@ -86,7 +86,7 @@ class MediaWatcher(context: Context, private val scope: CoroutineScope) {
 
     /** Stops following and clears the strip. Call when the launcher is hidden. */
     fun stop() {
-        if (started) runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChanged) }
+        if (started) { val _ = runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChanged) } }
         started = false
         handler.removeCallbacks(recheck)
         // seenPausedAt is kept, so a session that stays paused while the launcher is hidden doesn't

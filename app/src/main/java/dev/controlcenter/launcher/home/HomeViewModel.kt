@@ -330,7 +330,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         carConnection.type.removeObserver(carObserver)
         carType = null
         signals.value = Signals()
-        runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
+        val _ = runCatching { getApplication<Application>().unregisterReceiver(timeReceiver) }
     }
 
     private val location = SceneLocation(application)
