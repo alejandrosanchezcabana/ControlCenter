@@ -14,8 +14,6 @@ import dev.controlcenter.launcher.R
 /** Layout of the clock / date / weather header. */
 enum class ClockStyle(@param:StringRes val label: Int) {
     Classic(R.string.clock_style_classic),
-    Bold(R.string.clock_style_bold),
-    Stacked(R.string.clock_style_stacked),
     Centered(R.string.clock_style_centered),
     Compact(R.string.clock_style_compact),
     Industrial(R.string.clock_style_industrial),

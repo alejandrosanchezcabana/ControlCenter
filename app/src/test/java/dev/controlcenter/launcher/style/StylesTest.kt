@@ -9,7 +9,9 @@ class StylesTest {
 
     @Test
     fun `stored names parse, unknown or missing fall back`() {
-        assertEquals(ClockStyle.Stacked, enumOrDefault("Stacked", ClockStyle.Classic))
+        assertEquals(ClockStyle.Centered, enumOrDefault("Centered", ClockStyle.Classic))
+        // Bold and Stacked were removed: a stored one falls back.
+        assertEquals(ClockStyle.Classic, enumOrDefault("Stacked", ClockStyle.Classic))
         assertEquals(ClockStyle.Classic, enumOrDefault("Retired", ClockStyle.Classic))
         assertEquals(LookStyle.Default, enumOrDefault(null, LookStyle.Default))
     }

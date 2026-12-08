@@ -82,8 +82,6 @@ fun ClockHeader(
     val is24h = DateFormat.is24HourFormat(context)
     val parts = HeaderParts(
         time = DateFormat.format(if (is24h) "HH:mm" else "h:mm", now).toString(),
-        hours = DateFormat.format(if (is24h) "HH" else "h", now).toString(),
-        minutes = DateFormat.format("mm", now).toString(),
         longDate = longDate(locale, now),
         weekday = DateFormat.format("EEEE", now).toString(),
         dayMonth = dayMonth(locale, now),
@@ -98,17 +96,6 @@ fun ClockHeader(
     when (style) {
         ClockStyle.Classic -> Column(padded) {
             Part(parts.time, actions.onClock, R.string.clock_label, actions, fontSize = 64.sp, weight = FontWeight.Light)
-            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, alpha = SECONDARY_ALPHA)
-            WeatherPart(weather, actions, fontSize = 18.sp)
-        }
-        ClockStyle.Bold -> Column(padded) {
-            Part(parts.time, actions.onClock, R.string.clock_label, actions, fontSize = 92.sp, weight = FontWeight.Bold, letterSpacing = (-2).sp)
-            Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, weight = FontWeight.Medium)
-            WeatherPart(weather, actions, fontSize = 18.sp)
-        }
-        ClockStyle.Stacked -> Column(padded) {
-            Part(parts.hours, actions.onClock, R.string.clock_label, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
-            Part(parts.minutes, actions.onClock, R.string.clock_label, actions, fontSize = 84.sp, weight = FontWeight.Thin, lineHeight = 80.sp)
             Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 18.sp, alpha = SECONDARY_ALPHA)
             WeatherPart(weather, actions, fontSize = 18.sp)
         }
@@ -310,8 +297,6 @@ private val READOUT_LINE = 14.sp
 
 private class HeaderParts(
     val time: String,
-    val hours: String,
-    val minutes: String,
     val longDate: String,
     val shortDate: String,
     val weekday: String,
