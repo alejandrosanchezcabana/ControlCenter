@@ -40,6 +40,7 @@ Everything else stays on the device. Some features ask for a permission when you
 | Approximate location | Weather. |
 | Precise location | Scenes with a place rule, asked for when you add the first place. |
 | Set wallpaper | Applying a drawn design or photo. |
+| Widget access | Adding a widget. Android asks once per widget app. |
 
 ## Install
 
