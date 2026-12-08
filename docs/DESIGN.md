@@ -90,7 +90,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Layout
 
-- **Side padding:** 24dp for list and header text. Widgets, and the search field's underline, sit inset 16dp from the screen edges.
+- **Side padding:** 24dp for list and header text. Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
 - **Main page, top to bottom:** clock header, the now-playing strip (only while something plays, or for a couple of minutes after it's paused), widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu), favorites (bottom-aligned, with the scene line on top when scenes exist; see [SCENES.md](SCENES.md)), search field. The A-Z rail runs down the right edge.
 - **Widget row:** spots are narrow, half or wide (weights 3, 5 and 7), with 8dp between them. Every spot keeps the dots line, so heights stay equal.
 - **App icons:** favorites and the app list show icons in one of three ways, chosen in the style sheet whatever the look: Colour, Mono or Off. Mono is the Industrial-friendly one. It draws each app's themed-icon shape (its monochrome layer) in the content colour, so it follows light or dark text, and greys out icons that have no such layer. Sizes come from the look, 28dp in Industrial.
