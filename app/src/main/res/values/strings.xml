@@ -101,6 +101,8 @@
     <string name="widget_move_right">Move right</string>
     <string name="widget_add_tile">+ Add widget</string>
     <string name="widget_unavailable">Widget unavailable</string>
+    <string name="widget_unavailable_hint">Tap to replace or remove</string>
+    <string name="widget_replace">Replace widget</string>
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_picker_no_match">No widgets match</string>
     <string name="news_title">News</string>

@@ -113,4 +113,34 @@ class WidgetIdsTest {
         assertEquals(AddTarget.ExtraPage(2), AddTarget.decode(AddTarget.ExtraPage(2).encode()))
         assertEquals(null, AddTarget.decode("extra:-1"))
     }
+
+    @Test
+    fun replaceTargetRoundTrips() {
+        assertEquals(AddTarget.Replace(9), AddTarget.decode(AddTarget.Replace(9).encode()))
+        assertNull(AddTarget.decode("replace:x"))
+    }
+
+    @Test
+    fun replacingKeepsPositionAndWidth() {
+        val layout = WidgetLayout(
+            row = listOf(listOf(1, 2), listOf(3)),
+            page = listOf(4, 2),
+            widths = mapOf(2 to CellWidth.Wide),
+            extraPages = listOf(listOf(), listOf(5, 2)),
+        )
+        assertEquals(
+            WidgetLayout(
+                row = listOf(listOf(1, 7), listOf(3)),
+                page = listOf(4, 7),
+                widths = mapOf(7 to CellWidth.Wide),
+                extraPages = listOf(listOf(), listOf(5, 7)),
+            ),
+            layout.replacing(old = 2, new = 7),
+        )
+    }
+
+    @Test
+    fun replacingAGoneWidgetIsNull() {
+        assertNull(WidgetLayout(row = listOf(listOf(1))).replacing(old = 2, new = 7))
+    }
 }

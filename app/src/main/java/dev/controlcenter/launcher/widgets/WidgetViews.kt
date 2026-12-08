@@ -5,6 +5,7 @@ import android.util.SizeF
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,11 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -80,6 +83,7 @@ fun WidgetRow(
                     repository = repository,
                     menu = { id ->
                         buildList {
+                            replaceItem(repository, id, onAdd)?.let(::add)
                             settingsItem(repository, id, onSettings)?.let(::add)
                             add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
                             add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
@@ -139,6 +143,7 @@ fun WidgetPageStack(
         repository = repository,
         menu = { id ->
             listOfNotNull(
+                replaceItem(repository, id, onAdd),
                 settingsItem(repository, id, onSettings),
                 WidgetMenuItem(R.string.widget_add) { onAdd(target) },
                 WidgetMenuItem(R.string.widget_page_add, onAddPage),
@@ -198,7 +203,8 @@ private fun HostedWidget(
     var menuOpen by remember { mutableStateOf(false) }
     var sizeDp by remember { mutableStateOf<SizeF?>(null) }
     val density = LocalDensity.current
-    val info = remember(id) { repository.info(id) }
+    // Looked up again when widget apps come or go, e.g. this widget's app is uninstalled.
+    val info = remember(id, repository.host.providersVersion) { repository.info(id) }
 
     Box(
         Modifier
@@ -208,14 +214,7 @@ private fun HostedWidget(
             },
     ) {
         if (info == null) {
-            // Provider uninstalled or widget gone: offer to remove the slot.
-            Text(
-                text = cased(stringResource(R.string.widget_unavailable)),
-                color = LocalContentColor.current.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .clickable { menuOpen = true },
-            )
+            UnavailableWidget(onMenu = { menuOpen = true })
         } else {
             AndroidView(
                 factory = { context ->
@@ -248,6 +247,40 @@ private fun HostedWidget(
                 }
             }
         }
+    }
+}
+
+/**
+ * Stands in for a widget whose app was uninstalled (or whose id is gone). The whole card opens
+ * the menu on tap or long-press, where it can be replaced or removed.
+ */
+@Composable
+private fun UnavailableWidget(onMenu: () -> Unit) {
+    val color = LocalContentColor.current.copy(alpha = 0.6f)
+    val letterSpacing = LocalLook.current.letterSpacing
+    Column(
+        Modifier
+            .fillMaxSize()
+            .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
+            .clip(WIDGET_SHAPE)
+            .combinedClickable(onLongClick = onMenu, onClick = onMenu)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = cased(stringResource(R.string.widget_unavailable)),
+            color = color,
+            letterSpacing = letterSpacing,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = cased(stringResource(R.string.widget_unavailable_hint)),
+            color = color.copy(alpha = 0.45f),
+            style = MaterialTheme.typography.bodySmall,
+            letterSpacing = letterSpacing,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -302,6 +335,10 @@ private val DOTS_HEIGHT = 17.dp
  * The widget's own settings screen, when it has one. This is where widgets such as Samsung's
  * offer background transparency and colour, so several widgets can be made to match.
  */
+/** For a widget whose app is gone: pick another widget to take its place. */
+private fun replaceItem(repository: WidgetRepository, id: Int, onAdd: (AddTarget) -> Unit): WidgetMenuItem? =
+    if (repository.info(id) == null) WidgetMenuItem(R.string.widget_replace) { onAdd(AddTarget.Replace(id)) } else null
+
 private fun settingsItem(repository: WidgetRepository, id: Int, onSettings: (Int) -> Unit): WidgetMenuItem? =
     repository.info(id)?.let(repository::settingsActivity)?.let { WidgetMenuItem(R.string.widget_settings) { onSettings(id) } }
 

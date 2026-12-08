@@ -7,6 +7,9 @@ import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -15,6 +18,23 @@ class LauncherWidgetHost(context: Context) : AppWidgetHost(context.applicationCo
 
     override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
         LongPressWidgetHostView(context)
+
+    /**
+     * Bumped when widget apps may have come or gone, so hosted widgets look up their provider
+     * again: an app uninstalled while the launcher is open or in the background shows as
+     * unavailable (with its menu) instead of a stale view.
+     */
+    var providersVersion by mutableIntStateOf(0)
+        private set
+
+    override fun onProvidersChanged() {
+        providersVersion++
+    }
+
+    override fun startListening() {
+        super.startListening()
+        providersVersion++
+    }
 
     companion object {
         const val HOST_ID = 0x4c43 // "LC"

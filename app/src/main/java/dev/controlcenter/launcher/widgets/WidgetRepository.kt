@@ -134,17 +134,25 @@ class WidgetRepository(context: Context) {
         return !(optional && reconfigurable)
     }
 
-    suspend fun add(target: AddTarget, id: Int) = save { prefs ->
-        val layout = decode(prefs)
-        prefs.write(
-            when (target) {
-                AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
-                is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
-                is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
-                is AddTarget.ExtraPage -> layout.copy(extraPages = WidgetIds.addToPage(layout.extraPages, target.index, id))
-            },
-        )
+    suspend fun add(target: AddTarget, id: Int) {
+        save { prefs ->
+            val layout = decode(prefs)
+            prefs.write(placed(layout, target, id))
+        }
+        // The replaced widget is gone from the layout (or already was), so free its id.
+        if (target is AddTarget.Replace) host.deleteAppWidgetId(target.old)
     }
+
+    private fun placed(layout: WidgetLayout, target: AddTarget, id: Int): WidgetLayout =
+        when (target) {
+            AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
+            is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
+            is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
+            is AddTarget.ExtraPage -> layout.copy(extraPages = WidgetIds.addToPage(layout.extraPages, target.index, id))
+            // If the old widget was removed meanwhile, the new one still lands: a new last cell.
+            is AddTarget.Replace -> layout.replacing(target.old, id)
+                ?: layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.old, id))
+        }
 
     suspend fun remove(id: Int) {
         save { prefs ->
