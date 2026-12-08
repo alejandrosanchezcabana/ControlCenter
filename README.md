@@ -6,7 +6,7 @@
 
 <p align="center">A minimalist, text-first Android launcher. Quiet, precise and readable at a glance.</p>
 
-ControlCenter is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no hidden gestures and no account.
+ControlCenter is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
 
 It isn't on the Play Store yet: you build it from source and install it with adb.
 
