@@ -24,6 +24,16 @@ How they run:
 - **System dialogs.** A freshly booted emulator often shows "app isn't responding" for some system app, which takes input focus. The runner hides such dialogs (`hide_error_dialogs`) before the tests start.
 - **Finding elements.** Match on text from `strings.xml` with `ignoreCase = true`, since the default Industrial look capitalises everything. Where there is no text (the search field, the A-Z rail, the pager), use the tags in `ui/TestTags.kt`. Wait for async state (DataStore, the app list) with `waitUntil…` helpers rather than asserting right away.
 
+## Regression tests
+
+Every bug fix comes with a test that fails without the fix and passes with it, so the bug can't come back unnoticed.
+
+- **Fastest layer that shows the bug.** A unit test if the bug is in logic or a library call that runs on the JVM; an instrumented test if it needs the app, a store or the UI. Leave it to the phone check only when neither can reproduce it, and say why in the PR. A JVM regression test is enough for a bug fix, even one a user would notice; it doesn't also need an instrumented test.
+- **Make it fail first.** Write the test before the fix, or revert the fix (or pin the old dependency version) and run it, and check it fails for the bug's reason (the same exception or wrong value), not some other one. Then restore the fix and check it passes.
+- **Name the issue.** Start the test's KDoc with `Regression test for #N.` and say in a sentence what went wrong, so a later reader knows why it's there.
+- **Check it fails at the bug.** The failure should come from the call that broke, not an earlier one in the same test. Give each case its own test if one call could fail before the next is reached.
+- **Dependency bugs count.** When a library fix is the cure (a version bump or pin), test the behaviour the app relies on, so a later downgrade or a resolution change fails the build. Example: `ui/BackGestureTest` (#147) sends each back event to a `NavigationEventInput` with no dispatcher, one test per event. On navigationevent 1.1.x each test fails in its own dispatch method; the progress one fails where the launcher crashed. On 1.2.0 they pass.
+
 ## Emulator
 
 `scripts/emulator.sh` boots a local AVD headless and read-only, so the AVD itself is never changed and several runs can boot it at once. It only ever talks to `emulator-NNNN` serials.
