@@ -177,6 +177,14 @@ object Scenes {
 
     // --- Edits ---
 
+    /** Takes the apps whose keys [matches] out of Always and every scene. */
+    fun forget(config: SceneConfig, matches: (String) -> Boolean): SceneConfig = config.map { group ->
+        when (group) {
+            is Always -> group.copy(apps = group.apps.filterNot(matches))
+            is Scene -> group.copy(apps = group.apps.filterNot(matches))
+        }
+    }
+
     /** Adding to Always takes the app out of every scene. */
     fun setAlways(config: SceneConfig, key: String, on: Boolean): SceneConfig = config.map { group ->
         when (group) {

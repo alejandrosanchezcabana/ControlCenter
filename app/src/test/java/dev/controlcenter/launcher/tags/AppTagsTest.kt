@@ -84,4 +84,13 @@ class AppTagsTest {
         assertEquals(1, AppTags.fit(listOf(80, 20), more, 10, 5))
         assertEquals(1, AppTags.fit(listOf(80), more, 0, 5))
     }
+
+    @Test
+    fun `forget drops the matching apps only`() {
+        val tags = mapOf("0/a/.A" to listOf("Work"), "0/ab/.A" to listOf("Work"), "0/b/.B" to listOf("Fun"))
+        assertEquals(
+            mapOf("0/ab/.A" to listOf("Work"), "0/b/.B" to listOf("Fun")),
+            AppTags.forget(tags, dev.controlcenter.launcher.apps.AppKeys.ofPackage(0, "a")),
+        )
+    }
 }
