@@ -40,6 +40,21 @@ class AppRepository(private val context: Context, val icons: IconCache) {
         refreshes.tryEmit(Unit)
     }
 
+    /** Each app uninstalled (not updated) in any profile, while collected. */
+    fun removals(): Flow<Pair<String, UserHandle>> = callbackFlow {
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                trySend(packageName to user)
+            }
+            override fun onPackageAdded(packageName: String, user: UserHandle) = Unit
+            override fun onPackageChanged(packageName: String, user: UserHandle) = Unit
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+        }
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        awaitClose { launcherApps.unregisterCallback(callback) }
+    }
+
     /** Emits the sorted app list now and again whenever a package is added, removed or changed. */
     fun apps(): Flow<List<AppInfo>> = callbackFlow {
         val callback = object : LauncherApps.Callback() {
@@ -92,7 +107,7 @@ class AppRepository(private val context: Context, val icons: IconCache) {
                 .filter { it.componentName.packageName != context.packageName }
                 .map { info ->
                     AppInfo(
-                        key = "$serial/${info.componentName.flattenToString()}",
+                        key = AppKeys.of(serial, info.componentName),
                         label = info.label.toString(),
                         info = info,
                     )

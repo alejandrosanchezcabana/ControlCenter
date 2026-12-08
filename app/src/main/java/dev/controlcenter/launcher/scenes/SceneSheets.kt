@@ -237,7 +237,7 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             )
         }
         header("apps", R.string.scenes_apps)
-        // Uninstalled apps stay in the scene but aren't listed.
+        // Apps not there right now (a locked profile, say) stay in the scene but aren't listed.
         val apps = scene.apps.filter { it in labels }
         if (apps.isEmpty()) item(key = "no-apps") { Note(stringResource(R.string.scenes_no_apps)) }
         itemsIndexed(apps, key = { _, key -> "app:$key" }) { index, key ->

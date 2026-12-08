@@ -33,6 +33,9 @@ class TagStore(context: Context) {
 
     suspend fun delete(name: String) = update { AppTags.delete(it, name) }
 
+    /** Drops the apps whose keys [matches], with their tags. */
+    suspend fun forget(matches: (String) -> Boolean) = update { AppTags.forget(it, matches) }
+
     /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
     private suspend fun update(transform: (Map<String, List<String>>) -> Map<String, List<String>>) {
         try {

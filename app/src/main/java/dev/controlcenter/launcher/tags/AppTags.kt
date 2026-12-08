@@ -54,6 +54,10 @@ object AppTags {
         return if (left.isEmpty()) tags - appKey else tags + (appKey to left)
     }
 
+    /** Drops every app whose key [matches], with its tags. */
+    fun forget(tags: Map<String, List<String>>, matches: (String) -> Boolean): Map<String, List<String>> =
+        tags.filterKeys { !matches(it) }
+
     /** Removes the tag [name] from every app. */
     fun delete(tags: Map<String, List<String>>, name: String): Map<String, List<String>> {
         val tagId = id(name)
@@ -62,7 +66,8 @@ object AppTags {
 
     /**
      * The tags that at least one of the [present] apps has, each with those apps in [present]
-     * order. Tags of apps that aren't installed stay saved but aren't shown.
+     * order. Tags of apps that aren't there (a locked profile, or uninstalled while the launcher
+     * couldn't hear of it) stay saved but aren't shown.
      */
     fun group(tags: Map<String, List<String>>, present: List<String>): List<Tag> {
         val byId = LinkedHashMap<String, Pair<String, MutableList<String>>>()
