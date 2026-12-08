@@ -44,6 +44,8 @@ fun isOlder(version: String, floor: String): Boolean {
 fun ResolutionStrategy.raiseToSecurityFloor() = eachDependency {
     val floor = securityFloor["${requested.group}:${requested.name}"] ?: return@eachDependency
     val version = requested.version ?: return@eachDependency
+    // Ranges and dynamic versions (latest.release, 33.+, [1.80,)) may resolve above the floor: leave them.
+    if (version.isEmpty() || version.any { it in "[](),+" } || version.startsWith("latest.")) return@eachDependency
     if (!isOlder(version, floor)) return@eachDependency
     val patched = if (requested.name == "guava") {
         floor + if (version.endsWith("-android")) "-android" else "-jre"
