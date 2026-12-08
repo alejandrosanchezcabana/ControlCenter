@@ -1,4 +1,4 @@
-Closes #
+Closes # <!-- the issue, if there is one -->
 
 **What changed and why**
 

@@ -14,7 +14,7 @@ You need:
 
 - JDK 21. Android Studio's bundled one works; point `JAVA_HOME` at it as shown in the [README](README.md#install).
 - The Android SDK.
-- An emulator image for API 35 or newer, for the instrumented tests.
+- An emulator image for API 35 or newer, for the instrumented tests. Without one, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on an emulator Gradle downloads itself (see [docs/TESTING.md](docs/TESTING.md#gradle-managed-device)).
 - An Android 15+ phone is helpful for checking how a change looks and feels, but it isn't required.
 
 ## Making a change
@@ -30,13 +30,13 @@ You need:
    ```
    [docs/TESTING.md](docs/TESTING.md) explains the tests and the emulator script. New behaviour a user would notice comes with an instrumented test. Never run the instrumented tests on your own phone: they wipe the app's data.
 4. Update the docs your change affects: the README's feature list, [docs/DESIGN.md](docs/DESIGN.md), [docs/SCENES.md](docs/SCENES.md), [docs/TESTING.md](docs/TESTING.md) or [docs/WORKFLOW.md](docs/WORKFLOW.md).
-5. Open a pull request against `main` and fill in the template. Keep it focused on one thing and link the issue.
+5. Open a pull request against `main` and fill in the template. Keep it focused on one thing and link the issue, if there is one.
 
 PRs are squash-merged, so the PR title becomes the commit message. Write it as a short, plain description of the change.
 
 ## Coding agents
 
-If you use a coding agent, point it at [AGENTS.md](AGENTS.md). It holds the same rules in a form agents read on their own. You're responsible for what it submits: review the diff yourself before you open the PR.
+If you use a coding agent, point it at [AGENTS.md](AGENTS.md), which most agents read on their own. It covers the build, test and attribution rules. Parts of it describe the maintainer's own setup (the shared checkout, the test phone, merging): skip those, since you work on a fork and the maintainer merges. You're responsible for what it submits: review the diff yourself before you open the PR.
 
 ## Conduct
 
