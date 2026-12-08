@@ -4,24 +4,59 @@
 
 <h1 align="center">ControlCenter</h1>
 
-<p align="center">A personal, minimalist Android launcher. Quiet, precise and readable at a glance.</p>
+<p align="center">A minimalist, text-first Android launcher. Quiet, precise and readable at a glance.</p>
 
-A text-first home screen for any phone on Android 15 or newer. It's developed and tested on a Samsung Galaxy S26 Ultra, and uses Samsung extras (such as Samsung widgets' own settings screens) only when they're there. It's sideloaded over adb, not published on the Play Store.
+ControlCenter is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
+
+It isn't on the Play Store yet: you build it from source and install it with adb.
 
 ## Features
 
-- **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. More widget pages can be added to the right; dots at the bottom show up once there are more than three.
+- **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. You can add more widget pages to the right; dots at the bottom show up once there are more than three pages.
 - **Main page:**
-  - A clock header with the full date and the weather (Open-Meteo). Each opens its own app.
-  - Media controls under the clock while something plays or is paused: play/pause, skip when the app allows it, and the title opens the app. They need notification access: the "Notification dots" switch in the style sheet opens the system screen to grant it.
+  - A clock header with the full date and the weather. Tap any of them to open its app.
+  - Media controls under the clock while something plays or is paused: play/pause, skip when the app allows it, and the title opens the app.
   - A widget row of narrow, half or wide spots, with swipeable stacks.
   - Favorites in thumb reach, a search field and an A-Z rail into the full app list, work profile and Private Space included.
-- **Apps:** long-press for shortcuts, favorite, reorder, app info or uninstall. Notification dots mark unread apps, with the same notification access. Tags group apps and show as chips in the list; tap one to see its apps.
-- **Scenes:** favorites that change with the time, Android Auto or a place. See [docs/SCENES.md](docs/SCENES.md).
+- **Apps:** long-press for shortcuts, favorite, reorder, app info or uninstall. Notification dots mark apps with unread notifications. Tags group apps and show as chips in the list; tap one to see its apps.
+- **Scenes:** favorites that change with the time of day, Android Auto or a place. See [docs/SCENES.md](docs/SCENES.md).
 - **Widgets page:** a full-page widget stack, with a searchable picker and per-widget settings (opacity, colours).
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** nine clock styles and six looks, Industrial by default. App icons in colour, mono or off.
-- **Wallpapers:** ten drawn designs or a photo of your own, for the home screen, the lock screen or both. On the home screen a design can also follow dark and light mode. The system picker is there too. Long-press the clock to find them.
+- **Wallpapers:** ten drawn designs or a photo of your own, for the home screen, the lock screen or both. A design can follow dark and light mode on the home screen. Long-press the clock to find them, along with the system picker.
+
+## Permissions and privacy
+
+ControlCenter has no account, no analytics and no server of its own. It only goes online for:
+
+- **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location.
+- **News:** the RSS/Atom feeds you turn on, and their article pictures.
+
+Everything else stays on the device. Some features ask for a permission when you first use them:
+
+| Permission | Used for |
+| --- | --- |
+| Notification access | Notification dots and media controls. Turn on "Notification dots" in the style sheet to open the system screen. |
+| Approximate location | Weather. |
+| Precise location | Scenes with a place rule, asked for when you add the first place. |
+| Widget access | Adding a widget. Android asks when you add one, and offers to always allow it. |
+
+## Install
+
+You need JDK 21 (Android Studio's bundled one works), the Android SDK and an Android 15+ phone with USB or wireless debugging turned on.
+
+```bash
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+If `java` isn't on your PATH, point `JAVA_HOME` at Android Studio's JDK first. On macOS:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+```
+
+Then press Home and pick ControlCenter as the default home app.
 
 ## Design
 
@@ -37,20 +72,14 @@ The icon is a dial of dots: twelve hours round a centre, faint minute dots betwe
 
 Full guidelines: [docs/DESIGN.md](docs/DESIGN.md).
 
-## Status
+## Built with
 
-In daily use. Open work is in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues).
-
-## Build
-
-Kotlin, Jetpack Compose, Material 3, DataStore and WorkManager. Min SDK 35, target SDK 37. The build uses Android Studio's bundled JDK 21:
-
-```bash
-export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+Kotlin, Jetpack Compose, Material 3, DataStore and WorkManager. Min SDK 35, target SDK 37.
 
 ## Contributing
 
-[docs/WORKFLOW.md](docs/WORKFLOW.md) covers the loop: issue, a branch in your own worktree, build with tests and lint, check on the phone, PR, review until clean, squash-merge.
+Bug reports and ideas are welcome in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues). [docs/WORKFLOW.md](docs/WORKFLOW.md) covers how changes are made, and [docs/TESTING.md](docs/TESTING.md) covers the tests.
+
+## License
+
+[Apache License 2.0](LICENSE).
