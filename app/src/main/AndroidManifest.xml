@@ -53,6 +53,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Forgets uninstalled apps in scenes and tags, also while the launcher isn't running. -->
+        <receiver
+            android:name=".apps.PackageRemovedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
         <!-- Notification dots: reads which apps have notifications, once the user grants access. -->
         <service
             android:name=".notifications.DotsListenerService"

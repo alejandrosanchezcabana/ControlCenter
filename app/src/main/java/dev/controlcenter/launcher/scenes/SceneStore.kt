@@ -41,12 +41,25 @@ class SceneStore(context: Context) {
     suspend fun edit(
         overrideChange: (SceneOverride?) -> SceneOverride? = { it },
         transform: (SceneConfig) -> SceneConfig,
-    ) = write { prefs ->
+    ) = write { prefs -> applyEdit(prefs, overrideChange, transform) }
+
+    private fun applyEdit(
+        prefs: MutablePreferences,
+        overrideChange: (SceneOverride?) -> SceneOverride?,
+        transform: (SceneConfig) -> SceneConfig,
+    ) {
         val raw = prefs[SCENES]
         // A value this build can't read (from a newer build) is kept once, never overwritten.
         if (raw != null && Scenes.decode(raw) == null && prefs[UNREADABLE] == null) prefs[UNREADABLE] = raw
         prefs[SCENES] = Scenes.encode(transform(config(prefs)))
         setOverride(prefs, overrideChange(prefs[OVERRIDE]?.let(Scenes::decodeOverride)))
+    }
+
+    /** Drops the apps whose keys [matches] from every group; saves nothing if none were there. */
+    suspend fun forget(matches: (String) -> Boolean) = write { prefs ->
+        val config = config(prefs)
+        val pruned = Scenes.forget(config, matches)
+        if (pruned != config) applyEdit(prefs, { it }) { pruned }
     }
 
     suspend fun setOverride(override: SceneOverride?) = write { setOverride(it, override) }

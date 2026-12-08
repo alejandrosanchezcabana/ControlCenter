@@ -197,4 +197,12 @@ class ScenesTest {
         assertEquals(SceneState.Off, state("a" to PlaceMatch.Outside, "b" to PlaceMatch.Outside))
         assertEquals(cfg, Scenes.decode(Scenes.encode(cfg)))
     }
+
+    @Test
+    fun `forget drops matching apps from Always and every scene`() {
+        val config = SceneConfig(listOf(Always(listOf("0/a/.A", "0/b/.B")), Scene("s", "S", listOf("0/a/.Other", "10/a/.A"))))
+        val pruned = Scenes.forget(config, dev.controlcenter.launcher.apps.AppKeys.ofPackage(0, "a"))
+        assertEquals(listOf("0/b/.B"), pruned.always.apps)
+        assertEquals(listOf("10/a/.A"), pruned.scene("s")?.apps)
+    }
 }

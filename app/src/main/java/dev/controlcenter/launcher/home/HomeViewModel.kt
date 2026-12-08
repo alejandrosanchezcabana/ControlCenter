@@ -24,6 +24,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.apps.AppInfo
+import dev.controlcenter.launcher.apps.AppRemovals
 import dev.controlcenter.launcher.apps.AppRepository
 import dev.controlcenter.launcher.apps.AppShortcut
 import dev.controlcenter.launcher.apps.AppShortcuts
@@ -278,6 +279,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         // Typing leaves an open tag, so the results show.
         viewModelScope.launch {
             snapshotFlow { search.text.toString() }.drop(1).collect { openTag = null }
+        }
+        // An uninstalled app leaves no trace, so a reinstall starts fresh. The manifest receiver
+        // covers the launcher's own profile while it isn't running; this covers every profile.
+        viewModelScope.launch {
+            repository.removals().collect { (packageName, user) ->
+                AppRemovals.forget(getApplication(), packageName, user)
+            }
         }
         // Ends the override, or saves new baselines in its snapshot, as the scenes change.
         viewModelScope.launch {
