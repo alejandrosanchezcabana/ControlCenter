@@ -331,14 +331,14 @@ internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)
 
 private val DOTS_HEIGHT = 17.dp
 
-/**
- * The widget's own settings screen, when it has one. This is where widgets such as Samsung's
- * offer background transparency and colour, so several widgets can be made to match.
- */
 /** For a widget whose app is gone: pick another widget to take its place. */
 private fun replaceItem(repository: WidgetRepository, id: Int, onAdd: (AddTarget) -> Unit): WidgetMenuItem? =
     if (repository.info(id) == null) WidgetMenuItem(R.string.widget_replace) { onAdd(AddTarget.Replace(id)) } else null
 
+/**
+ * The widget's own settings screen, when it has one. This is where widgets such as Samsung's
+ * offer background transparency and colour, so several widgets can be made to match.
+ */
 private fun settingsItem(repository: WidgetRepository, id: Int, onSettings: (Int) -> Unit): WidgetMenuItem? =
     repository.info(id)?.let(repository::settingsActivity)?.let { WidgetMenuItem(R.string.widget_settings) { onSettings(id) } }
 
