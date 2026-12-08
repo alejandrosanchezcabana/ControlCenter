@@ -85,8 +85,12 @@ boot_own() {
 }
 
 stop_own() {
-  "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || true
-  kill "$EMULATOR_PID" 2>/dev/null || true
+  # Only while this script's emulator is alive: if it died (say, another run took the port first),
+  # $SERIAL may now be someone else's emulator.
+  if kill -0 "$EMULATOR_PID" 2>/dev/null; then
+    "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || true
+    kill "$EMULATOR_PID" 2>/dev/null || true
+  fi
 }
 
 # Unlocked, so activities started by tests are in front.

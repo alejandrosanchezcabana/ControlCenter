@@ -31,9 +31,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Each store against real DataStore files: fresh-install defaults, and that every edit is written
- * and read back the way the pure logic (tested on the JVM) says. The orchestrator clears the app's
- * data before each test, so each one starts from a fresh install.
+ * Each store on the device: fresh-install defaults, and that every edit is saved and read back the
+ * way the pure logic (tested on the JVM) says. A new store instance shares the process's DataStore,
+ * so reading through one checks the store's own encoding and decoding, not a read from the file
+ * after a restart. The orchestrator clears the app's data before each test, so each one starts
+ * from a fresh install.
  */
 @RunWith(AndroidJUnit4::class)
 class StoresTest {
@@ -49,7 +51,7 @@ class StoresTest {
         store.setLook(LookStyle.Serif)
         store.setIcons(IconStyle.Mono)
 
-        // A second instance reads the same file, as after a restart.
+        // Read back through a new instance, which decodes the saved values afresh.
         assertEquals(StyleSettings(ClockStyle.Classic, LookStyle.Serif, IconStyle.Mono), StyleStore(context).settings.first())
     }
 
@@ -90,7 +92,7 @@ class StoresTest {
         val first = fresh.first().url
         store.remove(first)
         expected = FeedList.remove(expected, first)
-        // Read back through a new instance: removals and on/off state survive a restart.
+        // Read back through a new instance: removals and on/off state are saved.
         assertEquals(expected, FeedStore(context).feeds.first())
     }
 
