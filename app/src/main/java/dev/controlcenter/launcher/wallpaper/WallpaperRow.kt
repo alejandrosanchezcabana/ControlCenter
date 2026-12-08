@@ -1,6 +1,8 @@
 package dev.controlcenter.launcher.wallpaper
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,7 +79,11 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
         item(key = "photo") {
             TargetTile(label = R.string.wallpaper_photo, aspect = actions.screenAspect, onTarget = { target ->
                 photoTarget = target
-                pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                try {
+                    pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                } catch (e: ActivityNotFoundException) {
+                    Log.w(TAG, "No photo picker", e)
+                }
             }) { TileMark("+") }
         }
         items(DesignWallpaper.entries, key = { it.name }) { design ->
@@ -182,3 +188,5 @@ private val TILE_WIDTH = 64.dp
 
 /** Near-square, like menus and sheets (docs/DESIGN.md). */
 private val TILE_SHAPE = RoundedCornerShape(2.dp)
+
+private const val TAG = "WallpaperRow"

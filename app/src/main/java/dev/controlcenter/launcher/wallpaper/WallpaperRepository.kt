@@ -126,6 +126,9 @@ class WallpaperRepository(context: Context) {
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No wallpaper picker", e)
             toast(appContext.getString(R.string.cant_open, appContext.getString(R.string.wallpaper_system_picker)))
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Wallpaper picker not allowed", e)
+            toast(appContext.getString(R.string.cant_open, appContext.getString(R.string.wallpaper_system_picker)))
         }
     }
 

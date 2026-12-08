@@ -41,11 +41,20 @@ object NotificationDots {
             context.startActivity(detail)
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No per-app notification access screen, opening the list", e)
-            try {
-                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (e2: ActivityNotFoundException) {
-                Log.w(TAG, "No notification access settings", e2)
-            }
+            openList(context)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Per-app notification access screen not allowed, opening the list", e)
+            openList(context)
+        }
+    }
+
+    private fun openList(context: Context) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No notification access settings", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notification access settings not allowed", e)
         }
     }
 
