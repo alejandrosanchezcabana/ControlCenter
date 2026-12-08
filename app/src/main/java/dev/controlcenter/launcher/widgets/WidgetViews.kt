@@ -35,11 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -253,40 +255,51 @@ private fun HostedWidget(
 
 /**
  * Stands in for a widget whose app was uninstalled (or whose id is gone). The whole card opens
- * the menu on tap or long-press, where it can be replaced or removed. Lines are capped so a
- * narrow cell in a short row cuts them with an ellipsis rather than mid-line.
+ * the menu on tap or long-press, where it can be replaced or removed. The hint is only shown when
+ * it fits whole under the title, so a short, narrow cell (or a large font) never slices it.
  */
 @Composable
 private fun UnavailableWidget(onMenu: () -> Unit) {
     val color = LocalContentColor.current.copy(alpha = 0.6f)
     val letterSpacing = LocalLook.current.letterSpacing
-    Column(
-        Modifier
+    Layout(
+        content = {
+            Text(
+                text = cased(stringResource(R.string.widget_unavailable)),
+                color = color,
+                letterSpacing = letterSpacing,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = cased(stringResource(R.string.widget_unavailable_hint)),
+                color = color.copy(alpha = 0.45f),
+                style = MaterialTheme.typography.bodySmall,
+                letterSpacing = letterSpacing,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        modifier = Modifier
             .fillMaxSize()
             .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
             .combinedClickable(onLongClick = onMenu, onClick = onMenu)
             .padding(8.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = cased(stringResource(R.string.widget_unavailable)),
-            color = color,
-            letterSpacing = letterSpacing,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = cased(stringResource(R.string.widget_unavailable_hint)),
-            color = color.copy(alpha = 0.45f),
-            style = MaterialTheme.typography.bodySmall,
-            letterSpacing = letterSpacing,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val title = measurables[0].measure(loose)
+        val hint = measurables[1].measure(loose.copy(maxHeight = Constraints.Infinity))
+            .takeIf { title.height + it.height <= constraints.maxHeight }
+        val height = title.height + (hint?.height ?: 0)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var y = (constraints.maxHeight - height) / 2
+            title.placeRelative((constraints.maxWidth - title.width) / 2, y)
+            y += title.height
+            hint?.placeRelative((constraints.maxWidth - hint.width) / 2, y)
+        }
     }
 }
 
