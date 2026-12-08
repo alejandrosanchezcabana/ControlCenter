@@ -22,7 +22,7 @@ How changes get made in this repo, end to end: issue → change and its docs →
 
 ## 2. Build and test
 
-Every step here is required. The only exception: a change that touches nothing but docs (`*.md`, `docs/`) skips this section and the phone check.
+Every step here is required. The only exception: a change that touches nothing but docs (`*.md`, `docs/`) skips the build, unit tests, lint, instrumented tests and the phone check. It still follows the order below: open the PR once the docs are done, and merge only after a clean § 5 review.
 
 **Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
 
@@ -110,7 +110,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
 - **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
 - **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
-- **Push and open the PR** as soon as the build, unit tests and lint pass (§ 2), without waiting for the emulator run or the phone check:
+- **Push and open the PR** as soon as the change and its docs are done and, unless only docs changed, the build, unit tests and lint pass (§ 2), without waiting for the emulator run or the phone check:
   ```bash
   git push -u origin <branch>
   gh pr create -B main -H <branch> -t "…" -b "…"
