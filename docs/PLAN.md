@@ -6,6 +6,7 @@ What ControlCenter is meant to be, how it's built, and where it stands. The look
 
 - A simple, minimalist launcher (Niagara-style), built on my own decisions.
 - Three fixed pages: **News** (left), **Main** (centre, start page) and **Widgets** (right). More widget pages can be added to the right. A page indicator appears only when there are more than three pages.
+- Runs on any Android 15+ phone. Vendor extras, such as Samsung's widget settings screens, are used when present and never required.
 - No gestures required, and no dock. Phone, Camera, Spotify, the browser, WhatsApp, Claude and so on live in the favorites list.
 
 ## Pages

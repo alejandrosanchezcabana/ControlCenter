@@ -6,7 +6,7 @@
 
 <p align="center">A personal, minimalist Android launcher. Quiet, precise and readable at a glance.</p>
 
-A Niagara-inspired home screen for one phone, a Samsung Galaxy S26 Ultra. It's sideloaded over adb, not published on the Play Store.
+A Niagara-inspired home screen for any phone on Android 15 or newer. It's developed and tested on a Samsung Galaxy S26 Ultra, and uses Samsung extras (such as Samsung widgets' own settings screens) only when they're there. It's sideloaded over adb, not published on the Play Store.
 
 ## Features
 

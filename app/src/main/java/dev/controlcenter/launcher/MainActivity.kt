@@ -196,7 +196,7 @@ class MainActivity : ComponentActivity() {
             if (settings.standard) {
                 repository.host.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_WIDGET_SETTINGS, null)
             } else {
-                // Samsung's settings screens are exported and take the widget id like a configure screen.
+                // Vendor (Samsung) settings screens are exported and take the widget id like a configure screen.
                 startActivity(
                     Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
                         .setComponent(settings.activity)

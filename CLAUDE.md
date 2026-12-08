@@ -1,6 +1,6 @@
 # ControlCenter
 
-Personal Android launcher (Kotlin + Compose) for Alex's Galaxy S26 Ultra. Sideloaded, no Play Store.
+Personal Android launcher (Kotlin + Compose) for any Android 15+ phone, tested on Alex's Galaxy S26 Ultra. Sideloaded, no Play Store. Keep it device-agnostic: vendor-specific features (Samsung or other) are optional extras with a standard fallback, and nothing assumes one screen size.
 
 **Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
 1. Open an issue, and a branch in **your own git worktree**. Other sessions share `~/dev/ControlCenter`, so never edit there and never touch their changes.

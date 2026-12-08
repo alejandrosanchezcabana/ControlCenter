@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -132,10 +133,12 @@ private fun TargetTile(
 @Composable
 private fun Tile(label: Int, onClick: () -> Unit, content: @Composable () -> Unit) {
     val hairline = LocalContentColor.current.copy(alpha = 0.3f)
+    val window = LocalWindowInfo.current.containerSize
+    val aspect = if (window.width > 0 && window.height > 0) window.width.toFloat() / window.height else FALLBACK_ASPECT
     Column(Modifier.width(TILE_WIDTH).clickable(onClick = onClick)) {
         Box(
             Modifier
-                .aspectRatio(SCREEN_ASPECT)
+                .aspectRatio(aspect)
                 .clip(TILE_SHAPE)
                 .border(1.dp, hairline, TILE_SHAPE),
             contentAlignment = Alignment.Center,
@@ -176,8 +179,8 @@ private val TARGETS = listOf(
 
 private val TILE_WIDTH = 64.dp
 
-/** Thumbnails keep a phone's proportions; close enough to the S26 Ultra's 1440 × 3120. */
-private const val SCREEN_ASPECT = 9f / 19.5f
+/** Thumbnails keep this phone's screen proportions; this is only used before the window is measured. */
+private const val FALLBACK_ASPECT = 9f / 19.5f
 
 /** Near-square, like menus and sheets (docs/DESIGN.md). */
 private val TILE_SHAPE = RoundedCornerShape(2.dp)

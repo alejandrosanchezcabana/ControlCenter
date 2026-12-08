@@ -291,7 +291,7 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Widget cards keep soft corners in every look, close to Samsung's own widgets; the square
+ * Widget cards keep soft corners in every look, close to most phone makers' own widgets; the square
  * Industrial corners suit menus and sheets but made widgets look cut out.
  */
 internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)

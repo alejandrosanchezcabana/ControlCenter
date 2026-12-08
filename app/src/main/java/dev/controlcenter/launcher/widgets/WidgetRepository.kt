@@ -87,13 +87,13 @@ class WidgetRepository(context: Context) {
     }
 
     /**
-     * A placed widget's own settings screen. The standard `configure` first; otherwise the two
-     * ways Samsung declares one (where its widgets keep background opacity and colours):
+     * A placed widget's own settings screen. The standard `configure` first; otherwise, on Samsung
+     * phones, the two vendor-specific ways Samsung declares one (where its widgets keep background opacity and colours):
      * a `semConfigureActivity` meta-data value, or `configure` in its colorful widget info XML.
      */
     fun settingsActivity(info: AppWidgetProviderInfo): WidgetSettings? {
         info.configure?.let { return WidgetSettings(it, standard = true) }
-        // Samsung's screens are started directly, which only reaches this profile's copy of the app.
+        // These vendor screens are started directly, which only reaches this profile's copy of the app.
         if (info.profile != Process.myUserHandle()) return null
         val receiver = runCatching {
             appContext.packageManager.getReceiverInfo(

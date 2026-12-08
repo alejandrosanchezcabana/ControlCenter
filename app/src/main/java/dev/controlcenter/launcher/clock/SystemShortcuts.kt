@@ -21,7 +21,7 @@ class SystemShortcuts(private val context: Context) {
 
     /**
      * Opens the clock app like its icon would. Its SHOW_ALARMS screen can't be started directly:
-     * Samsung Clock requires the SET_ALARM permission for it, also when picked from a chooser.
+     * some clock apps (Samsung Clock) require the SET_ALARM permission for it, also when picked from a chooser.
      * So pick the clock app ourselves: the default SHOW_ALARMS handler if one is set, else the
      * first handler with a launcher activity. The intent itself is only the last resort.
      */
@@ -62,8 +62,8 @@ class SystemShortcuts(private val context: Context) {
     }
 
     /**
-     * There's no standard "show weather" intent, so look for a known weather app
-     * (Samsung Weather first) and fall back to a web search.
+     * There's no standard "show weather" intent, so look for a phone maker's or Google's
+     * weather app and fall back to a web search.
      */
     fun openWeather() {
         start(R.string.weather_label) {
@@ -100,8 +100,12 @@ class SystemShortcuts(private val context: Context) {
     private companion object {
         const val TAG = "SystemShortcuts"
         val WEATHER_PACKAGES = listOf(
-            "com.sec.android.daemonapp", // Samsung Weather
-            "com.google.android.apps.weather",
+            "com.sec.android.daemonapp", // Samsung
+            "com.miui.weather2", // Xiaomi
+            "net.oneplus.weather", // OnePlus
+            "com.coloros.weather2", // Oppo / Realme
+            "com.huawei.android.totemweather", // Huawei / Honor
+            "com.google.android.apps.weather", // Google
         )
     }
 }
