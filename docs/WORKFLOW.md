@@ -1,6 +1,6 @@
 # Workflow
 
-How changes get made in this repo, end to end: change → build → test on the phone → issue/PR → fresh review loop → merge. Written for Claude Code sessions, but it's the same for a human.
+How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. Written for Claude Code sessions, but it's the same for a human.
 
 Alex has said yes, once and for all, to creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
 
@@ -19,7 +19,9 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
   Then edit, build, commit and push inside that worktree. In Claude Code the working directory doesn't carry over between Bash calls when it's outside the session's folders, so start every command with `cd <scratch-dir>/wt-<short-name> &&`. Otherwise `./gradlew`, `adb install` and `gh` silently act on the shared checkout. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
 - **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
 
-## 2. Build
+## 2. Build and test
+
+Every step here is required. The only exception: a change that touches nothing but docs (`*.md`, `docs/`) skips this section and the phone check.
 
 The build uses Android Studio's bundled JDK 21, which isn't on the PATH by default:
 
@@ -28,15 +30,17 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-- All three must pass. Lint must report **0 errors**.
+- All three must pass: unit tests, a debug build and lint. Lint must report **0 errors**.
 - One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.9.0 to match the resolved `kotlinx-coroutines-core`.
 - Fix any other warning. Lint flags Compose pitfalls such as `NonObservableLocale`, `LocalContextResourcesRead` and `ModifierParameter`.
 - The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
-- **Instrumented tests:** for changes to the home screen, storage or anything else outside pure logic, also run them on an emulator (outside the sandbox in Claude Code):
+- **Instrumented tests, required:** run the whole suite on an emulator for every change that touches the app or the build, pure logic included (outside the sandbox in Claude Code):
   ```bash
   scripts/emulator.sh test
   ```
-  They must pass. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They come before the phone check, not instead of it.
+  Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They come before the phone check, not instead of it.
+- **New behaviour comes with its test** (see [Conventions](#conventions)). A PR that adds or changes something a user would notice adds or updates an instrumented test in the same PR.
+- **After every fix** during review, run the unit tests, lint and the instrumented suite again before pushing.
 
 ## 3. Phone
 
@@ -86,14 +90,14 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   git push -u origin <branch>
   gh pr create -B main -H <branch> -t "…" -b "…"
   ```
-  The body says what changed, how it was checked (build/tests/lint, on the device or not), and what's left. It links the issue.
+  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), and what's left. It links the issue.
 
 ## 5. Review loop
 
 Every PR gets reviewed by a **fresh subagent**, not from memory of why the code was written.
 
 - **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
-- **Fix and repeat:** fix what it finds, build, push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
+- **Fix and repeat:** fix what it finds, run the tests again (§ 2), push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask Alex whether to fold it in, split it out or leave it. Don't fix it silently.
 
