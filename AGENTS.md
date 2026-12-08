@@ -6,7 +6,7 @@ Personal Android launcher (Kotlin + Compose) for any Android 15+ phone, tested o
 
 **Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
 1. Open an issue, and a branch in **your own git worktree**. Other sessions share `~/dev/ControlCenter`, so never edit there and never touch their changes.
-2. Build with tests and lint. Unless the change is only pure logic or docs, also run the instrumented tests on an emulator (`scripts/emulator.sh test`).
+2. Build, unit tests and lint, then the instrumented tests on an emulator (`scripts/emulator.sh test`). All are required for any change to the app or build; only docs-only changes skip them.
 3. Install on the phone over wireless adb and check it.
 4. Open a PR.
 5. Run fresh-subagent reviews until one says "No findings".
