@@ -48,6 +48,7 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
   ```
   Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They don't replace the phone check, and run locally even though CI runs them too.
 - **New behaviour comes with its test** (see [Conventions](#conventions)). A PR that adds or changes something a user would notice adds or updates an instrumented test in the same PR.
+- **A bug fix comes with a regression test** whenever a test can reproduce the bug: one that fails without the fix and passes with it, in the same PR. Use the fastest layer that shows the bug (see [TESTING.md](TESTING.md#regression-tests)). Make it fail first, by reverting the fix or pinning the old dependency, and say in the PR body that you did. If no test can reproduce the bug (a race with system UI, a hardware quirk), say why in the PR body instead.
 - **After every fix** during review, run the unit tests and lint before pushing, then the instrumented suite locally while CI reruns it (if the change touches the app or the build).
 
 ## 3. Phone
@@ -126,7 +127,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 
 The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from an agent session is also reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4), and that a bug fix has a regression test that fails without the fix (§ 2). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, run the tests again (§ 2), push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask the maintainer whether to fold it in, split it out or leave it. Don't fix it silently.
@@ -155,6 +156,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
 - **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
+- **Bugs get a regression test** that fails without the fix. See [TESTING.md](TESTING.md#regression-tests).
 - **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
