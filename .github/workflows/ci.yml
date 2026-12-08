@@ -91,6 +91,20 @@ jobs:
           ./gradlew --no-daemon pixel9Api36DebugAndroidTest --rerun
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
+      # A dropped emulator can still end in a successful build, so check the results themselves.
+      - name: Check that the tests actually ran
+        run: |
+          dir=app/build/outputs/androidTest-results/managedDevice
+          if grep -rqs 'testRunFailed' "$dir"; then
+            echo "::error::The instrumented test run failed (testRunFailed in $dir)"; exit 1
+          fi
+          tests=$(find "$dir" -name '*.xml' -exec grep -ho '<testsuite [^>]*tests="[0-9]*"' {} + 2>/dev/null \
+            | grep -o 'tests="[0-9]*"' | grep -o '[0-9]*' | paste -sd+ - | bc)
+          if [ -z "$tests" ] || [ "$tests" -eq 0 ]; then
+            echo "::error::No instrumented test results found in $dir"; exit 1
+          fi
+          echo "$tests instrumented tests ran"
+
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4
