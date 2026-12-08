@@ -2,16 +2,26 @@
 
 Instructions for coding agents working in this repo. `CLAUDE.md` only imports this file, so edit this one.
 
-Personal Android launcher (Kotlin + Compose) for any Android 15+ phone, tested on Alex's Galaxy S26 Ultra. Sideloaded, no Play Store. Keep it device-agnostic: vendor-specific features (Samsung or other) are optional extras with a standard fallback, and nothing assumes one screen size.
+A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Sideloaded, no Play Store. Keep it device-agnostic: vendor-specific features are optional extras with a standard fallback, and nothing assumes one screen size.
 
 **Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
-1. Open an issue, and a branch in **your own git worktree**. Other sessions share `~/dev/ControlCenter`, so never edit there and never touch their changes.
-2. Build, unit tests and lint, then the instrumented tests on an emulator (`scripts/emulator.sh test`). All are required for any change to the app or build; only docs-only changes skip them.
-3. Install on the phone over wireless adb and check it.
-4. Open a PR.
-5. Run fresh-subagent reviews until one says "No findings".
-6. Squash-merge.
 
-Issues, commits, pushes and merging reviewed PRs don't need a separate yes. Never push to `main` directly. Never add AI attribution anywhere.
+1. Open an issue and a branch off `main`. An outside contributor's small obvious fix may skip the issue.
+2. Build, unit tests and lint, then the instrumented tests on an emulator (`scripts/emulator.sh test`). All are required for any change to the app or build; only docs-only changes skip them. Never run the instrumented tests on a phone.
+3. Check on a real phone if one is available.
+4. Update the docs the change affects, in the same PR (the table in WORKFLOW.md § 4 says which).
+5. Open a PR that follows the template.
 
-For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Open work is in the GitHub issues.
+Never push to `main` directly. For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Open work is in the GitHub issues.
+
+## Outside contributors' agents
+
+You're working on a fork. Steps 1–5 apply; skip everything WORKFLOW.md marks **Maintainer**. The maintainer reviews and merges your PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## The maintainer's agent sessions
+
+- **Your own worktree:** other sessions share `~/dev/ControlCenter`, so never edit there and never touch their changes.
+- **Phone:** install on the test phone over wireless adb and check it, as WORKFLOW.md § 3 describes.
+- **Review and merge:** run fresh-subagent reviews until one says "No findings", then squash-merge.
+- **Standing yes:** issues, commits, pushes and merging reviewed PRs don't need a separate yes.
+- **No AI attribution anywhere.**
