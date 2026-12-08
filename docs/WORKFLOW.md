@@ -1,6 +1,6 @@
 # Workflow
 
-How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. It applies to everyone, human or coding agent.
+How changes get made in this repo, end to end: issue → change and its docs → build, unit tests and lint → open the PR → instrumented tests and phone check while CI runs → fresh review loop → merge. It applies to everyone, human or coding agent.
 
 - **Outside contributors** work on a fork. Follow sections 1–4 and the [conventions](#conventions), skipping the parts marked **Maintainer**; [CONTRIBUTING.md](../CONTRIBUTING.md) is the short version. The **Maintainer** parts describe the maintainer's own setup: several agent sessions sharing one checkout and a test phone, and merging.
 - **The maintainer's agent sessions** follow all of it. The maintainer has said yes, once and for all, to their creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
@@ -26,8 +26,8 @@ Every step here is required. The only exception: a change that touches nothing b
 
 **Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
 
-1. Build, unit tests and lint locally.
-2. Once they pass, commit, push and open the PR (§ 4), with the checks still running marked as pending. CI's emulator job starts now.
+1. Make the change and update the docs it affects (§ 4). Build, unit tests and lint locally.
+2. Once they pass, commit, push and open the PR (§ 4), with the checks still running marked as pending. CI's emulator job starts now if the change touches the app or the build.
 3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
 4. Tick each check in the PR body as it passes. Merge only when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
 
@@ -48,7 +48,7 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
   ```
   Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They come before the phone check, not instead of it, and run locally even though CI runs them too.
 - **New behaviour comes with its test** (see [Conventions](#conventions)). A PR that adds or changes something a user would notice adds or updates an instrumented test in the same PR.
-- **After every fix** during review, run the unit tests and lint before pushing, then the instrumented suite locally while CI reruns it.
+- **After every fix** during review, run the unit tests and lint before pushing, then the instrumented suite locally while CI reruns it (if the change touches the app or the build).
 
 ## 3. Phone
 
