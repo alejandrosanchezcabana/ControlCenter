@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -25,6 +26,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.SearchStyle
 import dev.controlcenter.launcher.style.cased
+import dev.controlcenter.launcher.ui.TestTags
 import dev.controlcenter.launcher.ui.theme.LocalLightWallpaper
 
 /** Search input in the current look's style: a pill, an underline, or an underline with end ticks. */
@@ -50,7 +52,8 @@ fun SearchField(
         keyboardActions = KeyboardActions(onAny = { onGo() }),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .testTag(TestTags.SEARCH_FIELD),
         decorationBox = { inner ->
             // The vertical margin sits inside the decoration box so taps there still focus the
             // field: the visible field is short, but the touch target stays well over 48dp.

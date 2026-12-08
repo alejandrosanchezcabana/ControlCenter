@@ -13,6 +13,27 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        // Refuses to run on a real device: see EmulatorOnlyRunner.
+        testInstrumentationRunner = "dev.controlcenter.launcher.EmulatorOnlyRunner"
+        // Every test starts from a fresh install: the orchestrator clears the app's data between tests.
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+    }
+
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+        animationsDisabled = true
+        // A headless emulator the build downloads and manages itself, for a reproducible run:
+        // ./gradlew pixel9Api36DebugAndroidTest
+        managedDevices {
+            localDevices {
+                create("pixel9Api36") {
+                    device = "Pixel 9"
+                    apiLevel = 36
+                    systemImageSource = "google"
+                }
+            }
+        }
     }
 
     buildTypes {
@@ -51,4 +72,30 @@ dependencies {
     testImplementation(libs.org.json)
     testImplementation(libs.kxml2)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Instrumented tests wipe the app's data before every test and AGP uninstalls the app afterwards,
+// which on the phone would lose favorites, widgets and settings. connected*AndroidTest therefore only
+// runs with ANDROID_SERIAL pointing at an emulator; scripts/emulator.sh sets it.
+val androidSerial = providers.environmentVariable("ANDROID_SERIAL")
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+    // A local copy: the action must not capture the build script (configuration cache).
+    val serialProvider = androidSerial
+    doFirst {
+        val serial = serialProvider.orNull
+        check(serial != null && serial.startsWith("emulator-")) {
+            "Instrumented tests only run on an emulator (they wipe the app's data and uninstall it). " +
+                "Use scripts/emulator.sh test, or set ANDROID_SERIAL=emulator-NNNN. ANDROID_SERIAL is ${serial ?: "unset"}."
+        }
+    }
 }

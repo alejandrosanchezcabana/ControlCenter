@@ -22,10 +22,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.controlcenter.launcher.style.LocalLook
+import dev.controlcenter.launcher.ui.TestTags
 
 /**
  * Vertical A-Z scroller. Touching or dragging over it reports the letter under the finger;
@@ -56,6 +58,7 @@ fun AlphabetRail(
         modifier = modifier
             .width(28.dp)
             .fillMaxHeight()
+            .testTag(TestTags.ALPHABET_RAIL)
             .onSizeChanged { heightPx = it.height }
             .pointerInput(letters) {
                 fun letterAt(y: Float): Char {

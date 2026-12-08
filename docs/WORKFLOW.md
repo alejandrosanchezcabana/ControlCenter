@@ -32,6 +32,11 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 - One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.9.0 to match the resolved `kotlinx-coroutines-core`.
 - Fix any other warning. Lint flags Compose pitfalls such as `NonObservableLocale`, `LocalContextResourcesRead` and `ModifierParameter`.
 - The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
+- **Instrumented tests:** for changes to the home screen, storage or anything else outside pure logic, also run them on an emulator (outside the sandbox in Claude Code):
+  ```bash
+  scripts/emulator.sh test
+  ```
+  They must pass. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They come before the phone check, not instead of it.
 
 ## 3. Phone
 
@@ -116,6 +121,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
 - **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
+- **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
 - **UI text:** comes from `strings.xml` and goes through `cased()` with the look's `letterSpacing`, so the Industrial caps style applies everywhere. `LookTheme` provides the look to Material components too.
@@ -134,4 +140,5 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 | Styles (clock layouts, looks, picker) | `style/` |
 | Widget host, row/page layout, picker, previews, settings | `widgets/` |
 | News page, feed parser, feed settings, background refresh | `news/` |
+| Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
 | Plan and milestones | `docs/PLAN.md`, GitHub issues #1–#5 |
