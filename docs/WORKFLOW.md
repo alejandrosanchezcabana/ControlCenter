@@ -39,7 +39,7 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 ```
 
 - All three must pass: unit tests, a debug build and lint. Lint must report **0 errors**.
-- One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.9.0 to match the resolved `kotlinx-coroutines-core`.
+- One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.10.2 to match the resolved `kotlinx-coroutines-core`.
 - Fix any other warning. Lint flags Compose pitfalls such as `NonObservableLocale`, `LocalContextResourcesRead` and `ModifierParameter`.
 - The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 - **Instrumented tests, required:** run the whole suite on an emulator for every change that touches the app or the build, pure logic included (outside the sandbox in Claude Code):

@@ -5,7 +5,10 @@ plugins {
 
 android {
     namespace = "dev.controlcenter.launcher"
-    compileSdk = 37
+    // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "dev.controlcenter.launcher"
