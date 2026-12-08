@@ -288,7 +288,7 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
                 TextButton(onClick = onBack) { Text("‹ " + cased(stringResource(R.string.scenes_title)), letterSpacing = spacing) }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { confirmDelete = true }) {
-                    Text(cased(stringResource(R.string.scenes_delete)), letterSpacing = spacing, color = MaterialTheme.colorScheme.error)
+                    Text(cased(stringResource(R.string.scenes_delete)), letterSpacing = spacing)
                 }
             }
         }
