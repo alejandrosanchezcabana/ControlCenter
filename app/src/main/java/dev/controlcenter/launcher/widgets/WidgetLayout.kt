@@ -18,6 +18,21 @@ data class WidgetLayout(
     val allIds: List<List<Int>> get() = row + listOf(page) + extraPages
 
     fun widthOf(cell: List<Int>): CellWidth = WidgetIds.widthOf(cell, widths)
+
+    /**
+     * [new] takes [old]'s place: same cell, stack position and cell width. Null when [old] is no
+     * longer anywhere (removed while the new widget's setup screen was open).
+     */
+    fun replacing(old: Int, new: Int): WidgetLayout? {
+        if (allIds.none { old in it }) return null
+        fun List<Int>.swap() = map { if (it == old) new else it }.distinct()
+        return copy(
+            row = row.map { it.swap() },
+            page = page.swap(),
+            extraPages = extraPages.map { it.swap() },
+            widths = widths[old]?.let { widths - old + (new to it) } ?: widths,
+        )
+    }
 }
 
 /** Relative width of a row cell: two cells give 50/50, 70/30 or 30/70. */
@@ -69,12 +84,16 @@ sealed interface AddTarget {
     /** The stack of extra page [index] (0 is the first page after Widgets). */
     data class ExtraPage(val index: Int) : AddTarget
 
+    /** In place of widget [old], which is then deleted; e.g. one whose app was uninstalled. */
+    data class Replace(val old: Int) : AddTarget
+
     /** Compact form for saved state. */
     fun encode(): String = when (this) {
         Page -> "page"
         is RowCell -> "cell:$anchor"
         is RowNewCell -> "new:${after ?: "start"}"
         is ExtraPage -> "extra:$index"
+        is Replace -> "replace:$old"
     }
 
     companion object {
@@ -85,6 +104,7 @@ sealed interface AddTarget {
                 "cell" -> arg.toIntOrNull()?.let(::RowCell)
                 "new" -> if (arg == "start") RowNewCell(null) else arg.toIntOrNull()?.let(::RowNewCell)
                 "extra" -> arg.toIntOrNull()?.takeIf { it >= 0 }?.let(::ExtraPage)
+                "replace" -> arg.toIntOrNull()?.let(::Replace)
                 else -> null
             }
         }
