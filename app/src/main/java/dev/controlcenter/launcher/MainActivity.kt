@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        runCatching { widgets.repository.host.stopListening() }
+        val _ = runCatching { widgets.repository.host.stopListening() }
         viewModel.stopMedia()
         viewModel.stopScenes()
     }

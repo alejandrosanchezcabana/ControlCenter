@@ -31,7 +31,7 @@ object FeedParser {
     fun parse(input: InputStream, feedUrl: String): ParsedFeed {
         val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
         // kxml's relaxed mode tolerates HTML entities such as &nbsp; that many feeds contain.
-        runCatching { parser.setFeature(RELAXED, true) }
+        val _ = runCatching { parser.setFeature(RELAXED, true) }
         parser.setInput(input, null)
 
         var feedTitle = ""
@@ -289,12 +289,12 @@ private val NAMED_ENTITIES = mapOf(
 internal fun parseDate(raw: String): Long? {
     val text = raw.trim().replace(WHITESPACE, " ")
     if (text.isEmpty()) return null
-    runCatching { return OffsetDateTime.parse(text).toInstant().toEpochMilli() }
-    runCatching { return Instant.parse(text).toEpochMilli() }
+    val _ = runCatching { return OffsetDateTime.parse(text).toInstant().toEpochMilli() }
+    val _ = runCatching { return Instant.parse(text).toEpochMilli() }
     val rfc822 = ZONE_NAME.find(text)?.let { match ->
         ZONE_OFFSETS[match.groupValues[1].uppercase()]?.let { text.replaceRange(match.groups[1]!!.range, it) }
     } ?: text
-    runCatching { return ZonedDateTime.parse(rfc822, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }
+    val _ = runCatching { return ZonedDateTime.parse(rfc822, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }
     return null
 }
 

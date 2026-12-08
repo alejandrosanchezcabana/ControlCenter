@@ -366,7 +366,7 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
             instant && !rationale -> {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(intent) }
+                val _ = runCatching { context.startActivity(intent) }
             }
         }
         addAfterGrant = false
@@ -441,7 +441,7 @@ private fun AddPlaceDialog(
                         Text(stringResource(R.string.scenes_location_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = {
                             val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(intent) }
+                            val _ = runCatching { context.startActivity(intent) }
                         }) { Text(cased(stringResource(R.string.scenes_turn_on_location)), letterSpacing = spacing) }
                     }
                     failed -> Text(stringResource(R.string.scenes_no_fix), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
