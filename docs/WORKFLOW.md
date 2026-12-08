@@ -2,7 +2,7 @@
 
 How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. It applies to everyone, human or coding agent.
 
-- **Outside contributors** work on a fork. Follow sections 1–4 and the [conventions](#conventions), skipping the parts marked **Maintainer**; [CONTRIBUTING.md](../CONTRIBUTING.md) is the short version. Those describe the maintainer's own setup: several agent sessions sharing one checkout and a test phone, and merging.
+- **Outside contributors** work on a fork. Follow sections 1–4 and the [conventions](#conventions), skipping the parts marked **Maintainer**; [CONTRIBUTING.md](../CONTRIBUTING.md) is the short version. The **Maintainer** parts describe the maintainer's own setup: several agent sessions sharing one checkout and a test phone, and merging.
 - **The maintainer's agent sessions** follow all of it. The maintainer has said yes, once and for all, to their creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
 
 ## 1. Track it
@@ -99,7 +99,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   | Contributor setup or requirements | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
   Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
-- **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N`.
+- **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
 - **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
 - **Push and open the PR:**
   ```bash
@@ -110,7 +110,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   ```bash
   gh pr create -R alejandrosanchezcabana/ControlCenter -B main -H <your-user>:<branch> -t "…" -b "…"
   ```
-  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. It links the issue, and follows the [PR template](../.github/pull_request_template.md).
+  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
 
 ## 5. Review loop
 
@@ -157,11 +157,11 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 | Area | Path |
 | --- | --- |
 | Activity, add-widget and settings flows | `app/src/main/java/dev/controlcenter/launcher/MainActivity.kt` |
-| Pager, Main page, search, A-Z rail, page fling, scene signals (clock, Android Auto, place tracking) | `home/` |
+| Pager, Main page, search, A-Z rail, page fling, tag chips and the tag view, scene signals (clock, Android Auto, place tracking) | `home/` |
 | App list, icons, app shortcuts | `apps/` |
 | Favorites ordering | `favorites/` |
 | Favorites storage and groups, scene logic and editors, location for place rules | `scenes/` (see [SCENES.md](SCENES.md)) |
-| App tags, tag chips and the tag view | `tags/` |
+| App tags: grouping, storage, tags sheet | `tags/` |
 | Clock layouts, dot matrix, date and weather header | `clock/`, `weather/` |
 | Now-playing strip and media session watching | `media/` |
 | Notification dots listener | `notifications/` |

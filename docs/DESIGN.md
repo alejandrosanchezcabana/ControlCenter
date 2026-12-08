@@ -53,7 +53,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   | Transit | 6dp | ≈62dp | Time, a hairline, then weekday, date and weather on three lines; tick rule under | The colon's lower dot |
   | HUD | 6dp, square pixels | ≈96dp | Time in viewfinder corner brackets, the same readout beside it; a 24-segment day bar under, past hours solid | The current hour on the day bar |
   | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of unlit panel dots (only when there is a temperature); date and conditions under | The colon's lower dot |
-- **Looks:** Default, Light, Compact, Large, Serif and Industrial (`LookStyle`). Each sets the typeface, favorite and list text sizes, icon size, row spacing and search field. Industrial adds the monospace capitals, the red accent, square corners and tick rules.
+- **Looks:** Default, Light (`TextOnly`), Compact, Large, Serif and Industrial (`LookStyle`). Each sets the typeface, favorite and list text sizes, icon size, row spacing and search field. Industrial adds the monospace capitals, the red accent, square corners and tick rules.
 - **Sizes in the Industrial look:** favorites, the search field and search results 18sp, list rows 15sp, the Industrial clock's date and weather 14sp (12sp on a 14sp line in the Transit, HUD and Departure board readouts, and 9sp for the HUD's hour labels), rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
 - **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.
