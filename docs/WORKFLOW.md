@@ -27,7 +27,7 @@ Every step here is required. The only exception: a docs-only change, one that to
 **Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
 
 1. Make the change and update the docs it affects (§ 4). Build, unit tests and lint locally.
-2. Once they pass, commit, push and open the PR (§ 4), with the checks still running marked as pending. CI's emulator job starts now if the change touches the app or the build.
+2. Once they pass, commit, push and open the PR (§ 4), with the checks still running left unticked. CI's emulator job starts now if the change touches the app or the build.
 3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
 4. Tick each check in the PR body as it passes. The PR is ready to merge when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
 
