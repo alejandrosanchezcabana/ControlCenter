@@ -1,15 +1,16 @@
 # Workflow
 
-How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. Written for Claude Code sessions, but it's the same for a human.
+How changes get made in this repo, end to end: change → build and test (unit, lint, instrumented) → check on the phone → issue/PR → fresh review loop → merge. It applies to everyone, human or coding agent.
 
-Alex has said yes, once and for all, to creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
+- **Outside contributors** work on a fork. Follow sections 1–4 and the [conventions](#conventions), skipping the parts marked **Maintainer**; [CONTRIBUTING.md](../CONTRIBUTING.md) is the short version. The **Maintainer** parts describe the maintainer's own setup: several agent sessions sharing one checkout and a test phone, and merging.
+- **The maintainer's agent sessions** follow all of it. The maintainer has said yes, once and for all, to their creating issues, committing, pushing and merging reviewed PRs without asking. Everything else that touches the outside world or the phone's settings still needs a yes first (see [Phone](#3-phone)).
 
 ## 1. Track it
 
-- Every change has a GitHub issue. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
+- Every change has a GitHub issue. An outside contributor's typo or small obvious fix may skip it. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
 - Put a short checklist in the issue body. Comment on milestone issues when a part lands.
 - Work on a branch, never directly on `main`. Never push to `main` either: changes reach it only by merging a reviewed PR.
-- **Work in your own git worktree.** Several sessions often run at once, and `~/dev/ControlCenter` is shared, so don't edit or build there:
+- **Maintainer: work in your own git worktree.** Several sessions often run at once, and `~/dev/ControlCenter` is shared, so don't edit or build there:
   ```bash
   R=~/dev/ControlCenter
   git -C $R fetch -q origin
@@ -17,7 +18,7 @@ Alex has said yes, once and for all, to creating issues, committing, pushing and
   cp $R/local.properties <scratch-dir>/wt-<short-name>/
   ```
   Then edit, build, commit and push inside that worktree. In Claude Code the working directory doesn't carry over between Bash calls when it's outside the session's folders, so start every command with `cd <scratch-dir>/wt-<short-name> &&`. Otherwise `./gradlew`, `adb install` and `gh` silently act on the shared checkout. Use the session's scratchpad for `<scratch-dir>`, since files placed there aren't in the repo.
-- **Never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell Alex, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
+- **Maintainer: never touch another session's work.** Files you didn't change, other branches and uncommitted changes in the shared checkout all belong to someone else. Don't stage, commit, revert, stash or check them out. If `git status` shows changes you didn't make, leave them alone, and tell the maintainer, and the session if your tools can reach it (in Claude Code, `ListAgents` then `SendMessage` to its name).
 
 ## 2. Build and test
 
@@ -44,7 +45,11 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 
 ## 3. Phone
 
-The app targets any Android 15+ phone. The test device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb. Don't make code depend on it: use the standard Android APIs, treat vendor-specific ones as optional extras, and read sizes from the screen rather than hard-coding them.
+The app targets any Android 15+ phone. Don't make code depend on one: use the standard Android APIs, treat vendor-specific ones as optional extras, and read sizes from the screen rather than hard-coding them.
+
+Check how the change looks and feels on a real Android 15+ phone if you have one, and say in the PR whether you did. Never run the instrumented tests on it (see § 2).
+
+The rest of this section is **Maintainer** only. The maintainer's test device is a Galaxy S26 Ultra on Android 17 (API 37), connected with wireless adb.
 
 ```bash
 ADB=~/Library/Android/sdk/platform-tools/adb
@@ -59,8 +64,8 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   C=$($ADB mdns services | awk '/_adb-tls-connect/ {print $3; exit}')
   $ADB connect $C
   ```
-  If nothing shows up, wireless debugging is off. Ask Alex to turn it on in **Developer options → Wireless debugging**. A new pairing is only needed if the Mac was never paired or the pairing was revoked. In that case, ask for the six-digit code and pair with `$ADB pair <ip>:<pairing-port> <code>`. `mdns services` also lists the pairing port.
-- **The phone is shared too.** Other sessions may be testing their build on it. Before any `adb install` (including the post-merge one), message the other sessions on this repo the same way as above (`ListAgents`, then `SendMessage`), say what you're installing, and wait for them to be free. If no other session is running on this repo, go ahead. If one doesn't answer, ask Alex. Tell them when you're done.
+  If nothing shows up, wireless debugging is off. Ask the maintainer to turn it on in **Developer options → Wireless debugging**. A new pairing is only needed if the Mac was never paired or the pairing was revoked. In that case, ask for the six-digit code and pair with `$ADB pair <ip>:<pairing-port> <code>`. `mdns services` also lists the pairing port.
+- **The phone is shared too.** Other sessions may be testing their build on it. Before any `adb install` (including the post-merge one), message the other sessions on this repo the same way as above (`ListAgents`, then `SendMessage`), say what you're installing, and wait for them to be free. If no other session is running on this repo, go ahead. If one doesn't answer, ask the maintainer. Tell them when you're done.
 - **Install and launch:**
   ```bash
   $ADB -s $C install -r app/build/outputs/apk/debug/app-debug.apk
@@ -70,7 +75,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   ```bash
   $ADB -s $C shell dumpsys window | grep isKeyguardShowing
   ```
-  If it says `true`, ask Alex to unlock it. Never try to get past the lock screen. Then take and read a screenshot:
+  If it says `true`, ask the maintainer to unlock it. Never try to get past the lock screen. Then take and read a screenshot:
   ```bash
   $ADB -s $C exec-out screencap -p > "$TMPDIR/shot.png"
   sips -Z 1560 "$TMPDIR/shot.png" --out "$TMPDIR/shot-small.png"
@@ -79,31 +84,48 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 - **Driving the UI:** `input tap x y`, `input swipe x1 y1 x2 y2 ms` (page swipes) and `input swipe x y x y 900` (long-press) are fine inside ControlCenter.
 - **Crashes:** after installing, check `$ADB -s $C logcat -d -b crash | tail`.
 - **Don't change the phone without asking.** That covers system and developer settings (for example `svc power stayon`), widget settings, and data in other apps. If a check opens another app's settings screen, back out with Cancel or Back.
-- Some things only Alex can judge: swipe feel, haptics, how a widget looks in daylight. Ask him to try those, with a short list of what to check.
+- Some things only the maintainer can judge: swipe feel, haptics, how a widget looks in daylight. Ask them to try those, with a short list of what to check.
 
 ## 4. PR
 
-- **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N`.
-- **No AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
+- **Docs:** update the docs the change affects, in the same PR. A PR that changes behaviour without its docs isn't done.
+
+  | When the change touches | Update |
+  | --- | --- |
+  | Anything a user would notice: a feature, a permission, network use | [README.md](../README.md) (features, permissions and privacy) |
+  | Look, layout, type, colour, motion or copy | [DESIGN.md](DESIGN.md) |
+  | Scenes: model, rules, signals, override, UI | [SCENES.md](SCENES.md) |
+  | Tests, the emulator script or test setup | [TESTING.md](TESTING.md) |
+  | The process, conventions, or where code lives (new package, moved files) | this file |
+  | Agent rules | [AGENTS.md](../AGENTS.md) |
+  | Contributor setup or requirements | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+
+  Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
+- **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
+- **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
 - **Push and open the PR:**
   ```bash
   git push -u origin <branch>
   gh pr create -B main -H <branch> -t "…" -b "…"
   ```
-  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), and what's left. It links the issue.
+  From a fork, `origin` is your fork, and the PR goes to this repo:
+  ```bash
+  gh pr create -R alejandrosanchezcabana/ControlCenter -B main -H <your-user>:<branch> -t "…" -b "…"
+  ```
+  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
 
 ## 5. Review loop
 
-Every PR gets reviewed by a **fresh subagent**, not from memory of why the code was written.
+The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from an agent session is also reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, run the tests again (§ 2), push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
-- **Outside the diff:** if something outside the diff looks wrong, ask Alex whether to fold it in, split it out or leave it. Don't fix it silently.
+- **Outside the diff:** if something outside the diff looks wrong, ask the maintainer whether to fold it in, split it out or leave it. Don't fix it silently.
 
 ## 6. Merge
 
-Merge from outside any checkout, so `gh` doesn't try to switch the shared folder (or your worktree) to `main`. Then remove your worktree and its branch:
+**Maintainer** only. PRs are squash-merged. Merge from outside any checkout, so `gh` doesn't try to switch the shared folder (or your worktree) to `main`. Then remove your worktree and its branch:
 
 ```bash
 cd <scratch-dir>
@@ -137,12 +159,19 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 | Area | Path |
 | --- | --- |
 | Activity, add-widget and settings flows | `app/src/main/java/dev/controlcenter/launcher/MainActivity.kt` |
-| Pager, Main page, search, A-Z rail | `home/` |
-| App list, icons | `apps/` |
-| Favorites | `favorites/` |
-| Clock / date / weather header | `clock/`, `weather/` |
-| Styles (clock layouts, looks, picker) | `style/` |
-| Widget host, row/page layout, picker, previews, settings | `widgets/` |
+| Pager, Main page, search, A-Z rail, page fling, tag chips and the tag view, scene signals (clock, Android Auto, place tracking) | `home/` |
+| App list, icons, app shortcuts | `apps/` |
+| Favorites ordering | `favorites/` |
+| Favorites storage and groups, scene logic and editors, location for place rules | `scenes/` (see [SCENES.md](SCENES.md)) |
+| App tags: grouping, storage, tags sheet | `tags/` |
+| Clock layouts, dot matrix, date and weather header | `clock/`, `weather/` |
+| Now-playing strip and media session watching | `media/` |
+| Notification dots listener | `notifications/` |
+| Style enums, looks, theme, style picker | `style/` |
+| Wallpapers: drawn designs, follow-theme live wallpaper, News blur, photo crop | `wallpaper/` |
+| Widget host, row/page layout, picker and its search, previews, settings | `widgets/` |
 | News page, feed parser, feed settings, background refresh | `news/` |
+| Storage helpers (`resilient()`) | `data/` |
+| Dynamic theme, test tags | `ui/` |
 | Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
 | Open work and milestones | GitHub issues (milestones are #1–#5) |

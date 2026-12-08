@@ -36,7 +36,7 @@ PRs are squash-merged, so the PR title becomes the commit message. Write it as a
 
 ## Coding agents
 
-If you use a coding agent, point it at [AGENTS.md](AGENTS.md), which most agents read on their own. It covers the build, test and attribution rules. Parts of it describe the maintainer's own setup (the shared checkout, the test phone, merging): skip those, since you work on a fork and the maintainer merges. You're responsible for what it submits: review the diff yourself before you open the PR.
+If you use a coding agent, point it at [AGENTS.md](AGENTS.md), which most agents read on their own. It covers the build and test rules. Parts of it describe the maintainer's own setup (the shared checkout, the test phone, merging): skip those, since you work on a fork and the maintainer merges. You're responsible for what it submits: review the diff yourself before you open the PR.
 
 ## Conduct
 
