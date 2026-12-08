@@ -7,10 +7,10 @@ A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Side
 **Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
 
 1. Open an issue and a branch off `main`. An outside contributor's small obvious fix may skip the issue.
-2. Build, unit tests and lint, then the instrumented tests on an emulator (`scripts/emulator.sh test`). All are required for any change to the app or build; only docs-only changes skip them. Never run the instrumented tests on a phone.
-3. Check on a real phone if one is available.
-4. Update the docs the change affects, in the same PR (the table in WORKFLOW.md § 4 says which).
-5. Open a PR that follows the template.
+2. Build, unit tests and lint. Update the docs the change affects, in the same PR (the table in WORKFLOW.md § 4 says which).
+3. Once those pass, open a PR that follows the template, with the remaining checks marked pending, so CI's emulator job starts.
+4. Meanwhile run the instrumented tests on an emulator (`scripts/emulator.sh test`) and check on a real phone if one is available. Never run the instrumented tests on a phone.
+5. Tick each check in the PR as it passes. Build, unit tests, lint and instrumented tests are all required for any change to the app or build; only docs-only changes skip them.
 
 Never push to `main` directly. For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Open work is in the GitHub issues.
 

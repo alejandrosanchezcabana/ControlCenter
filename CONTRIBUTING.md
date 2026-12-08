@@ -28,7 +28,7 @@ You need:
    ./gradlew testDebugUnitTest assembleDebug lintDebug
    scripts/emulator.sh test
    ```
-   [docs/TESTING.md](docs/TESTING.md) explains the tests and the emulator script. New behaviour a user would notice comes with an instrumented test. Never run the instrumented tests on your own phone: they wipe the app's data.
+   You can open the pull request (step 5) as soon as the build, unit tests and lint pass: CI runs the instrumented tests on every PR too. Run them locally as well, and say in the PR how they went. [docs/TESTING.md](docs/TESTING.md) explains the tests and the emulator script. New behaviour a user would notice comes with an instrumented test. Never run the instrumented tests on your own phone: they wipe the app's data.
 4. Update the docs your change affects: the README's feature list, [docs/DESIGN.md](docs/DESIGN.md), [docs/SCENES.md](docs/SCENES.md), [docs/TESTING.md](docs/TESTING.md) or [docs/WORKFLOW.md](docs/WORKFLOW.md).
 5. Open a pull request against `main` and fill in the template. Keep it focused on one thing and link the issue, if there is one.
 
