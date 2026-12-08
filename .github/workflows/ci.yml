@@ -86,15 +86,26 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run instrumented tests on a Gradle managed device
-        run: >
-          ./gradlew --no-daemon pixel9Api36DebugAndroidTest --rerun
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # The Gradle managed device started tests before system services were up
+      # ("Can't find service: settings"), so boot the emulator here and wait for boot_completed.
+      # ANDROID_SERIAL satisfies the build's emulator-only guard for connected*AndroidTest.
+      - name: Run instrumented tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_SERIAL: emulator-5554
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
 
       # A dropped emulator can still end in a successful build, so check the results themselves.
       - name: Check that the tests actually ran
         run: |
-          dir=app/build/outputs/androidTest-results/managedDevice
+          dir=app/build/outputs/androidTest-results/connected
           if grep -rqs 'testRunFailed' "$dir"; then
             echo "::error::The instrumented test run failed (testRunFailed in $dir)"; exit 1
           fi
