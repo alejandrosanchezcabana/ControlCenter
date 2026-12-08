@@ -78,7 +78,7 @@ Kotlin, Jetpack Compose, Material 3, DataStore and WorkManager. Min SDK 35, targ
 
 ## Contributing
 
-Bug reports and ideas are welcome in [GitHub issues](https://github.com/alejandrosanchezcabana/ControlCenter/issues). [docs/WORKFLOW.md](docs/WORKFLOW.md) covers how changes are made, and [docs/TESTING.md](docs/TESTING.md) covers the tests.
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers setup, the tests every change needs and how PRs are reviewed. Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
