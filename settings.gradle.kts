@@ -17,7 +17,7 @@ rootProject.name = "ControlCenter"
 include(":app")
 
 // Security floor for libraries that arrive transitively: the Android Gradle plugin and lint bring
-// Bouncy Castle, Guava, jose4j, JDOM, Commons Lang and HttpClient, and androidx.car:app brings
+// Bouncy Castle, Guava, jose4j, JDOM, Commons Lang and HttpClient, and androidx.car.app:app brings
 // Guava into the APK. Any older request is raised to the patched version; newer ones are kept.
 // Remove an entry once the libraries that bring it already resolve to this version or newer.
 val securityFloor = mapOf(
