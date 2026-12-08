@@ -1,12 +1,12 @@
 # Design guidelines
 
-ControlCenter is a personal launcher. The design goal is a home screen that feels like a well-made instrument: quiet, precise and readable at a glance, with the wallpaper doing most of the colour work.
+ControlCenter is a minimalist launcher. The design goal is a home screen that feels like a well-made instrument: quiet, precise and readable at a glance, with the wallpaper doing most of the colour work.
 
 The style is **industrial minimalism**, in the tradition of Dieter Rams-era Braun and of current Nothing and Teenage Engineering hardware. It uses dot-matrix numerals, hairline technical rules, small monospace capitals and a single red accent. In code it is the **Industrial** look and clock (`style/Styles.kt`), and it's the default.
 
 ## Principles
 
-1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper: light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. The one exception is the News page, which blurs and dims the wallpaper behind its headlines as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. Otherwise text is light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
 2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
@@ -44,6 +44,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
 - **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. Dots have a radius of 0.36 of the pitch. Unlit dots are 12%, or 9% below a 7dp pitch, where a denser grid would crowd the digits.
+- **Other clock styles:** Classic, Bold, Stacked, Centered and Compact set the time in the look's typeface rather than the matrix, with the date and weather at 18sp (16sp for Centered and Compact). They suit the non-Industrial looks.
 - **Dot-matrix clock styles:** all share the matrix, hairlines and one red mark, and differ in size and layout.
 
   | Style | Pitch | Height | Layout | Red mark |
@@ -52,13 +53,14 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   | Transit | 6dp | ≈62dp | Time, a hairline, then weekday, date and weather on three lines; tick rule under | The colon's lower dot |
   | HUD | 6dp, square pixels | ≈96dp | Time in viewfinder corner brackets, the same readout beside it; a 24-segment day bar under, past hours solid | The current hour on the day bar |
   | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of unlit panel dots (only when there is a temperature); date and conditions under | The colon's lower dot |
-- **Sizes:** favorites 18sp, list rows 15sp, header date and weather 14sp (12sp on a 14sp line in the Transit, HUD and Departure board readouts, and 9sp for the HUD's hour labels), rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
+- **Looks:** Default, Light, Compact, Large, Serif and Industrial (`LookStyle`). Each sets the typeface, favorite and list text sizes, icon size, row spacing and search field. Industrial adds the monospace capitals, the red accent, square corners and tick rules.
+- **Sizes in the Industrial look:** favorites, the search field and search results 18sp, list rows 15sp, the Industrial clock's date and weather 14sp (12sp on a 14sp line in the Transit, HUD and Departure board readouts, and 9sp for the HUD's hour labels), rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
 - **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.
 
 ## Shape and line
 
-- **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets, One UI's included.
+- **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). The search field is an underline with end ticks, not a filled pill.
 - **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
@@ -70,7 +72,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Drawn, not shipped:** each design is drawn in code, in fractions of the screen's width and height, at the panel's full resolution. The same drawing makes its thumbnail.
 - **Ten designs:** Horizon, Ruler, Dial and Blueprint are neutral. Cobalt, Contour, Ember, Bezel, Tide and Apricot are colourful, one hue each, with tonal shapes in that hue rather than a second colour. They draw on hardware and drawing references: a horizon, a ruler's edge, a dial, a technical drawing, contour lines, display bezels and tide lines. Flat colour, no gradients, shadows or photos.
 - **Dark and light:** every design has a dark and a light version (a `Palette` each), the same drawing in two sets of colours. A still wallpaper gets the version for the theme that's on when it's set, and the thumbnails show that version too.
-- **Follow theme:** the `ThemeWallpaperService` live wallpaper shows the chosen design (kept in `WallpaperStore`) and switches versions as the system theme changes. It reports its colours with explicit hints: dark text for the light version, dark theme for the dark one. So launcher text and bar icons flip with it. It's home screen only, because some lock screens, One UI's among them, can't show a live wallpaper.
+- **Follow theme:** the `ThemeWallpaperService` live wallpaper shows the chosen design (kept in `WallpaperStore`) and switches versions as the system theme changes. It reports its colours with explicit hints: dark text for the light version, dark theme for the dark one. So launcher text and bar icons flip with it. It's home screen only, because some lock screens can't show a live wallpaper.
 - **Always readable:** launcher text is only ever light or dark, so each version keeps to one side of it. `DesignWallpaperTest` checks this.
   - **Dark versions:** the ground and the fills (tonal areas) have a relative luminance of 0.12 or less, which gives light text 4.5:1 or better.
   - **Light versions:** the ground is 0.8 or more and the fills are 0.55 or more. This usually gets Android's dark-text hint for a still wallpaper too, and the launcher covers the cases where it doesn't (see **Text colour**).
@@ -88,8 +90,8 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Layout
 
-- **Side padding:** 24dp for text. Widgets sit inset 16dp from the screen edges.
-- **Main page, top to bottom:** clock header, widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu), favorites (bottom-aligned), search field. The A-Z rail runs down the right edge.
+- **Side padding:** 24dp for list and header text. Widgets, and the search field's underline, sit inset 16dp from the screen edges.
+- **Main page, top to bottom:** clock header, the now-playing strip (only while something plays or is paused), widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu), favorites (bottom-aligned, with the scene line on top when scenes exist; see [SCENES.md](SCENES.md)), search field. The A-Z rail runs down the right edge.
 - **Widget row:** spots are narrow, half or wide (weights 3, 5 and 7), with 8dp between them. Every spot keeps the dots line, so heights stay equal.
 - **App icons:** favorites and the app list show icons in one of three ways, chosen in the style sheet whatever the look: Colour, Mono or Off. Mono is the Industrial-friendly one. It draws each app's themed-icon shape (its monochrome layer) in the content colour, so it follows light or dark text, and greys out icons that have no such layer. Sizes come from the look, 28dp in Industrial.
 - **Pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. Added widget pages follow on the right. Only an empty added page can be removed, so a slip never deletes widgets.
@@ -98,7 +100,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Motion and feedback
 
-- Motion is short and functional: page swipes and list jumps. There are no decorative animations, bounces or parallax.
+- Motion is short and functional: page swipes, list jumps, the now-playing strip folding in and out, and the News page's blur fading with the swipe. There are no decorative animations, bounces or parallax.
 - Haptics are reserved for long-press (from `combinedClickable`, or `HapticFeedbackConstants.LONG_PRESS` on widget host views) and letter changes on the rail.
 
 ## Copy
@@ -111,7 +113,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 | Do | Don't |
 | --- | --- |
-| Let the wallpaper show through | Add panels or scrims behind content |
+| Let the wallpaper show through | Add panels or scrims behind content (News's blur is the one exception) |
 | Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
 | Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |
