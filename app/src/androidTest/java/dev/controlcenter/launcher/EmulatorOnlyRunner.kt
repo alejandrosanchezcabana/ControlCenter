@@ -3,6 +3,7 @@ package dev.controlcenter.launcher
 import android.os.Build
 import android.os.Bundle
 import androidx.test.runner.AndroidJUnitRunner
+import java.io.FileInputStream
 
 /**
  * Runs the instrumented tests only on an emulator. The orchestrator clears the app's data before
@@ -18,6 +19,29 @@ class EmulatorOnlyRunner : AndroidJUnitRunner() {
                 "This device is ${Build.MANUFACTURER} ${Build.MODEL} (${Build.HARDWARE})."
         }
         super.onCreate(arguments)
+    }
+
+    override fun onStart() {
+        quietSystemDialogs()
+        super.onStart()
+    }
+
+    /**
+     * A freshly booted emulator often shows "App isn't responding" for some system app. That dialog
+     * takes input focus, so Back and typing miss the launcher. Hide such dialogs, as Google's own test
+     * images do, and close one already showing. Emulator only (see [onCreate]).
+     */
+    private fun quietSystemDialogs() {
+        val automation = uiAutomation
+        listOf(
+            "settings put global hide_error_dialogs 1",
+            "am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS",
+        ).forEach { command ->
+            // Read to the end: the command has finished only when its output is closed.
+            automation.executeShellCommand(command).use { fd ->
+                FileInputStream(fd.fileDescriptor).use { it.readBytes() }
+            }
+        }
     }
 
     private fun isEmulator(): Boolean =

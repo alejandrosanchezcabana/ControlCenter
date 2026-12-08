@@ -1,6 +1,7 @@
 package dev.controlcenter.launcher.home
 
 import android.content.Intent
+import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.controlcenter.launcher.MainActivity
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIndex
@@ -70,9 +74,22 @@ class HomeScreenTest {
         compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() }
     }
 
+    /** A real Back key: it goes to the focused window, so it also closes bottom sheets (their own dialogs). */
     private fun back() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
+    }
+
+    /**
+     * Presses Back until [inSheet], a node only the open sheet has, is gone. The first press may only
+     * hide the keyboard, after typing into the sheet.
+     */
+    private fun closeSheet(inSheet: SemanticsMatcher) {
+        repeat(SHEET_BACK_PRESSES) {
+            back()
+            if (runCatching { compose.waitUntilDoesNotExist(inSheet, timeoutMillis = 2_000) }.isSuccess) return
+        }
+        waitGone(inSheet)
     }
 
     @Test
@@ -156,8 +173,10 @@ class HomeScreenTest {
         longPress(item(SETTINGS))
         compose.onNode(item(string(R.string.menu_favorites))).performClick()
         waitFor(item(string(R.string.scenes_always)))
-        compose.onNode(item(string(R.string.scenes_always))).performClick()
-        back() // Closes the sheet.
+        val always = item(string(R.string.scenes_always)) and isToggleable()
+        compose.onNode(always).performClick()
+        waitFor(always and isOn())
+        closeSheet(always)
         search.performTextClearance()
 
         waitFor(item(SETTINGS))
@@ -179,8 +198,9 @@ class HomeScreenTest {
         compose.onNode(newTag).performTextInput(TAG)
         compose.onNode(item(string(R.string.tags_add))).performClick()
         // The new tag is listed, ticked, in the sheet.
-        waitFor(item(TAG))
-        back() // Closes the sheet.
+        val sheetRow = item(TAG) and isToggleable()
+        waitFor(sheetRow and isOn())
+        closeSheet(sheetRow)
 
         searchFor(TAG.lowercase())
         // The tag is a result (and a chip on the app's row); either opens it, listing its apps.
@@ -207,7 +227,7 @@ class HomeScreenTest {
         compose.onNode(serif).performClick()
         // Saved, then read back from storage.
         waitFor(serif and isSelected())
-        back() // Closes the sheet.
+        closeSheet(serif)
 
         compose.activityRule.scenario.recreate()
         longPress(changeStyle)
@@ -216,6 +236,7 @@ class HomeScreenTest {
 
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val SHEET_BACK_PRESSES = 3
         const val SETTINGS = "Settings"
         const val TAG = "Tools"
     }

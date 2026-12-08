@@ -93,7 +93,9 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
     val serialProvider = androidSerial
     doFirst {
         val serial = serialProvider.orNull
-        check(serial != null && serial.startsWith("emulator-")) {
+        // AGP reads a comma-separated list: every serial in it must be an emulator.
+        val serials = serial?.split(',')?.map(String::trim).orEmpty()
+        check(serials.isNotEmpty() && serials.all { it.matches(Regex("emulator-\\d+")) }) {
             "Instrumented tests only run on an emulator (they wipe the app's data and uninstall it). " +
                 "Use scripts/emulator.sh test, or set ANDROID_SERIAL=emulator-NNNN. ANDROID_SERIAL is ${serial ?: "unset"}."
         }
