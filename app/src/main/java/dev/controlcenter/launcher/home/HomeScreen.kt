@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +94,7 @@ import dev.controlcenter.launcher.ui.TestTags
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperBlur
 import dev.controlcenter.launcher.widgets.AddTarget
+import dev.controlcenter.launcher.widgets.StackEditor
 import dev.controlcenter.launcher.widgets.WidgetPageStack
 import dev.controlcenter.launcher.widgets.WidgetPicker
 import dev.controlcenter.launcher.widgets.WidgetRow
@@ -185,6 +187,7 @@ fun HomeScreen(
             sceneSwitcherOpen = false
             scenesOpen = false
             widgets.closePicker()
+            widgets.closeStackEditor()
             news.closeSettings()
             if (pagerState.currentPage != MAIN_PAGE) scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
             focusManager.clearFocus()
@@ -236,7 +239,8 @@ fun HomeScreen(
                 key = { page ->
                     when {
                         page < FIXED_PAGES -> "fixed:$page"
-                        else -> widgetLayout.extraPages.getOrNull(page - FIXED_PAGES)?.firstOrNull()?.let { "page:$it" }
+                        // The smallest id, so reordering the page's stack keeps its key.
+                        else -> widgetLayout.extraPages.getOrNull(page - FIXED_PAGES)?.minOrNull()?.let { "page:$it" }
                             ?: "empty:$page"
                     }
                 },
@@ -313,6 +317,7 @@ fun HomeScreen(
                                 onResize = widgets::setCellWidth,
                                 onHeight = widgets::setRowHeight,
                                 onSettings = onWidgetSettings,
+                                onEditStack = widgets::openStackEditor,
                                 modifier = Modifier.fillMaxWidth().height(widgetLayout.height.dp.dp),
                             )
                         }
@@ -478,6 +483,20 @@ fun HomeScreen(
                     onDismiss = { scenesOpen = false },
                 )
             }
+            widgets.editingStack?.let { anchor ->
+                val stack = widgetLayout.stackOf(anchor)
+                if (stack == null || stack.size < 2) {
+                    // Removed, or down to one widget, while the editor was open: nothing left to order.
+                    SideEffect { widgets.closeStackEditor() }
+                } else {
+                    StackEditor(
+                        ids = stack,
+                        repository = widgets.repository,
+                        onMove = widgets::moveInStack,
+                        onDismiss = widgets::closeStackEditor,
+                    )
+                }
+            }
             widgets.pickerFor?.let { target ->
                 WidgetPicker(
                     loadOptions = widgets::options,
@@ -512,6 +531,7 @@ private fun WidgetsPage(
         onAdd = widgets::openPicker,
         onRemove = widgets::remove,
         onSettings = onSettings,
+        onEditStack = widgets::openStackEditor,
         onAddPage = widgets::addPage,
         onRemovePage = onRemovePage,
         // Fills the page down to the bottom edge (no dock), less the page indicator's room.

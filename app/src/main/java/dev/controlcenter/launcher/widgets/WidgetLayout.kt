@@ -19,6 +19,15 @@ data class WidgetLayout(
 
     fun widthOf(cell: List<Int>): CellWidth = WidgetIds.widthOf(cell, widths)
 
+    /** The stack (row cell, Widgets page or added page) holding [id], or null if it's nowhere. */
+    fun stackOf(id: Int): List<Int>? = allIds.firstOrNull { id in it }
+
+    /** [id] moved [delta] places within its own stack (clamped); the stack's place is unchanged. */
+    fun movingInStack(id: Int, delta: Int): WidgetLayout {
+        fun List<Int>.moved() = WidgetIds.moveWithin(this, id, delta)
+        return copy(row = row.map { it.moved() }, page = page.moved(), extraPages = extraPages.map { it.moved() })
+    }
+
     /**
      * [new] takes [old]'s place: same cell, stack position and cell width. Null when [old] is no
      * longer anywhere (removed while the new widget's setup screen was open).

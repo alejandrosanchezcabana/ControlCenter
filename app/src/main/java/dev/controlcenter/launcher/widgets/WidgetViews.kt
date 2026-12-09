@@ -66,6 +66,7 @@ fun WidgetRow(
     onResize: (Int, CellWidth) -> Unit,
     onHeight: (RowHeight) -> Unit,
     onSettings: (Int) -> Unit,
+    onEditStack: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val row = layout.row
@@ -78,8 +79,9 @@ fun WidgetRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         row.forEachIndexed { index, cell ->
-            // Keyed by a widget it holds, so a cell's pager position and views move with it.
-            key(cell.first()) {
+            // Keyed by a widget it holds, so a cell's pager position and views move with it. The
+            // smallest id, not the first, so reordering the stack keeps the key.
+            key(cell.min()) {
                 val width = layout.widthOf(cell)
                 WidgetCell(
                     ids = cell,
@@ -89,6 +91,7 @@ fun WidgetRow(
                             replaceItem(repository, id, onAdd)?.let(::add)
                             settingsItem(repository, id, onSettings)?.let(::add)
                             add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
+                            if (cell.size > 1) add(WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) })
                             add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
                             if (row.size > 1) {
                                 CellWidth.entries.filter { it != width }.forEach { option ->
@@ -125,6 +128,7 @@ fun WidgetPageStack(
     onAdd: (AddTarget) -> Unit,
     onRemove: (Int) -> Unit,
     onSettings: (Int) -> Unit,
+    onEditStack: (Int) -> Unit,
     onAddPage: () -> Unit,
     onRemovePage: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -149,6 +153,7 @@ fun WidgetPageStack(
                 replaceItem(repository, id, onAdd),
                 settingsItem(repository, id, onSettings),
                 WidgetMenuItem(R.string.widget_add) { onAdd(target) },
+                if (ids.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
                 WidgetMenuItem(R.string.widget_page_add, onAddPage),
                 WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
             )
