@@ -43,6 +43,7 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.ui.TestTags
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -200,16 +201,17 @@ class HomeScreenTest {
         checkNotNull(composition) { "the launcher's content has no composition" }
         val resumedOn = AtomicReference<Thread>()
         compose.runOnUiThread {
-            CoroutineScope(composition.effectCoroutineContext).launch {
+            CoroutineScope(composition.effectCoroutineContext).launch(start = CoroutineStart.UNDISPATCHED) {
                 // Long enough that this coroutine has suspended first: an instant block would let it carry on
                 // where it is without resuming at all.
                 withContext(Dispatchers.Default) { Thread.sleep(WORKER_MS) }
                 resumedOn.set(Thread.currentThread())
             }
         }
-        // Come back while the test drives no frames, like an icon finishing on its own. The old rule
-        // only steered a coroutine back to the main thread when it resumed during a test frame, so a
-        // wait that runs frames meanwhile (waitUntil) could hide the bug.
+        // Started undispatched, the coroutine is on the worker by now. Let it come back while the test
+        // drives no frames, like an icon finishing on its own: the old rule only steered a coroutine
+        // back to the main thread when it resumed during a test frame, so a wait that runs frames
+        // meanwhile (waitUntil) could hide the bug. The new rule holds it until the wait below.
         SystemClock.sleep(WORKER_MS * 10)
         compose.waitUntil("the coroutine is back from the worker thread", TIMEOUT_MS) { resumedOn.get() != null }
         assertEquals(Looper.getMainLooper().thread, resumedOn.get())
