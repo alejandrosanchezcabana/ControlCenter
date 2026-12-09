@@ -15,6 +15,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
@@ -30,7 +31,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -84,8 +84,10 @@ class HomeScreenTest {
 
     /**
      * Runs [action], an input on a node, again if it failed only because the launcher was paused
-     * (see [count]). That failure comes from finding the node, before any input is sent, so a retry
-     * never sends the input twice.
+     * (see [count]), for up to [TIMEOUT_MS] in all. The pause is meant to hit the node lookup that
+     * starts the input, before anything is sent; if one ever fell between a gesture's down and up,
+     * the retry would repeat the gesture, and the test's next wait would fail on the doubled input
+     * rather than pass by mistake.
      */
     private fun whileResumed(action: () -> Unit) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
@@ -94,8 +96,9 @@ class HomeScreenTest {
                 action()
                 return
             } catch (e: Throwable) {
-                if (!e.isNoHierarchies() || SystemClock.uptimeMillis() > deadline) throw e
-                compose.waitUntil("the launcher is resumed", TIMEOUT_MS) { count(isRoot()) != null }
+                val left = deadline - SystemClock.uptimeMillis()
+                if (!e.isNoHierarchies() || left <= 0) throw e
+                compose.waitUntil("the launcher is resumed", left) { count(isRoot()) != null }
             }
         }
     }
@@ -110,21 +113,27 @@ class HomeScreenTest {
     private val favoritesHint get() = hasText(string(R.string.favorites_empty), ignoreCase = true)
 
     /**
-     * Types [query] into the search field, then hides the keyboard and waits until it's gone. Results
-     * sit just above the keyboard, and on a busy, freshly booted emulator it can show up a second or
-     * more after typing: the results then move up under a press already in progress, which cancels it,
-     * so a long-press opens no menu (#157).
+     * Types [query] into the search field, then takes focus off it (see [leaveSearchField]).
      */
     private fun searchFor(query: String) {
         search.performTextClearance()
         search.performTextInput(query)
-        hideKeyboard()
+        leaveSearchField()
     }
 
-    private fun hideKeyboard() {
-        val window = compose.activity.window
-        compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) }
-        compose.waitUntil("the keyboard is hidden", TIMEOUT_MS) { !keyboardShown() }
+    /**
+     * Takes focus off the search field, as the launcher itself does when a tag or a rail letter is
+     * picked, and waits until the keyboard is down. Results sit just above the keyboard, and on a
+     * busy, freshly booted emulator it can show up a second or more after typing: the results then
+     * move up under a press already in progress, which cancels it, so a long-press opens no menu
+     * (#157). Hiding the keyboard isn't enough, since one still on its way would come up later; with
+     * no text field focused, nothing is left to show one.
+     */
+    private fun leaveSearchField() {
+        compose.runOnUiThread { compose.activity.currentFocus?.clearFocus() }
+        compose.waitUntil("the search field lets go of focus and the keyboard is down", TIMEOUT_MS) {
+            count(hasTestTag(TestTags.SEARCH_FIELD) and isFocused()) == 0 && !keyboardShown()
+        }
     }
 
     private fun keyboardShown(): Boolean {
@@ -173,20 +182,31 @@ class HomeScreenTest {
         scenario.moveToState(Lifecycle.State.STARTED)
         check(count(favoritesHint) == null) { "Compose still finds the launcher's hierarchy while it's paused" }
 
-        val resume = thread { SystemClock.sleep(PAUSE_MS); scenario.moveToState(Lifecycle.State.RESUMED) }
+        // An exception on this thread would crash the instrumentation, so it's rethrown here instead.
+        var resumeFailure: Throwable? = null
+        val resume = thread {
+            try {
+                SystemClock.sleep(PAUSE_MS)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+            } catch (e: Throwable) {
+                resumeFailure = e
+            }
+        }
         try {
             waitFor(favoritesHint)
         } finally {
             resume.join()
+            resumeFailure?.let { throw it }
         }
     }
 
     /**
-     * Regression test for #157: once a search is typed, the results stay where they are, so a press
-     * on one isn't cancelled by a late keyboard pushing it up.
+     * Regression test for #157: [searchFor] leaves no keyboard up or on its way, so nothing moves the
+     * results under a later press. It pins down what the helper promises; the race itself depends on
+     * how slowly the keyboard starts and can't be reproduced on demand.
      */
     @Test
-    fun searchResultsStayPutOnceTyped() {
+    fun searchLeavesNoKeyboardToMoveTheResults() {
         waitFor(favoritesHint)
         searchFor("sett")
         waitFor(item(SETTINGS))
