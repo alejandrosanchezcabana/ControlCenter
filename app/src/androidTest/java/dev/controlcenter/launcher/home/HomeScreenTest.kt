@@ -1,10 +1,13 @@
 package dev.controlcenter.launcher.home
 
 import android.content.Intent
+import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.findViewTreeCompositionContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,7 +24,7 @@ import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -39,9 +42,15 @@ import dev.controlcenter.launcher.MainActivity
 import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.apps.AppIndex
 import dev.controlcenter.launcher.ui.TestTags
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
@@ -173,6 +182,31 @@ class HomeScreenTest {
         waitFor(favoritesHint)
         search.assertIsDisplayed()
         compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).assertIsDisplayed()
+    }
+
+    /**
+     * Regression test for #160: under the test rule, the launcher's coroutines come back to the main
+     * thread after work elsewhere, as they do in the app. The old rule resumed them on the worker
+     * thread instead, so an icon that finished loading could lay out the screen there while the main
+     * thread drew it, and the launcher crashed with "performMeasureAndLayout called during measure
+     * layout". That race itself can't be triggered on demand; this pins down the thread it needs.
+     */
+    @Test
+    fun launcherCoroutinesComeBackToTheMainThread() {
+        waitFor(favoritesHint)
+        val composition = compose.runOnUiThread {
+            compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0).findViewTreeCompositionContext()
+        }
+        checkNotNull(composition) { "the launcher's content has no composition" }
+        val resumedOn = AtomicReference<Thread>()
+        compose.runOnUiThread {
+            CoroutineScope(composition.effectCoroutineContext).launch {
+                withContext(Dispatchers.Default) {}
+                resumedOn.set(Thread.currentThread())
+            }
+        }
+        compose.waitUntil("the coroutine is back from the worker thread", TIMEOUT_MS) { resumedOn.get() != null }
+        assertEquals(Looper.getMainLooper().thread, resumedOn.get())
     }
 
     /**
