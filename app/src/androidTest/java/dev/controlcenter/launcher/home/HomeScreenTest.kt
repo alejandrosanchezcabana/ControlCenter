@@ -201,10 +201,16 @@ class HomeScreenTest {
         val resumedOn = AtomicReference<Thread>()
         compose.runOnUiThread {
             CoroutineScope(composition.effectCoroutineContext).launch {
-                withContext(Dispatchers.Default) {}
+                // Long enough that this coroutine has suspended first: an instant block would let it carry on
+                // where it is without resuming at all.
+                withContext(Dispatchers.Default) { Thread.sleep(WORKER_MS) }
                 resumedOn.set(Thread.currentThread())
             }
         }
+        // Come back while the test drives no frames, like an icon finishing on its own. The old rule
+        // only steered a coroutine back to the main thread when it resumed during a test frame, so a
+        // wait that runs frames meanwhile (waitUntil) could hide the bug.
+        SystemClock.sleep(WORKER_MS * 10)
         compose.waitUntil("the coroutine is back from the worker thread", TIMEOUT_MS) { resumedOn.get() != null }
         assertEquals(Looper.getMainLooper().thread, resumedOn.get())
     }
@@ -401,6 +407,7 @@ class HomeScreenTest {
         const val PAUSE_MS = 1_000L
         /** How long the regression test gives a late keyboard to show up. */
         const val KEYBOARD_GRACE_MS = 3_000L
+        const val WORKER_MS = 50L
         const val SETTINGS = "Settings"
         const val TAG = "Tools"
     }
