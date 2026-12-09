@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -17,7 +18,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasText
@@ -75,41 +75,35 @@ class HomeScreenTest {
             if (e.isNoHierarchies()) null else throw e
         }
 
-    private fun waitFor(matcher: SemanticsMatcher) =
-        compose.waitUntil("${matcher.description} exists", TIMEOUT_MS) { (count(matcher) ?: 0) > 0 }
+    private fun waitFor(matcher: SemanticsMatcher) = waitForCount(matcher, "exists", TIMEOUT_MS) { it > 0 }
 
     /** Waits until no node matches; a moment with no hierarchy at all doesn't count as gone. */
     private fun waitGone(matcher: SemanticsMatcher, timeoutMillis: Long = TIMEOUT_MS) =
-        compose.waitUntil("${matcher.description} is gone", timeoutMillis) { count(matcher) == 0 }
+        waitForCount(matcher, "is gone", timeoutMillis) { it == 0 }
 
     /**
-     * Runs [action], an input on a node, again if it failed only because the launcher was paused
-     * (see [count]), for up to [TIMEOUT_MS] in all. The pause is meant to hit the node lookup that
-     * starts the input, before anything is sent; if one ever fell between a gesture's down and up,
-     * the retry would repeat the gesture. That's harmless for taps that open or select something,
-     * and a doubled toggle shows up in the wait that follows it.
+     * Waits until [done] holds for the number of nodes matching [matcher]. If it times out while the
+     * launcher isn't resumed, the failure says so: then another app or dialog is in front, which
+     * would otherwise read as the node simply not showing up.
      */
-    private fun whileResumed(action: () -> Unit) {
-        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
-        while (true) {
-            try {
-                action()
-                return
-            } catch (e: Throwable) {
-                val left = deadline - SystemClock.uptimeMillis()
-                if (!e.isNoHierarchies() || left <= 0) throw e
-                compose.waitUntil("the launcher is resumed", left) { count(isRoot()) != null }
+    private fun waitForCount(matcher: SemanticsMatcher, what: String, timeoutMillis: Long, done: (Int) -> Boolean) {
+        var paused = false
+        try {
+            compose.waitUntil("${matcher.description} $what", timeoutMillis) {
+                val found = count(matcher)
+                paused = found == null
+                found != null && done(found)
             }
+        } catch (e: ComposeTimeoutException) {
+            if (!paused) throw e
+            throw AssertionError("${e.message}, and the launcher wasn't resumed at the end: something else is in front", e)
         }
     }
 
-    /** Taps the one node matching [matcher], or with [first] the first of several (and fails on none). */
     private fun tap(matcher: SemanticsMatcher, first: Boolean = false) {
         waitFor(matcher)
-        whileResumed {
-            val node = if (first) compose.onAllNodes(matcher).onFirst() else compose.onNode(matcher)
-            node.performClick()
-        }
+        val node = if (first) compose.onAllNodes(matcher).onFirst() else compose.onNode(matcher)
+        node.performClick()
     }
 
     private val search: SemanticsNodeInteraction get() = compose.onNode(hasTestTag(TestTags.SEARCH_FIELD))
@@ -153,7 +147,7 @@ class HomeScreenTest {
 
     private fun longPress(matcher: SemanticsMatcher) {
         waitFor(matcher)
-        whileResumed { compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() } }
+        compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() }
     }
 
     /** A real Back key: it goes to the focused window, so it also closes bottom sheets (their own dialogs). */
