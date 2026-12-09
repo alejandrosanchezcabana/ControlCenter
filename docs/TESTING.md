@@ -22,6 +22,7 @@ How they run:
 - **Fresh install per test.** The Android Test Orchestrator clears the app's data before every test, so tests don't depend on each other or on order.
 - **Emulator only.** Clearing data, and AGP uninstalling the app after a run, would wipe the launcher on the phone. Two guards stop that: `connected*AndroidTest` fails unless `ANDROID_SERIAL` is an `emulator-NNNN` serial, and `EmulatorOnlyRunner` refuses to start on anything but an emulator (covers Android Studio's run button).
 - **System dialogs.** A freshly booted emulator often shows "app isn't responding" for some system app, which takes input focus. The runner hides such dialogs (`hide_error_dialogs`) before the tests start.
+- **Compose rule.** Use the v2 rule, `androidx.compose.ui.test.junit4.v2.createAndroidComposeRule`, not the deprecated one in `junit4`. The old rule lets the launcher's coroutines carry on on a worker thread after `withContext(Dispatchers.Default)` (icon loading does this), where they can lay out the screen while the main thread draws it, and the launcher crashes with "performMeasureAndLayout called during measure layout" (#160). The v2 rule brings them back to the main thread, as the app does.
 - **Finding elements.** Match on text from `strings.xml` with `ignoreCase = true`, since the default Industrial look capitalises everything. Where there is no text (the search field, the A-Z rail, the pager), use the tags in `ui/TestTags.kt`. Wait for async state (DataStore, the app list) with `waitUntil…` helpers rather than asserting right away.
 
 ## Regression tests
