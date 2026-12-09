@@ -187,6 +187,7 @@ fun HomeScreen(
             sceneSwitcherOpen = false
             scenesOpen = false
             widgets.closePicker()
+            widgets.closeStackEditor()
             news.closeSettings()
             if (pagerState.currentPage != MAIN_PAGE) scope.launch { pagerState.animateScrollToPage(MAIN_PAGE) }
             focusManager.clearFocus()
