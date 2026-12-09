@@ -86,8 +86,8 @@ class HomeScreenTest {
      * Runs [action], an input on a node, again if it failed only because the launcher was paused
      * (see [count]), for up to [TIMEOUT_MS] in all. The pause is meant to hit the node lookup that
      * starts the input, before anything is sent; if one ever fell between a gesture's down and up,
-     * the retry would repeat the gesture, and the test's next wait would fail on the doubled input
-     * rather than pass by mistake.
+     * the retry would repeat the gesture. That's harmless for taps that open or select something,
+     * and a doubled toggle shows up in the wait that follows it.
      */
     private fun whileResumed(action: () -> Unit) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
@@ -103,21 +103,31 @@ class HomeScreenTest {
         }
     }
 
-    private fun tap(matcher: SemanticsMatcher) {
+    /** Taps the one node matching [matcher], or with [first] the first of several (and fails on none). */
+    private fun tap(matcher: SemanticsMatcher, first: Boolean = false) {
         waitFor(matcher)
-        whileResumed { compose.onAllNodes(matcher).onFirst().performClick() }
+        whileResumed {
+            val node = if (first) compose.onAllNodes(matcher).onFirst() else compose.onNode(matcher)
+            node.performClick()
+        }
     }
 
     private val search: SemanticsNodeInteraction get() = compose.onNode(hasTestTag(TestTags.SEARCH_FIELD))
 
     private val favoritesHint get() = hasText(string(R.string.favorites_empty), ignoreCase = true)
 
-    /**
-     * Types [query] into the search field, then takes focus off it (see [leaveSearchField]).
-     */
-    private fun searchFor(query: String) {
+    /** Types [query] into the search field, which keeps focus and the keyboard, as a user's typing does. */
+    private fun typeInSearch(query: String) {
         search.performTextClearance()
         search.performTextInput(query)
+    }
+
+    /**
+     * Types [query] into the search field, then takes focus off it (see [leaveSearchField]), for a
+     * test that goes on to press a result.
+     */
+    private fun searchFor(query: String) {
+        typeInSearch(query)
         leaveSearchField()
     }
 
@@ -223,11 +233,11 @@ class HomeScreenTest {
     @Test
     fun searchFindsAnAppAndClearingGoesBackToFavorites() {
         waitFor(favoritesHint)
-        searchFor("sett")
+        typeInSearch("sett")
         waitFor(item(SETTINGS))
         waitGone(favoritesHint)
 
-        searchFor("zzqqxx")
+        typeInSearch("zzqqxx")
         waitFor(hasText(string(R.string.no_results), ignoreCase = true))
 
         search.performTextClearance()
@@ -254,7 +264,7 @@ class HomeScreenTest {
     @Test
     fun homeIntentResetsToFavorites() {
         waitFor(favoritesHint)
-        searchFor("sett")
+        typeInSearch("sett")
         waitFor(item(SETTINGS))
 
         val home = Intent(Intent.ACTION_MAIN)
@@ -324,7 +334,7 @@ class HomeScreenTest {
 
         searchFor(TAG.lowercase())
         // The tag is a result (and a chip on the app's row); either opens it, listing its apps.
-        tap(item(TAG))
+        tap(item(TAG), first = true)
         val header = hasText("# $TAG", ignoreCase = true)
         waitFor(header)
         waitFor(item(SETTINGS))
