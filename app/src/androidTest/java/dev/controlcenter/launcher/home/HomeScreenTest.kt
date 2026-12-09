@@ -29,6 +29,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -106,9 +109,27 @@ class HomeScreenTest {
 
     private val favoritesHint get() = hasText(string(R.string.favorites_empty), ignoreCase = true)
 
+    /**
+     * Types [query] into the search field, then hides the keyboard and waits until it's gone. Results
+     * sit just above the keyboard, and on a busy, freshly booted emulator it can show up a second or
+     * more after typing: the results then move up under a press already in progress, which cancels it,
+     * so a long-press opens no menu (#157).
+     */
     private fun searchFor(query: String) {
         search.performTextClearance()
         search.performTextInput(query)
+        hideKeyboard()
+    }
+
+    private fun hideKeyboard() {
+        val window = compose.activity.window
+        compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil("the keyboard is hidden", TIMEOUT_MS) { !keyboardShown() }
+    }
+
+    private fun keyboardShown(): Boolean {
+        val view = compose.activity.window.decorView
+        return compose.runOnUiThread { ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
     }
 
     private fun longPress(matcher: SemanticsMatcher) {
@@ -158,6 +179,25 @@ class HomeScreenTest {
         } finally {
             resume.join()
         }
+    }
+
+    /**
+     * Regression test for #157: once a search is typed, the results stay where they are, so a press
+     * on one isn't cancelled by a late keyboard pushing it up.
+     */
+    @Test
+    fun searchResultsStayPutOnceTyped() {
+        waitFor(favoritesHint)
+        searchFor("sett")
+        waitFor(item(SETTINGS))
+        val settings = compose.onAllNodes(item(SETTINGS)).onFirst()
+        val before = settings.fetchSemanticsNode().boundsInRoot
+
+        // A fixed wait on purpose: time for a keyboard still on its way to show up and move the row.
+        SystemClock.sleep(KEYBOARD_GRACE_MS)
+        compose.waitForIdle()
+        check(!keyboardShown()) { "The keyboard came up after typing" }
+        check(settings.fetchSemanticsNode().boundsInRoot == before) { "The result moved after typing" }
     }
 
     @Test
@@ -301,6 +341,8 @@ class HomeScreenTest {
         const val SHEET_BACK_PRESSES = 3
         /** How long the regression test keeps the launcher paused: well within [TIMEOUT_MS]. */
         const val PAUSE_MS = 1_000L
+        /** How long the regression test gives a late keyboard to show up. */
+        const val KEYBOARD_GRACE_MS = 3_000L
         const val SETTINGS = "Settings"
         const val TAG = "Tools"
     }
