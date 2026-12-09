@@ -43,6 +43,14 @@ object WidgetIds {
         return row.toMutableList().apply { add(to, removeAt(index)) }
     }
 
+    /** Moves [id] [delta] places within [ids] (clamped); unchanged if [id] isn't there. */
+    fun moveWithin(ids: List<Int>, id: Int, delta: Int): List<Int> {
+        val from = ids.indexOf(id)
+        if (from < 0) return ids
+        val to = (from + delta).coerceIn(0, ids.lastIndex)
+        return ids.toMutableList().apply { add(to, removeAt(from)) }
+    }
+
     /** Extra pages as "p:12,15;p:;p:20": the prefix keeps empty pages; "" or null is none. */
     fun parsePages(stored: String?): List<List<Int>> =
         if (stored.isNullOrEmpty()) emptyList() else stored.split(';').map { parse(it.removePrefix(PAGE_PREFIX)) }

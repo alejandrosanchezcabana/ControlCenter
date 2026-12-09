@@ -88,6 +88,8 @@
     <string name="widget_settings">Widget settings</string>
     <string name="widget_remove">Remove widget</string>
     <string name="widget_add_to_stack">Add to this stack</string>
+    <string name="widget_edit_stack">Edit stack</string>
+    <string name="widget_stack_title">Stack order</string>
     <string name="widget_add_beside">Add beside</string>
     <string name="widget_width_narrow">Make narrow</string>
     <string name="widget_width_half">Make half width</string>

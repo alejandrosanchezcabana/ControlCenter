@@ -72,6 +72,9 @@ class WidgetRepository(context: Context) {
 
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
 
+    /** A placed widget's name, as the picker shows it; null when its app is gone. */
+    fun label(id: Int): String? = info(id)?.loadLabel(appContext.packageManager)
+
     /** Installed widget providers across profiles, by app then widget name. */
     fun options(): List<WidgetOption> {
         val pm = appContext.packageManager
@@ -200,6 +203,10 @@ class WidgetRepository(context: Context) {
     suspend fun moveCell(index: Int, delta: Int) = save { prefs ->
         val layout = decode(prefs)
         prefs.write(layout.copy(row = WidgetIds.moveCell(layout.row, index, delta)))
+    }
+
+    suspend fun moveInStack(id: Int, delta: Int) = save { prefs ->
+        prefs.write(decode(prefs).movingInStack(id, delta))
     }
 
     /** Frees an id that never made it into a stack (bind or configure cancelled). */

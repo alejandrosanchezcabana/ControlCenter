@@ -143,4 +143,32 @@ class WidgetIdsTest {
     fun replacingAGoneWidgetIsNull() {
         assertNull(WidgetLayout(row = listOf(listOf(1))).replacing(old = 2, new = 7))
     }
+
+    @Test
+    fun `moveWithin shifts one widget and clamps at the ends`() {
+        val stack = listOf(4, 8, 15)
+        assertEquals(listOf(8, 4, 15), WidgetIds.moveWithin(stack, 4, 1))
+        assertEquals(listOf(4, 15, 8), WidgetIds.moveWithin(stack, 15, -1))
+        assertEquals(stack, WidgetIds.moveWithin(stack, 4, -1))
+        assertEquals(stack, WidgetIds.moveWithin(stack, 15, 1))
+        assertEquals(stack, WidgetIds.moveWithin(stack, 99, 1))
+    }
+
+    @Test
+    fun `movingInStack reorders only the stack holding the widget`() {
+        val layout = WidgetLayout(
+            row = listOf(listOf(1, 2), listOf(3, 4)),
+            page = listOf(5, 6),
+            widths = mapOf(3 to CellWidth.Wide),
+            extraPages = listOf(listOf(7, 8), emptyList()),
+        )
+        assertEquals(layout.copy(row = listOf(listOf(1, 2), listOf(4, 3))), layout.movingInStack(4, -1))
+        assertEquals(layout.copy(page = listOf(6, 5)), layout.movingInStack(5, 1))
+        assertEquals(layout.copy(extraPages = listOf(listOf(8, 7), emptyList())), layout.movingInStack(7, 1))
+        assertEquals(layout, layout.movingInStack(42, 1))
+        // The cell's width is keyed by a widget, not a position, so it survives the move.
+        assertEquals(CellWidth.Wide, layout.movingInStack(4, -1).widthOf(listOf(4, 3)))
+        assertEquals(listOf(3, 4), layout.stackOf(4))
+        assertNull(layout.stackOf(42))
+    }
 }

@@ -40,6 +40,13 @@ class WidgetsViewModel(
     var pickerFor by mutableStateOf<AddTarget?>(null)
         private set
 
+    /**
+     * A widget in the stack being edited, or null when the stack editor is closed. The stack is
+     * found by a widget it holds, since its order changes while the editor is open.
+     */
+    var editingStack by mutableStateOf<Int?>(null)
+        private set
+
     private class Pending(val target: AddTarget, val id: Int)
 
     /**
@@ -68,6 +75,18 @@ class WidgetsViewModel(
 
     fun closePicker() {
         pickerFor = null
+    }
+
+    fun openStackEditor(anchor: Int) {
+        editingStack = anchor
+    }
+
+    fun closeStackEditor() {
+        editingStack = null
+    }
+
+    fun moveInStack(id: Int, delta: Int) {
+        viewModelScope.launch { repository.moveInStack(id, delta) }
     }
 
     fun options(): List<WidgetOption> = repository.options()
