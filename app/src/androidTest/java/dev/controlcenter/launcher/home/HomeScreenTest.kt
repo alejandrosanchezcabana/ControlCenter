@@ -1,6 +1,7 @@
 package dev.controlcenter.launcher.home
 
 import android.content.Intent
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasText
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.controlcenter.launcher.MainActivity
@@ -36,6 +39,7 @@ import dev.controlcenter.launcher.ui.TestTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.concurrent.thread
 
 /**
  * The home screen as a user drives it, on a fresh install (the orchestrator clears the app's data
@@ -54,11 +58,49 @@ class HomeScreenTest {
     /** A tappable row or menu item showing [text]; leaves out the search field showing the same text. */
     private fun item(text: String) = hasText(text, ignoreCase = true) and hasClickAction() and !hasSetTextAction()
 
-    private fun waitFor(matcher: SemanticsMatcher) =
-        compose.waitUntilAtLeastOneExists(matcher, timeoutMillis = TIMEOUT_MS)
+    /**
+     * How many nodes match, or null while the launcher isn't resumed. Compose only looks in resumed
+     * activities: when the launcher pauses, it drops its hierarchy and every lookup throws "No compose
+     * hierarchies found". The launcher pauses for a moment whenever an intent reaches it while it's
+     * open (pause, onNewIntent, resume), and on a busy, freshly booted emulator a lookup can land in
+     * that moment (#157).
+     */
+    private fun count(matcher: SemanticsMatcher): Int? =
+        try {
+            compose.onAllNodes(matcher).fetchSemanticsNodes().size
+        } catch (e: IllegalStateException) {
+            if (e.isNoHierarchies()) null else throw e
+        }
 
-    private fun waitGone(matcher: SemanticsMatcher) =
-        compose.waitUntilDoesNotExist(matcher, timeoutMillis = TIMEOUT_MS)
+    private fun waitFor(matcher: SemanticsMatcher) =
+        compose.waitUntil("${matcher.description} exists", TIMEOUT_MS) { (count(matcher) ?: 0) > 0 }
+
+    /** Waits until no node matches; a moment with no hierarchy at all doesn't count as gone. */
+    private fun waitGone(matcher: SemanticsMatcher, timeoutMillis: Long = TIMEOUT_MS) =
+        compose.waitUntil("${matcher.description} is gone", timeoutMillis) { count(matcher) == 0 }
+
+    /**
+     * Runs [action], an input on a node, again if it failed only because the launcher was paused
+     * (see [count]). That failure comes from finding the node, before any input is sent, so a retry
+     * never sends the input twice.
+     */
+    private fun whileResumed(action: () -> Unit) {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        while (true) {
+            try {
+                action()
+                return
+            } catch (e: Throwable) {
+                if (!e.isNoHierarchies() || SystemClock.uptimeMillis() > deadline) throw e
+                compose.waitUntil("the launcher is resumed", TIMEOUT_MS) { count(isRoot()) != null }
+            }
+        }
+    }
+
+    private fun tap(matcher: SemanticsMatcher) {
+        waitFor(matcher)
+        whileResumed { compose.onAllNodes(matcher).onFirst().performClick() }
+    }
 
     private val search: SemanticsNodeInteraction get() = compose.onNode(hasTestTag(TestTags.SEARCH_FIELD))
 
@@ -71,7 +113,7 @@ class HomeScreenTest {
 
     private fun longPress(matcher: SemanticsMatcher) {
         waitFor(matcher)
-        compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() }
+        whileResumed { compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() } }
     }
 
     /** A real Back key: it goes to the focused window, so it also closes bottom sheets (their own dialogs). */
@@ -87,7 +129,7 @@ class HomeScreenTest {
     private fun closeSheet(inSheet: SemanticsMatcher) {
         repeat(SHEET_BACK_PRESSES) {
             back()
-            if (runCatching { compose.waitUntilDoesNotExist(inSheet, timeoutMillis = 2_000) }.isSuccess) return
+            if (runCatching { waitGone(inSheet, timeoutMillis = 2_000) }.isSuccess) return
         }
         waitGone(inSheet)
     }
@@ -97,6 +139,25 @@ class HomeScreenTest {
         waitFor(favoritesHint)
         search.assertIsDisplayed()
         compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).assertIsDisplayed()
+    }
+
+    /**
+     * Regression test for #157: a wait that runs while the launcher is paused keeps waiting for it to
+     * resume, instead of failing at once with "No compose hierarchies found".
+     */
+    @Test
+    fun waitingCarriesOnWhileTheLauncherIsPaused() {
+        waitFor(favoritesHint)
+        val scenario = compose.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.STARTED)
+        check(count(favoritesHint) == null) { "Compose still finds the launcher's hierarchy while it's paused" }
+
+        val resume = thread { SystemClock.sleep(PAUSE_MS); scenario.moveToState(Lifecycle.State.RESUMED) }
+        try {
+            waitFor(favoritesHint)
+        } finally {
+            resume.join()
+        }
     }
 
     @Test
@@ -171,10 +232,9 @@ class HomeScreenTest {
         waitFor(favoritesHint)
         searchFor("sett")
         longPress(item(SETTINGS))
-        compose.onNode(item(string(R.string.menu_favorites))).performClick()
-        waitFor(item(string(R.string.scenes_always)))
+        tap(item(string(R.string.menu_favorites)))
         val always = item(string(R.string.scenes_always)) and isToggleable()
-        compose.onNode(always).performClick()
+        tap(always)
         waitFor(always and isOn())
         closeSheet(always)
         search.performTextClearance()
@@ -192,11 +252,11 @@ class HomeScreenTest {
         waitFor(favoritesHint)
         searchFor("sett")
         longPress(item(SETTINGS))
-        compose.onNode(item(string(R.string.menu_tags))).performClick()
+        tap(item(string(R.string.menu_tags)))
         val newTag = hasSetTextAction() and !hasTestTag(TestTags.SEARCH_FIELD)
         waitFor(newTag)
         compose.onNode(newTag).performTextInput(TAG)
-        compose.onNode(item(string(R.string.tags_add))).performClick()
+        tap(item(string(R.string.tags_add)))
         // The new tag is listed, ticked, in the sheet.
         val sheetRow = item(TAG) and isToggleable()
         waitFor(sheetRow and isOn())
@@ -204,8 +264,7 @@ class HomeScreenTest {
 
         searchFor(TAG.lowercase())
         // The tag is a result (and a chip on the app's row); either opens it, listing its apps.
-        waitFor(item(TAG))
-        compose.onAllNodes(item(TAG)).onFirst().performClick()
+        tap(item(TAG))
         val header = hasText("# $TAG", ignoreCase = true)
         waitFor(header)
         waitFor(item(SETTINGS))
@@ -223,8 +282,7 @@ class HomeScreenTest {
         }
         longPress(changeStyle)
         val serif = item(string(R.string.look_serif))
-        waitFor(serif)
-        compose.onNode(serif).performClick()
+        tap(serif)
         // Saved, then read back from storage.
         waitFor(serif and isSelected())
         closeSheet(serif)
@@ -235,8 +293,14 @@ class HomeScreenTest {
     }
 
     private companion object {
+        fun Throwable.isNoHierarchies(): Boolean =
+            generateSequence(this) { it.cause }.any { it.message?.startsWith(NO_HIERARCHIES) == true }
+
+        const val NO_HIERARCHIES = "No compose hierarchies found"
         const val TIMEOUT_MS = 10_000L
         const val SHEET_BACK_PRESSES = 3
+        /** How long the regression test keeps the launcher paused: well within [TIMEOUT_MS]. */
+        const val PAUSE_MS = 1_000L
         const val SETTINGS = "Settings"
         const val TAG = "Tools"
     }
