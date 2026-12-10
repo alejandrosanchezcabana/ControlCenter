@@ -31,7 +31,10 @@ import dev.controlcenter.launcher.R
 import dev.controlcenter.launcher.wallpaper.WallpaperActions
 import dev.controlcenter.launcher.wallpaper.WallpaperRow
 
-/** Bottom sheet to pick the clock layout, the launcher look, app icons (all apply live) and the wallpaper. */
+/**
+ * Bottom sheet to pick the clock layout, the launcher look, app icons (all apply live) and the
+ * wallpaper, with ways into Scenes and About.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StylePicker(
@@ -43,6 +46,7 @@ fun StylePicker(
     onDots: () -> Unit,
     wallpapers: WallpaperActions,
     onScenes: () -> Unit,
+    onAbout: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -58,18 +62,11 @@ fun StylePicker(
             Spacer(Modifier.height(8.dp))
             Section(stringResource(R.string.style_icons), IconStyle.entries, settings.icons, { it.label }, onIcons)
             DotsSwitch(dotsOn, onDots)
-            Text(
-                text = cased(stringResource(R.string.scenes_title)) + "  ›",
-                style = MaterialTheme.typography.titleMedium,
-                letterSpacing = LocalLook.current.letterSpacing,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onScenes)
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-            )
+            OpenRow(stringResource(R.string.scenes_title), onScenes)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
+            OpenRow(stringResource(R.string.about_title), onAbout)
         }
     }
 }
@@ -125,6 +122,20 @@ private fun DotsSwitch(on: Boolean, onClick: () -> Unit) {
         // A white thumb, like the feed switches: one accent per control (the track).
         Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedThumbColor = Color.White))
     }
+}
+
+/** A row that opens another sheet. */
+@Composable
+private fun OpenRow(title: String, onClick: () -> Unit) {
+    Text(
+        text = cased(title) + "  ›",
+        style = MaterialTheme.typography.titleMedium,
+        letterSpacing = LocalLook.current.letterSpacing,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    )
 }
 
 @Composable

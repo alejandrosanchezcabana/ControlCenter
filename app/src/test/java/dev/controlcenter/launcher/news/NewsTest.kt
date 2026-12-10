@@ -24,6 +24,17 @@ class NewsTest {
     }
 
     @Test
+    fun `last loaded is the newest successful fetch`() {
+        assertNull(News.lastLoaded(emptyList()))
+        assertNull(News.lastLoaded(listOf(News.update(a, null, null, now = 200))))
+        val loaded = News.update(a, null, ParsedFeed("A", emptyList()), now = 100)
+        val later = News.update(b, null, ParsedFeed("B", emptyList()), now = 300)
+        // A failure after loading keeps the earlier time.
+        assertEquals(300L, News.lastLoaded(listOf(News.update(a, loaded, null, now = 400), later)))
+        assertEquals(100L, News.lastLoaded(listOf(loaded, News.update(b, null, null, now = 500))))
+    }
+
+    @Test
     fun `undated items keep the time they were first seen`() {
         val first = News.update(a, null, ParsedFeed("", listOf(FeedItem("x", "https://a.example/x", null))), now = 100)
         assertEquals("a.example", first.title)

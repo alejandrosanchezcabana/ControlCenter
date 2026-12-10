@@ -82,6 +82,7 @@ import dev.controlcenter.launcher.style.LocalLook
 import dev.controlcenter.launcher.style.LookTheme
 import dev.controlcenter.launcher.media.NowPlayingStrip
 import dev.controlcenter.launcher.style.StylePicker
+import dev.controlcenter.launcher.about.AboutSheet
 import dev.controlcenter.launcher.scenes.FavoritesSheet
 import dev.controlcenter.launcher.scenes.PlaceActions
 import dev.controlcenter.launcher.scenes.SceneActions
@@ -114,6 +115,7 @@ fun HomeScreen(
     news: NewsViewModel,
     isDefaultHome: Boolean,
     onSetDefaultHome: () -> Unit,
+    onHomeSettings: () -> Unit,
     onAddWidget: (AddTarget, AppWidgetProviderInfo) -> Unit,
     onWidgetSettings: (Int) -> Unit,
 ) {
@@ -152,6 +154,7 @@ fun HomeScreen(
     var tagsFor by rememberSaveable { mutableStateOf<String?>(null) }
     var sceneSwitcherOpen by rememberSaveable { mutableStateOf(false) }
     var scenesOpen by rememberSaveable { mutableStateOf(false) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
@@ -186,6 +189,7 @@ fun HomeScreen(
             tagsFor = null
             sceneSwitcherOpen = false
             scenesOpen = false
+            aboutOpen = false
             widgets.closePicker()
             widgets.closeStackEditor()
             news.closeSettings()
@@ -404,7 +408,23 @@ fun HomeScreen(
                         stylePickerOpen = false
                         scenesOpen = true
                     },
+                    onAbout = {
+                        stylePickerOpen = false
+                        aboutOpen = true
+                    },
                     onDismiss = { stylePickerOpen = false },
+                )
+            }
+            if (aboutOpen) {
+                val newsLoadedAt by news.lastLoaded.collectAsStateWithLifecycle()
+                val weatherLoadedAt by viewModel.weatherLoadedAt.collectAsStateWithLifecycle()
+                AboutSheet(
+                    newsLoadedAt = newsLoadedAt,
+                    weatherLoadedAt = weatherLoadedAt,
+                    isDefaultHome = isDefaultHome,
+                    onSetDefaultHome = onSetDefaultHome,
+                    onHomeSettings = onHomeSettings,
+                    onDismiss = { aboutOpen = false },
                 )
             }
             val sceneActions = remember(viewModel) {

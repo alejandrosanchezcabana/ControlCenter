@@ -73,6 +73,10 @@ object News {
         return FeedSnapshot(url, source, articles, fetchedAt = now, failed = false)
     }
 
+    /** When any feed last loaded, or null if none ever has (a failed refresh keeps the older time). */
+    fun lastLoaded(snapshots: List<FeedSnapshot>): Long? =
+        snapshots.maxOfOrNull { it.fetchedAt }?.takeIf { it > 0 }
+
     /** Articles from the feeds in [feeds], newest first, each link once (the first feed listed wins). */
     fun timeline(feeds: List<String>, snapshots: List<FeedSnapshot>): List<Article> {
         val byUrl = snapshots.associateBy { it.url }

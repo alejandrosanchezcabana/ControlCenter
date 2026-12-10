@@ -64,15 +64,7 @@ class MainActivity : ComponentActivity() {
         // After repeated denials the role dialog is no longer shown and the result comes back
         // at once. Only then open the system setting; a normal Cancel just stays here.
         val answeredInstantly = SystemClock.elapsedRealtime() - roleRequestedAt < DIALOG_NOT_SHOWN_MS
-        if (!isDefaultHome && answeredInstantly) {
-            try {
-                startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-            } catch (e: ActivityNotFoundException) {
-                Log.w(TAG, "No home settings screen", e)
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Home settings screen not allowed", e)
-            }
-        }
+        if (!isDefaultHome && answeredInstantly) openHomeSettings()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,6 +91,7 @@ class MainActivity : ComponentActivity() {
                         news = news,
                         isDefaultHome = isDefaultHome,
                         onSetDefaultHome = ::requestDefaultHome,
+                        onHomeSettings = ::openHomeSettings,
                         onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
                         onWidgetSettings = ::openWidgetSettings,
                     )
@@ -236,6 +229,16 @@ class MainActivity : ComponentActivity() {
             Log.w(TAG, "No home role dialog", e)
         } catch (e: SecurityException) {
             Log.w(TAG, "Home role dialog not allowed", e)
+        }
+    }
+
+    private fun openHomeSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No home settings screen", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Home settings screen not allowed", e)
         }
     }
 
