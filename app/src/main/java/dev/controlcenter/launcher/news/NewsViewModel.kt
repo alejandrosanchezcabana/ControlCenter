@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -54,6 +55,10 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
                 },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, NewsState())
+
+    /** When the news last loaded (epoch ms), for the About screen. */
+    val lastLoaded: StateFlow<Long?> =
+        repository.snapshots.map { it?.let(News::lastLoaded) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     var refreshing by mutableStateOf(false)
         private set

@@ -474,6 +474,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val weather: StateFlow<WeatherUi> = _weather
     private var weatherJob: Job? = null
     private var weatherFetchedAt = 0L
+    private val _weatherLoadedAt = MutableStateFlow<Long?>(null)
+    /** When weather last loaded (epoch ms) since the launcher started, for the About screen. */
+    val weatherLoadedAt: StateFlow<Long?> = _weatherLoadedAt
 
     /** Fetches weather if allowed and the last result is older than [WEATHER_TTL_MS] (or [force]). */
     fun refreshWeather(force: Boolean = false) {
@@ -490,6 +493,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val current = weatherRepository.fetch() ?: return@launch
             _weather.value = WeatherUi.Ready(current.temperature, current.condition.label(current.isDay))
             weatherFetchedAt = SystemClock.elapsedRealtime()
+            _weatherLoadedAt.value = System.currentTimeMillis()
         }
     }
 

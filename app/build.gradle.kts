@@ -3,6 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The commit a build comes from ("-dirty" with uncommitted changes) and its commit time in epoch
+// seconds; "unknown" and 0 outside a git checkout. The commit time, not the build time, so an
+// unchanged tree doesn't recompile on every build.
+fun git(vararg args: String): Provider<String> =
+    providers.exec {
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }
+
+val gitCommit = git("describe", "--always", "--dirty", "--abbrev=8", "--exclude=*").map { it.ifEmpty { "unknown" } }
+val gitCommitTime = git("log", "-1", "--format=%ct").map { it.toLongOrNull() ?: 0L }
+
 android {
     namespace = "dev.controlcenter.launcher"
     // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
@@ -16,6 +28,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        // Shown on the About screen, to tell which build is installed after a sideload.
+        buildConfigField("String", "GIT_COMMIT", "\"${gitCommit.get()}\"")
+        buildConfigField("long", "GIT_COMMIT_TIME", "${gitCommitTime.get()}L")
 
         // Refuses to run on a real device: see EmulatorOnlyRunner.
         testInstrumentationRunner = "dev.controlcenter.launcher.EmulatorOnlyRunner"
@@ -47,6 +63,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -169,4 +169,27 @@
     <string name="scenes_time_range">%1$s %2$s–%3$s</string>
     <string name="scenes_time_all_day">%1$s all day</string>
     <string name="scenes_line_manual">%1$s · Manual</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_version_value">%1$s · %2$s</string>
+    <string name="about_built_from">Built from</string>
+    <string name="about_built_from_value">%1$s, %2$s</string>
+    <string name="about_status">Status</string>
+    <string name="about_default_home">Default home</string>
+    <string name="about_yes">Yes</string>
+    <string name="about_no">No</string>
+    <string name="about_change">Change</string>
+    <string name="about_set">Set</string>
+    <string name="about_news_loaded">News loaded</string>
+    <string name="about_weather_loaded">Weather loaded</string>
+    <string name="about_just_now">Just now</string>
+    <string name="about_never">Not yet</string>
+    <string name="about_not_since_start">Not since the launcher started</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_weather_credit">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="about_news_credit">News comes from the feeds you choose; articles belong to their publishers.</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_licenses_intro">ControlCenter uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
+    <string name="about_mpl_note">OkHttp also bundles the Public Suffix List, under the Mozilla Public License 2.0 (mozilla.org/MPL/2.0).</string>
 </resources>
