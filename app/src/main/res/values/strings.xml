@@ -182,6 +182,7 @@
     <string name="about_set">Set</string>
     <string name="about_news_loaded">News loaded</string>
     <string name="about_weather_loaded">Weather loaded</string>
+    <string name="about_just_now">Just now</string>
     <string name="about_never">Not yet</string>
     <string name="about_not_since_start">Not since the launcher started</string>
     <string name="about_credits">Credits</string>

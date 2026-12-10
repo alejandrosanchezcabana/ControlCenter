@@ -168,12 +168,14 @@ private fun Licenses(onBack: () -> Unit) {
     }
 }
 
-/** "5 minutes ago" style, or [none] when it hasn't happened. */
+/** "5 minutes ago" style ("Just now" under a minute, not "0 minutes ago"), or [none] when it hasn't happened. */
 @Composable
-private fun ago(time: Long?, none: String): String =
-    time?.let {
-        DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-    } ?: none
+private fun ago(time: Long?, none: String): String {
+    if (time == null) return none
+    val now = System.currentTimeMillis()
+    if (now - time < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.about_just_now)
+    return DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString()
+}
 
 @Composable
 private fun commitDate(epochSeconds: Long): String {
