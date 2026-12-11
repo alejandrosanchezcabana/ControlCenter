@@ -81,27 +81,24 @@ private fun Tone(light: Boolean, content: @Composable () -> Unit) {
  */
 @Composable
 fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val bands = LocalWallpaperBands.current
     val context = LocalContext.current
     val screen = remember(context, LocalConfiguration.current) {
         context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds
     }
-    if (bands == null || screen == null || screen.height() <= screen.width()) {
-        Box(modifier) { content() }
-        return
-    }
-    val screenHeight = screen.height().toFloat()
+    val bands = LocalWallpaperBands.current?.takeIf { screen != null && screen.height() > screen.width() }
     val screenWide = LocalLightWallpaper.current
-    // Where it sits, as fractions of the screen's height; kept when the bands change, so new bands apply at once.
+    // Where it sits, as fractions of the screen's height. Always recorded, and the tree below is the same
+    // with or without bands, so the content keeps its state and new bands apply at once.
     var place by remember { mutableStateOf<Pair<Float, Float>?>(null) }
-    val dark = place?.let { (top, bottom) -> bands.darkInk(top, bottom) }
+    val dark = bands?.let { b -> place?.let { (top, bottom) -> b.darkInk(top, bottom) } }
     Box(
         modifier
             .onGloballyPositioned { coordinates ->
+                if (screen == null || screen.height() <= 0) return@onGloballyPositioned
                 val top = coordinates.positionOnScreen().y - screen.top
-                place = top / screenHeight to (top + coordinates.size.height) / screenHeight
+                place = top / screen.height() to (top + coordinates.size.height) / screen.height()
             }
-            .graphicsLayer { alpha = if (place == null) 0f else 1f },
+            .graphicsLayer { alpha = if (bands != null && place == null) 0f else 1f },
     ) {
         // Always through Tone, so the content keeps its state when the ink flips.
         Tone(dark ?: screenWide, content)
