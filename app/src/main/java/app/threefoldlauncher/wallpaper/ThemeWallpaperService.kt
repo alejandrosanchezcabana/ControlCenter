@@ -59,9 +59,6 @@ class ThemeWallpaperService : WallpaperService() {
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
-            // A band from before the screen turned is in the old shape's pixels; use the typical one
-            // until the launcher sends the new one.
-            if (band?.fits(width.toFloat(), height.toFloat()) == false) band = null
             draw()
         }
 
@@ -77,7 +74,7 @@ class ThemeWallpaperService : WallpaperService() {
 
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
             if (action == FreeBand.COMMAND) {
-                val sent = FreeBand.from(extras)?.takeIf { fitsSurface(it) }
+                val sent = FreeBand.from(extras)
                 if (sent != null && sent != band) {
                     band = sent
                     // Only bold designs use the band; the others look the same wherever the favorites end.
@@ -85,11 +82,6 @@ class ThemeWallpaperService : WallpaperService() {
                 }
             }
             return null
-        }
-
-        private fun fitsSurface(band: FreeBand): Boolean {
-            val frame = surfaceHolder.surfaceFrame
-            return frame.isEmpty || band.fits(frame.width().toFloat(), frame.height().toFloat())
         }
 
         override fun onComputeColors(): WallpaperColors? {
@@ -123,7 +115,11 @@ class ThemeWallpaperService : WallpaperService() {
                 null
             } ?: return
             try {
-                current.draw(canvas, frame.width().toFloat(), frame.height().toFloat(), night, band)
+                val width = frame.width().toFloat()
+                val height = frame.height().toFloat()
+                // A band from the other orientation doesn't fit; the typical one stands in until the
+                // launcher's new band and the resized surface both arrive, in either order.
+                current.draw(canvas, width, height, night, band?.takeIf { it.fits(width, height) })
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }
