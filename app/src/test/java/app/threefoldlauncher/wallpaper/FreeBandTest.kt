@@ -92,13 +92,18 @@ class FreeBandTest {
     fun homeHoldsTheBandWhileScrollingOrLoading() {
         assertNull(home(scrolling = true))
         assertNull(home(loading = true))
-        // Holding wins even off the main page: a swipe away hasn't settled yet.
         assertNull(home(scrolling = true, onMainPage = false))
     }
 
+    /** Regression: swiping to News and back made a bold design's shape vanish and pop back. */
     @Test
-    fun homeSendsNoBandOffTheMainPageOrWhenNotResting() {
-        assertEquals(FreeBand.NONE, home(onMainPage = false))
+    fun homeHoldsTheBandOffTheMainPage() {
+        assertNull(home(onMainPage = false))
+        assertNull(home(onMainPage = false, resting = false))
+    }
+
+    @Test
+    fun homeSendsNoBandWhenNotResting() {
         assertEquals(FreeBand.NONE, home(resting = false))
     }
 

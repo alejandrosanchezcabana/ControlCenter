@@ -49,7 +49,7 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         private const val KEY_LEFT = "left"
         private const val KEY_RIGHT = "right"
 
-        /** A band with no room, for when the favorites, search or another page cover the screen. */
+        /** A band with no room, for when the favorites, the app list or search cover the screen. */
         val NONE = FreeBand(0f, 0f, 0f, 0f)
 
         /**
@@ -69,8 +69,9 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         /**
          * The band the home screen sends now, or null to hold the last one.
          * - **Held** while the pager is [scrolling] (the page's edges move with the finger) or [loading]
-         *   (the empty column would read as all free).
-         * - **None** off the main page, or with the app list, search or a tag open ([resting] is false).
+         *   (the empty column would read as all free), and off the main page: the wallpaper stays the same
+         *   behind every page, so swiping to News or Widgets and back doesn't make the shape vanish and return.
+         * - **None** on the main page with the app list, search or a tag open ([resting] is false).
          */
         fun forHome(
             scrolling: Boolean,
@@ -82,8 +83,8 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
             left: Float,
             right: Float,
         ): FreeBand? = when {
-            scrolling || loading -> null
-            onMainPage && resting -> between(widgetsBottom, favoritesTop, left, right)
+            scrolling || loading || !onMainPage -> null
+            resting -> between(widgetsBottom, favoritesTop, left, right)
             else -> NONE
         }
 
