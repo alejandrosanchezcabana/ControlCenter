@@ -130,10 +130,10 @@
     <string name="scenes_add">Add</string>
     <string name="scenes_save">Save</string>
     <string name="scenes_cancel">Cancel</string>
-    <string name="scenes_intro">A scene is a set of favorites that shows while its rules match (at certain times, with Android Auto or at a place), or when you pick it. Default apps always show. Groups higher in the list show their apps first.</string>
+    <string name="scenes_intro">A scene is a set of favorites that shows while its rules match (at certain times, with Android Auto or at a place), or when you pick it. Default apps always show. Whatever is higher in the list shows its apps first.</string>
     <string name="scenes_always_note">Always shown</string>
     <string name="scenes_rules_note">On when each kind of rule it has matches. For times and places, any one is enough. With no rules, pick it by hand.</string>
-    <string name="scenes_manual_note">A scene picked by hand stays until something changes, or until 4:00.</string>
+    <string name="scenes_manual_note">A scene picked by hand stays until a scene turns on or off by itself, or until 4:00.</string>
     <string name="scenes_in_always">In Default, so shown everywhere</string>
     <string name="scenes_on_now">On now</string>
     <string name="scenes_manual_only">Manual only</string>
