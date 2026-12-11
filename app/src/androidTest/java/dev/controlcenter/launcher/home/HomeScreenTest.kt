@@ -354,6 +354,40 @@ class HomeScreenTest {
     }
 
     @Test
+    fun aSceneCanBePausedFromScenesSettings() {
+        waitFor(favoritesHint)
+        searchFor("sett")
+        longPress(item(SETTINGS))
+        tap(item(string(R.string.menu_favorites)))
+        val newScene = hasSetTextAction() and !hasTestTag(TestTags.SEARCH_FIELD)
+        waitFor(newScene)
+        compose.onNode(newScene).performTextInput(SCENE)
+        tap(item(string(R.string.scenes_add)))
+        val sceneRow = item(SCENE) and isToggleable()
+        waitFor(sceneRow and isOn())
+        closeSheet(sceneRow)
+        search.performTextClearance()
+
+        // No scene is on, so the scene line names Default; it opens the picker, then the settings.
+        val sceneLine = item(string(R.string.scenes_always))
+        tap(sceneLine)
+        tap(item(string(R.string.scenes_edit)))
+        tap(item(SCENE))
+        val paused = item(string(R.string.scenes_paused)) and isToggleable()
+        tap(paused)
+        waitFor(paused and isOn())
+        waitFor(hasText(string(R.string.scenes_paused_note)))
+        closeSheet(paused)
+
+        // Saved: still paused after the activity is recreated.
+        compose.activityRule.scenario.recreate()
+        tap(sceneLine)
+        tap(item(string(R.string.scenes_edit)))
+        tap(item(SCENE))
+        waitFor(paused and isOn())
+    }
+
+    @Test
     fun aTagFindsItsAppsFromSearch() {
         waitFor(favoritesHint)
         searchFor("sett")
@@ -412,5 +446,6 @@ class HomeScreenTest {
         const val WORKER_MS = 50L
         const val SETTINGS = "Settings"
         const val TAG = "Tools"
+        const val SCENE = "Trip"
     }
 }

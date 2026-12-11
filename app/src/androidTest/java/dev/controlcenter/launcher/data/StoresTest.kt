@@ -106,6 +106,10 @@ class StoresTest {
         store.edit { Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b") }
         val config = Scenes.addScene(Scenes.setAlways(empty, "0/a", true), "s1", "Work", firstApp = "0/b")
         assertEquals(config, store.stored.first().config)
+        store.edit { Scenes.setPaused(it, "s1", paused = true) }
+        assertEquals(Scenes.setPaused(config, "s1", paused = true), SceneStore(context).stored.first().config)
+        store.edit { Scenes.setPaused(it, "s1", paused = false) }
+        assertEquals(config, store.stored.first().config)
 
         val override = SceneOverride("s1", setAt = 1_000L, snapshot = mapOf("s1" to SceneState.Off))
         store.setOverride(override)

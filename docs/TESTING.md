@@ -15,7 +15,7 @@ Pure logic lives in plain Kotlin objects (`AppIndex`, `Scenes`, `WidgetIds`, `Fe
 ## Instrumented tests
 
 - **`data/StoresTest`:** every DataStore store (style, tags, feeds, scenes, wallpaper, widget layout). Fresh-install defaults, and each edit saved and read back through a new instance, which decodes the saved values afresh. Instances share the process's DataStore, so this doesn't cover reading the file after a restart. Expected values come from the pure functions, so the test checks the wiring, not the logic twice.
-- **`home/HomeScreenTest`:** the home screen driven like a user would, through `MainActivity`: start state, search and no results, the A-Z rail, Back, the Home button, paging to News and Widgets, adding a favorite, tags, and style changes surviving activity recreation. It uses the Settings app, which every emulator has.
+- **`home/HomeScreenTest`:** the home screen driven like a user would, through `MainActivity`: start state, search and no results, the A-Z rail, Back, the Home button, paging to News and Widgets, adding a favorite, pausing a scene, tags, and style changes surviving activity recreation. It uses the Settings app, which every emulator has.
 
 How they run:
 

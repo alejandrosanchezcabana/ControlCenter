@@ -441,6 +441,7 @@ fun HomeScreen(
                     setTimes = viewModel::setTimes,
                     setAndroidAuto = viewModel::setAndroidAuto,
                     setPlaces = viewModel::setPlaces,
+                    setPaused = viewModel::setPaused,
                     places = PlaceActions(
                         hasPrecise = viewModel::hasPreciseLocation,
                         onPermissionResult = viewModel::onPlacePermissionResult,

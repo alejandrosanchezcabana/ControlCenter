@@ -129,7 +129,7 @@
     <string name="news_feed_invalid">That doesn\'t look like a web address</string>
     <string name="news_feed_failed">Couldn\'t load · %1$s</string>
     <string name="scenes_title">Scenes</string>
-    <string name="scenes_always">Always</string>
+    <string name="scenes_always">Default</string>
     <string name="scenes_auto">Auto</string>
     <string name="scenes_edit">Edit scenes…</string>
     <string name="scenes_new">New scene</string>
@@ -137,7 +137,7 @@
     <string name="scenes_add">Add</string>
     <string name="scenes_save">Save</string>
     <string name="scenes_cancel">Cancel</string>
-    <string name="scenes_in_always">In Always, so shown everywhere</string>
+    <string name="scenes_in_always">In Default, so shown everywhere</string>
     <string name="scenes_on_now">On now</string>
     <string name="scenes_manual_only">Manual only</string>
     <string name="scenes_apps">Apps</string>
@@ -145,6 +145,8 @@
     <string name="scenes_times">Times</string>
     <string name="scenes_no_times">No times.</string>
     <string name="scenes_rules">Rules</string>
+    <string name="scenes_paused">Paused</string>
+    <string name="scenes_paused_note">Never turns on by itself while paused. Its rules are kept, and you can still pick it by hand.</string>
     <string name="scenes_android_auto">Android Auto</string>
     <string name="scenes_places">Places</string>
     <string name="scenes_no_places">No places.</string>

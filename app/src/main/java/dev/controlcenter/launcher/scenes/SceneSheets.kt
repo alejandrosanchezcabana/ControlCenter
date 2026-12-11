@@ -89,6 +89,7 @@ class SceneActions(
     val setTimes: (sceneId: String, times: List<TimeWindow>) -> Unit,
     val setAndroidAuto: (sceneId: String, on: Boolean) -> Unit,
     val setPlaces: (sceneId: String, places: List<Place>) -> Unit,
+    val setPaused: (sceneId: String, paused: Boolean) -> Unit,
     val places: PlaceActions,
     val moveGroup: (groupId: String, delta: Int) -> Unit,
     val moveInGroup: (groupId: String, key: String, delta: Int) -> Unit,
@@ -103,7 +104,7 @@ class PlaceActions(
     val locationOn: () -> Boolean,
 )
 
-/** From an app's long-press menu: which groups it's in. Always excludes every scene. */
+/** From an app's long-press menu: which groups it's in. Default excludes every scene. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesSheet(
@@ -200,6 +201,7 @@ private fun ColumnScope.GroupList(
             val summary = when (group) {
                 is Always -> null
                 is Scene -> listOfNotNull(
+                    stringResource(R.string.scenes_paused).takeIf { group.paused },
                     if (group.hasRules) ruleText(group) else stringResource(R.string.scenes_manual_only),
                     stringResource(R.string.scenes_on_now).takeIf { states[group.id] == SceneState.On },
                 ).joinToString(" · ")
@@ -251,6 +253,12 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             )
         }
         header("rules", R.string.scenes_rules)
+        item(key = "paused") {
+            Box(Modifier.padding(horizontal = 24.dp)) {
+                SwitchRow(stringResource(R.string.scenes_paused), scene.paused) { actions.setPaused(scene.id, it) }
+            }
+        }
+        if (scene.paused) item(key = "paused-note") { Note(stringResource(R.string.scenes_paused_note)) }
         item(key = "android-auto") {
             Box(Modifier.padding(horizontal = 24.dp)) {
                 SwitchRow(stringResource(R.string.scenes_android_auto), scene.androidAuto) { actions.setAndroidAuto(scene.id, it) }
