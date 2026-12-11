@@ -1,6 +1,6 @@
 # Design guidelines
 
-ControlCenter is a minimalist launcher. The design goal is a home screen that feels like a well-made instrument: quiet, precise and readable at a glance, with the wallpaper doing most of the colour work.
+Threefold is a minimalist launcher. The design goal is a home screen that feels like a well-made instrument: quiet, precise and readable at a glance, with the wallpaper doing most of the colour work.
 
 The style is **industrial minimalism**, in the tradition of Dieter Rams-era Braun and of current Nothing and Teenage Engineering hardware. It uses dot-matrix numerals, hairline technical rules, small monospace capitals and a single red accent. In code it is the **Industrial** look and clock (`style/Styles.kt`), and it's the default.
 
@@ -15,14 +15,14 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Name and mark
 
-- **Name:** ControlCenter, one word with both C's capitalised. In the Industrial UI it's set in capitals: CONTROLCENTER.
-- **Mark:** a **dial** of dots, like an instrument face. Twelve hour dots sit on a ring round a centre dot, with faint minute dots between them, like the unlit dots of a display panel. One dot is red: 2 o'clock.
+- **Name:** Threefold Launcher in full (store listing, README title), Threefold for short (the home-screen label and running text). One word, capital T. In the Industrial UI it's set in capitals: THREEFOLD.
+- **Mark:** **three panels**, one for each page: News, Main and Widgets. The centre panel is taller and full white; the side panels are shorter and dimmed. One red dot sits under the centre panel.
 - **App icon:** an adaptive icon.
   - **Background:** brand navy.
-  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: a ring of radius 21dp, hour dots of radius 2.1dp, a 2.4dp centre dot and 1.2dp minute dots.
-  - **Monochrome layer:** the hour dots and the centre, without the faint minute dots, for Android's themed icons.
+  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: panels 8dp wide with 3dp corners and 5dp gaps, the sides 20dp tall at 55% white, the centre 30dp tall, and a red dot of radius 2dp 6dp below the centre panel.
+  - **Monochrome layer:** the same panels and dot for Android's themed icons, the side panels kept at 55% alpha.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`.
-- **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always dots.
+- **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always the three panels and the dot.
 
 ## Colour
 
@@ -30,7 +30,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | --- | --- | --- |
 | Brand navy | `#0B1020` | Icon background and brand material. The launcher itself stays transparent. |
 | Brand white | `#F2F2F2` | The icon mark only. UI text uses the dynamic (wallpaper-based) theme's `onBackground`, not this value. |
-| Faint | content colour (`onBackground`) at 12% (9% below a 7dp dot pitch); white at 14% in the icon | Unlit dot-matrix dots |
+| Faint | content colour (`onBackground`) at 12% (9% below a 7dp dot pitch) | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
 | Day bar | content colour for past hours, 18% for later ones | The HUD clock's hour segments |

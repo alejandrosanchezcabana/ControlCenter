@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/icon.svg" width="120" alt="ControlCenter icon: a dial of white dots on navy, one red">
+  <img src="docs/icon.svg" width="120" alt="Threefold Launcher icon: three white panels on navy, one red dot">
 </p>
 
-<h1 align="center">ControlCenter</h1>
+<h1 align="center">Threefold Launcher</h1>
 
 <p align="center">A minimalist, text-first Android launcher. Quiet, precise and readable at a glance.</p>
 
-ControlCenter is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
+Threefold Launcher is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
 
 It isn't on the Play Store yet: you build it from source and install it with adb.
 
@@ -27,7 +27,7 @@ It isn't on the Play Store yet: you build it from source and install it with adb
 
 ## Permissions and privacy
 
-ControlCenter has no account, no analytics and no server of its own. It only goes online for:
+Threefold has no account, no analytics and no server of its own. It only goes online for:
 
 - **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location.
 - **News:** the RSS/Atom feeds you turn on, and their article pictures.
@@ -56,7 +56,7 @@ If `java` isn't on your PATH, point `JAVA_HOME` at Android Studio's JDK first. O
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
-Then press Home and pick ControlCenter as the default home app.
+Then press Home and pick Threefold as the default home app.
 
 ## Design
 
@@ -68,7 +68,7 @@ Industrial minimalism: dot-matrix numerals, hairline rules, small monospace capi
 | Brand white | `#F2F2F2` | Icon mark |
 | Accent red | `#E5322D` | Live, selected or actionable, one per control |
 
-The icon is a dial of dots: twelve hours round a centre, faint minute dots between, and 2 o'clock in red. It's an adaptive icon with a monochrome layer for themed icons; [`docs/icon.svg`](docs/icon.svg) is the same vector for this page.
+The icon is three panels, one for each page: the centre one taller and brighter, with a red dot under it. It's an adaptive icon with a monochrome layer for themed icons; [`docs/icon.svg`](docs/icon.svg) is the same vector for this page.
 
 Full guidelines: [docs/DESIGN.md](docs/DESIGN.md).
 

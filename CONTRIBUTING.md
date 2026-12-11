@@ -1,11 +1,11 @@
 # Contributing
 
-Thanks for your interest in ControlCenter. Bug reports, ideas and pull requests are all welcome.
+Thanks for your interest in Threefold. Bug reports, ideas and pull requests are all welcome.
 
 ## Before you start
 
 - **Bugs:** open an issue with the bug report template. Include your phone, Android version and the steps to reproduce.
-- **Features:** open an issue to discuss the idea before writing code. ControlCenter aims to stay small and quiet (see [docs/DESIGN.md](docs/DESIGN.md)), so not every good idea fits.
+- **Features:** open an issue to discuss the idea before writing code. Threefold aims to stay small and quiet (see [docs/DESIGN.md](docs/DESIGN.md)), so not every good idea fits.
 - **Small fixes** such as typos or an obvious bug can go straight to a pull request.
 
 ## Setup
@@ -44,4 +44,4 @@ Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT
 
 ## License
 
-ControlCenter is licensed under the [Apache License 2.0](LICENSE). By contributing, you agree that your contributions are licensed under it too.
+Threefold is licensed under the [Apache License 2.0](LICENSE). By contributing, you agree that your contributions are licensed under it too.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Emulator helper for ControlCenter: boot a local AVD, run the instrumented tests on it, or install
+# Emulator helper for Threefold: boot a local AVD, run the instrumented tests on it, or install
 # the app there to look at it. An addition to the phone check in docs/WORKFLOW.md, not a replacement.
 #
 #   scripts/emulator.sh test [gradle args]   boot an emulator of its own (ports 5600+), run connectedDebugAndroidTest

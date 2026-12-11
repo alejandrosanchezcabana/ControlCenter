@@ -12,8 +12,8 @@ Only the latest `main` is supported. There are no release branches.
 
 ## Scope
 
-ControlCenter is a launcher. It reads your app list and, with your permission, notifications and location, and it fetches weather and news over the network. Issues that matter most:
+Threefold is a launcher. It reads your app list and, with your permission, notifications and location, and it fetches weather and news over the network. Issues that matter most:
 
 - Data leaving the device beyond what the [README](README.md#permissions-and-privacy) describes.
-- Another app being able to use ControlCenter's permissions or exported components.
+- Another app being able to use Threefold's permissions or exported components.
 - Feed or weather responses that can crash the launcher or run code.

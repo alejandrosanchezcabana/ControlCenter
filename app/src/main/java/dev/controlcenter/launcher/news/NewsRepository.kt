@@ -247,7 +247,7 @@ class NewsRepository private constructor(context: Context) {
         private const val MAX_REDIRECTS = 5
         private const val NETWORK_TIMEOUT_MS = 15_000
         private const val MAX_FEED_BYTES = 5 * 1024 * 1024
-        private const val USER_AGENT = "ControlCenter-Launcher"
+        private const val USER_AGENT = "Threefold-Launcher"
         private const val PAGE_ACCEPT = "text/html, application/xhtml+xml;q=0.9, */*;q=0.1"
         private const val PAGE_TIMEOUT_MS = 10_000
         private const val PAGE_PARALLELISM = 4
