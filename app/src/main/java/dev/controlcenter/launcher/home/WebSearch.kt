@@ -44,23 +44,26 @@ class WebSearchLauncher(private val context: Context) {
         )
         val webSearch = browser?.let {
             Intent(Intent.ACTION_WEB_SEARCH).setPackage(it).putExtra(SearchManager.QUERY, terms)
-        }?.takeIf { pm.resolveActivity(it, 0) != null }
-        val intent = (webSearch ?: Intent(Intent.ACTION_VIEW, WebSearch.fallbackUrl(terms).toUri())
+        }?.takeIf { pm.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY) != null }
+        val url = Intent(Intent.ACTION_VIEW, WebSearch.fallbackUrl(terms).toUri())
             .addCategory(Intent.CATEGORY_BROWSABLE)
-            .apply { browser?.let(::setPackage) })
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            context.startActivity(intent)
-            true
-        } catch (e: ActivityNotFoundException) {
-            failed(e)
-        } catch (e: SecurityException) {
-            failed(e)
-        }
+            .apply { browser?.let(::setPackage) }
+        // The browser's own engine first; if it turns the intent down after all, the URL.
+        return (webSearch != null && start(webSearch)) || start(url) || failed()
     }
 
-    private fun failed(e: Exception): Boolean {
-        Log.w(TAG, "Couldn't open a web search", e)
+    private fun start(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        Log.w(TAG, "Couldn't open ${intent.action}", e)
+        false
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Couldn't open ${intent.action}", e)
+        false
+    }
+
+    private fun failed(): Boolean {
         Toast.makeText(context, R.string.cant_search_web, Toast.LENGTH_SHORT).show()
         return false
     }
