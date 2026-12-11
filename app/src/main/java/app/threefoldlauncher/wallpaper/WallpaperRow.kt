@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.TestTags
 
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
@@ -76,7 +78,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
     }
 
     LazyRow(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.WALLPAPER_ROW),
         contentPadding = PaddingValues(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

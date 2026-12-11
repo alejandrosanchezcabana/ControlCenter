@@ -31,7 +31,7 @@ class Palette(val ground: Int, val ink: Int, vararg val fills: Int)
  * The bundled wallpapers. Each has a [dark] and a [light] version, so it can follow the system theme.
  * Each is drawn in code at whatever size it's asked for, so it's sharp at the phone's full resolution,
  * and the same drawing serves as its own thumbnail. All sizes are fractions of the width [Pen.w] or
- * height [Pen.h], never pixels.
+ * height [Pen.h], or of the short side [Pen.side] for bold designs, never pixels.
  *
  * [bold] designs put one big shape in the home screen's free band ([FreeBand]) and draw nothing else
  * outside it except a faint texture. They only make sense as the live wallpaper, which the launcher
@@ -225,6 +225,7 @@ enum class DesignWallpaper(
         bold = true,
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
+            // The third stripe's colour stays in the stage, so it's free of the fills' readability rule.
             val slate = if (p === light) 0xFF9AA6C4.toInt() else 0xFF3B4A7A.toInt()
             val stripes = if (s.height >= side * .4f) listOf(p.ink, RED, slate) else listOf(p.ink, RED)
             val thick = min(side * .083f, s.height * .14f)

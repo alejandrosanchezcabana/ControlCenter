@@ -21,7 +21,7 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         val side = min(w, h)
         val margin = side * MARGIN
         val stage = Stage(left + margin, top + margin, right - margin, bottom - margin)
-        return stage.takeIf { it.height >= side * MIN_HEIGHT && it.width >= side * MIN_HEIGHT }
+        return stage.takeIf { it.height >= side * MIN_SIDE && it.width >= side * MIN_SIDE }
     }
 
     /** Whether the band lies on a [w] × [h] wallpaper; one sent before the screen turned may not. */
@@ -38,9 +38,11 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         /** The `WallpaperManager.sendWallpaperCommand` action the launcher sends and the live wallpaper reads. */
         const val COMMAND = "app.threefoldlauncher.FREE_BAND"
 
-        /** As fractions of the short side: about 12dp and 96dp on a 411dp-wide phone. */
+        /** The stage's inset from the band, as a fraction of the short side: about 12dp on a 411dp-wide phone. */
         const val MARGIN = .03f
-        const val MIN_HEIGHT = .23f
+
+        /** The smallest stage, in both height and width, as a fraction of the short side: about 96dp. */
+        const val MIN_SIDE = .23f
 
         private const val KEY_TOP = "top"
         private const val KEY_BOTTOM = "bottom"

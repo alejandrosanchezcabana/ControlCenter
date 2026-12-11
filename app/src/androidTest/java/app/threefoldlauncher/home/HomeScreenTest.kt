@@ -29,6 +29,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -44,6 +45,7 @@ import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.wallpaper.DesignWallpaper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -459,18 +461,23 @@ class HomeScreenTest {
         val homeScreen = item(string(R.string.wallpaper_target_home))
 
         // A quiet design can also be set as a still picture...
-        openMenu(item(string(R.string.wallpaper_horizon)), followTheme)
+        openMenu(DesignWallpaper.Horizon, followTheme)
         waitFor(homeScreen)
         back()
         waitGone(followTheme)
 
         // ...but a bold one needs the live wallpaper to know where the favorites end.
-        openMenu(item(string(R.string.wallpaper_signal)), followTheme)
-        assertEquals(0, count(homeScreen))
+        openMenu(DesignWallpaper.Signal, followTheme)
+        waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
     }
 
-    /** Taps [tile] until its menu, recognised by [shows], opens: a tap while the sheet still moves can miss. */
-    private fun openMenu(tile: SemanticsMatcher, shows: SemanticsMatcher) {
+    /**
+     * Scrolls the wallpaper row to [design] (on a narrow screen it isn't composed until then), then taps it
+     * until its menu, recognised by [shows], opens: a tap while the sheet still moves can miss.
+     */
+    private fun openMenu(design: DesignWallpaper, shows: SemanticsMatcher) {
+        compose.onNode(hasTestTag(TestTags.WALLPAPER_ROW)).performScrollToKey(design.name)
+        val tile = item(string(design.label))
         waitFor(tile)
         repeat(MENU_TRIES) {
             compose.onAllNodes(tile).onFirst().performScrollTo().performClick()
