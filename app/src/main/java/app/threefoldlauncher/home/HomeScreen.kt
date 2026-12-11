@@ -167,7 +167,8 @@ fun HomeScreen(
     // Where the main page's free band is, in window pixels, for the live wallpaper (#203).
     var widgetsBottom by remember { mutableFloatStateOf(0f) }
     var favoritesTop by remember { mutableFloatStateOf(0f) }
-    var railLeft by remember { mutableFloatStateOf(0f) }
+    var columnLeft by remember { mutableFloatStateOf(0f) }
+    var columnRight by remember { mutableFloatStateOf(0f) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -240,9 +241,14 @@ fun HomeScreen(
     )
 
     // Only the main page at rest has a band: elsewhere lists, headlines or widgets cover the screen.
+    // Mid-swipe the page's edges move with the finger, so the last band holds until it settles.
     SendFreeBand {
         val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
-        if (pagerState.settledPage == MAIN_PAGE && resting) FreeBand.between(widgetsBottom, favoritesTop, railLeft) else FreeBand.NONE
+        when {
+            pagerState.isScrollInProgress -> null
+            pagerState.settledPage == MAIN_PAGE && resting -> FreeBand.between(widgetsBottom, favoritesTop, columnLeft, columnRight)
+            else -> FreeBand.NONE
+        }
     }
 
     LookTheme(look) {
@@ -348,7 +354,18 @@ fun HomeScreen(
                         }
 
                         Row(Modifier.weight(1f)) {
-                            Box(Modifier.weight(1f).fillMaxSize()) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                                    // Beside the rail, whichever side it's on.
+                                    .onGloballyPositioned { box ->
+                                        box.boundsInWindow().let {
+                                            columnLeft = it.left
+                                            columnRight = it.right
+                                        }
+                                    },
+                            ) {
                                 when {
                                     openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
                                     viewModel.query.isNotBlank() -> SearchResults(
@@ -393,9 +410,7 @@ fun HomeScreen(
                                     viewModel.showAllApps()
                                     allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
                                 },
-                                modifier = Modifier
-                                    .padding(vertical = 8.dp)
-                                    .onGloballyPositioned { railLeft = it.boundsInWindow().left },
+                                modifier = Modifier.padding(vertical = 8.dp),
                             )
                         }
 
@@ -815,8 +830,8 @@ private fun SectionHeader(title: String) {
     }
 }
 
-@Composable
 /** [modifier] goes on the text itself, so a caller can find where the text sits. */
+@Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
         Text(

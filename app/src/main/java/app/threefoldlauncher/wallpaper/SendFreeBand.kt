@@ -15,15 +15,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Tells the live wallpaper behind this window where the home screen's free band is ([FreeBand]), whenever
  * it changes and each time the launcher comes back to the front (the wallpaper may have restarted
- * meanwhile). Any wallpaper can receive it; only [ThemeWallpaperService] reads it.
+ * meanwhile). [band] returns null to hold the last one, while the layout is moving. Any wallpaper can
+ * receive it; only [ThemeWallpaperService] reads it.
  */
 @OptIn(FlowPreview::class)
 @Composable
-fun SendFreeBand(band: () -> FreeBand) {
+fun SendFreeBand(band: () -> FreeBand?) {
     val view = LocalView.current
     val manager = LocalContext.current.getSystemService(WallpaperManager::class.java)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -32,6 +34,7 @@ fun SendFreeBand(band: () -> FreeBand) {
         if (manager == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             snapshotFlow { currentBand() }
+                .filterNotNull()
                 .distinctUntilChanged()
                 // Rows animate in and out; send where they settle, not every frame.
                 .debounce(BAND_SETTLE_MS)

@@ -12,28 +12,35 @@ class FreeBandTest {
 
     @Test
     fun stageStaysInsideTheBand() {
-        val band = FreeBand(top = 700f, bottom = 1400f, right = 980f)
+        val band = FreeBand(top = 700f, bottom = 1400f, left = 0f, right = 980f)
         val stage = required(band.stage(w))
         assertTrue(stage.top > band.top && stage.bottom < band.bottom)
-        assertTrue(stage.left > 0f && stage.right < band.right)
+        assertTrue(stage.left > band.left && stage.right < band.right)
     }
 
     @Test
     fun tooShortABandHasNoStage() {
         // 96dp on a 411dp-wide screen is about 23% of the width.
-        assertNull(FreeBand(top = 700f, bottom = 700f + w * .2f, right = 980f).stage(w))
+        assertNull(FreeBand(top = 700f, bottom = 700f + w * .2f, left = 0f, right = 980f).stage(w))
         assertNull(FreeBand.NONE.stage(w))
     }
 
     @Test
     fun favoritesReachingTheWidgetsLeaveNoBand() {
-        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 850f, railLeft = 980f))
-        assertEquals(FreeBand(900f, 1500f, 980f), FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, railLeft = 980f))
+        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 850f, left = 0f, right = 980f))
+        assertEquals(FreeBand(900f, 1500f, 0f, 980f), FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, left = 0f, right = 980f))
     }
 
     @Test
-    fun noRailMeansNoBand() {
-        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, railLeft = 0f))
+    fun aColumnWithNoWidthMeansNoBand() {
+        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, left = 500f, right = 500f))
+    }
+
+    @Test
+    fun rightToLeftPutsTheStageRightOfTheRail() {
+        // The rail on the left, as in Arabic or Hebrew: the column runs from its edge to the screen's.
+        val stage = required(FreeBand.between(widgetsBottom = 700f, favoritesTop = 1400f, left = 100f, right = w).stage(w))
+        assertTrue(stage.left > 100f && stage.right < w)
     }
 
     @Test
