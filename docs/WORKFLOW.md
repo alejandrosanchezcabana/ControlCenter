@@ -155,7 +155,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 ## Conventions
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
-- **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
+- **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`, `Backup`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
 - **Bugs get a regression test** that fails without the fix; for a bug fix it stands in for the instrumented test below. See [TESTING.md](TESTING.md#regression-tests).
 - **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
@@ -181,7 +181,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 | Wallpapers: drawn designs, follow-theme live wallpaper, News blur, photo crop | `wallpaper/` |
 | Widget host, row/page layout, picker and its search, previews, settings | `widgets/` |
 | News page, feed parser, feed settings, background refresh | `news/` |
-| Storage helpers (`resilient()`) | `data/` |
+| Storage helpers (`resilient()`), settings export and import | `data/` |
 | Dynamic theme, test tags | `ui/` |
 | Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
 | Open work and milestones | GitHub issues (milestones are #1–#5) |

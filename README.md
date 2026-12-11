@@ -24,6 +24,7 @@ It isn't on the Play Store yet: you build it from source and install it with adb
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** seven clock styles and six looks, Industrial by default. App icons in colour, mono or off.
 - **Wallpapers:** ten drawn designs or a photo of your own, for the home screen, the lock screen or both. A design can follow dark and light mode on the home screen. Long-press the clock to find them, along with the system picker.
+- **Settings backup:** export favorites, scenes, tags, feeds, style and the wallpaper design to a file from About, and import them again, on this phone or another. Widgets aren't included.
 
 ## Permissions and privacy
 
@@ -32,7 +33,7 @@ Threefold has no account, no analytics and no server of its own. It only goes on
 - **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location.
 - **News:** the RSS/Atom feeds you turn on, and their article pictures.
 
-Everything else stays on the device. Some features ask for a permission when you first use them:
+Everything else stays on the device. A settings export is a plain JSON file saved wherever you choose. It includes your scenes' places, so keep it somewhere private. Some features ask for a permission when you first use them:
 
 | Permission | Used for |
 | --- | --- |

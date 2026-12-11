@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 // The only delegate for this file: two DataStores on one file throw.
-private val Context.favoritesDataStore by preferencesDataStore(
+internal val Context.favoritesDataStore by preferencesDataStore(
     name = "favorites",
     // A corrupt file loses the favorites but the launcher still starts.
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
