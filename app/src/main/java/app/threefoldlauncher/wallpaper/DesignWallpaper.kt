@@ -178,7 +178,7 @@ enum class DesignWallpaper(
         bold = true,
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
-            val r = s.width * .46f
+            val r = min(s.width * .46f, side * .4f)
             val stroke = side / 360
             // Inside the stage's clip, so the whole stroke shows.
             val horizon = s.bottom - stroke / 2
