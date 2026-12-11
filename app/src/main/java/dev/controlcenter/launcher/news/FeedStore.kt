@@ -14,7 +14,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.newsDataStore by preferencesDataStore(
+internal val Context.newsDataStore by preferencesDataStore(
     name = "news",
     // A corrupt file brings back the default feeds but the launcher still starts.
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },

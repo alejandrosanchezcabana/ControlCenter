@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.wallpaperDataStore by preferencesDataStore(
+internal val Context.wallpaperDataStore by preferencesDataStore(
     name = "wallpaper",
     // A corrupt file just resets the design; the wallpaper must still draw.
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },

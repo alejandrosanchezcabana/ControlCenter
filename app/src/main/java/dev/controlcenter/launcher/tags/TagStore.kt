@@ -12,7 +12,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.tagsDataStore by preferencesDataStore(
+internal val Context.tagsDataStore by preferencesDataStore(
     name = "tags",
     // A corrupt file loses the tags but the launcher still starts.
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },

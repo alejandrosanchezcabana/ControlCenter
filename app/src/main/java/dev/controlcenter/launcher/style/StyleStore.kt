@@ -13,7 +13,7 @@ import dev.controlcenter.launcher.data.resilient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.styleDataStore by preferencesDataStore(
+internal val Context.styleDataStore by preferencesDataStore(
     name = "style",
     // A corrupt file just resets the style; a launcher must still start.
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
