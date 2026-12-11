@@ -664,7 +664,7 @@ private fun FavoritesList(
         // Rows sit at the bottom, so the first one's offset is where the open space above them ends.
         snapshotFlow {
             val layout = listState.layoutInfo
-            viewportTop + (layout.visibleItemsInfo.firstOrNull()?.offset ?: layout.viewportEndOffset)
+            FreeBand.favoritesTop(viewportTop, layout.visibleItemsInfo.firstOrNull()?.offset, layout.viewportEndOffset)
         }.collect { currentOnTop(it) }
     }
     // Moves stay within a group, so Move up/down hide at each group's ends.

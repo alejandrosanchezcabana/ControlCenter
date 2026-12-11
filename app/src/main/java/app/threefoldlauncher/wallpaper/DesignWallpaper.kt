@@ -119,7 +119,7 @@ enum class DesignWallpaper(
             // half a panel apart, corners 3/8 of a panel, and a dot 0.55 panels across under the centre.
             val full = min(s.height / 1.3f, w * .45f)
             val withSides = full >= w * .2f && s.width >= full * 1.6f
-            val tall = if (withSides) full else min(s.height / 1.3f, s.width * 2f)
+            val tall = if (withSides) full else min(full, s.width * 2f)
             val panel = tall / 4
             val dotR = panel * .275f
             val top = s.centerY - (tall + panel * .4f + dotR * 2) / 2
@@ -179,10 +179,13 @@ enum class DesignWallpaper(
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
             val r = s.width * .46f
+            val stroke = w / 360
+            // Inside the stage's clip, so the whole stroke shows.
+            val horizon = s.bottom - stroke / 2
             // Most of the disc shows when there's room; as the favorites rise it sinks behind the horizon.
             val showing = min(s.height * .85f, r * 1.92f)
-            dot(s.centerX, s.bottom - showing + r, r, ORANGE)
-            line(s.left, s.bottom, s.right, s.bottom, p.ink.withAlpha(.5f), w / 360)
+            canvas.withClip(s.left, s.top, s.right, horizon) { dot(s.centerX, horizon - showing + r, r, ORANGE) }
+            line(s.left, horizon, s.right, horizon, p.ink.withAlpha(.5f), stroke)
         }
     },
 
@@ -251,7 +254,7 @@ enum class DesignWallpaper(
 
     /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
     protected inline fun Pen.onStage(band: FreeBand, draw: (Stage) -> Unit) {
-        val stage = band.stage(w) ?: return
+        val stage = band.stage(w, h) ?: return
         canvas.withClip(stage.left, stage.top, stage.right, stage.bottom) { draw(stage) }
     }
 

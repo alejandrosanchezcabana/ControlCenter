@@ -1,6 +1,7 @@
 package app.threefoldlauncher.wallpaper
 
 import android.os.Bundle
+import kotlin.math.min
 
 /**
  * The open space on the home screen where nothing is drawn: below the widget row, above the favorites
@@ -12,14 +13,19 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
     val height: Float get() = bottom - top
 
     /**
-     * Where a bold design draws, on a [w]-wide wallpaper: the band less a margin, or null when that
+     * Where a bold design draws, on a [w] × [h] wallpaper: the band less a margin, or null when that
      * leaves too little room for a shape to read (about 96dp on a typical phone), so only the ground shows.
+     * Both are fractions of the short side, so they stay the same size when the phone turns.
      */
-    fun stage(w: Float): Stage? {
-        val margin = w * MARGIN
+    fun stage(w: Float, h: Float): Stage? {
+        val side = min(w, h)
+        val margin = side * MARGIN
         val stage = Stage(left + margin, top + margin, right - margin, bottom - margin)
-        return stage.takeIf { it.height >= w * MIN_HEIGHT && it.width >= w * MIN_HEIGHT }
+        return stage.takeIf { it.height >= side * MIN_HEIGHT && it.width >= side * MIN_HEIGHT }
     }
+
+    /** Whether the band lies on a [w] × [h] wallpaper; one sent before the screen turned may not. */
+    fun fits(w: Float, h: Float): Boolean = left >= 0f && top >= 0f && right <= w && bottom <= h
 
     fun toBundle(): Bundle = Bundle().apply {
         putFloat(KEY_TOP, top)
@@ -32,7 +38,7 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         /** The `WallpaperManager.sendWallpaperCommand` action the launcher sends and the live wallpaper reads. */
         const val COMMAND = "app.threefoldlauncher.FREE_BAND"
 
-        /** As fractions of the width: about 12dp and 96dp on a 411dp-wide phone. */
+        /** As fractions of the short side: about 12dp and 96dp on a 411dp-wide phone. */
         const val MARGIN = .03f
         const val MIN_HEIGHT = .23f
 
@@ -52,6 +58,13 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
             if (extras == null || listOf(KEY_TOP, KEY_BOTTOM, KEY_LEFT, KEY_RIGHT).any { !extras.containsKey(it) }) return null
             return FreeBand(extras.getFloat(KEY_TOP), extras.getFloat(KEY_BOTTOM), extras.getFloat(KEY_LEFT), extras.getFloat(KEY_RIGHT))
         }
+
+        /**
+         * Where the favorites start, in window pixels: the first row's offset in a list that stacks its rows
+         * at the bottom, or the list's end when it has none. A scrolled list gives its top or above.
+         */
+        fun favoritesTop(viewportTop: Float, firstRowOffset: Int?, viewportEnd: Int): Float =
+            viewportTop + (firstRowOffset ?: viewportEnd)
 
         /**
          * The band between [widgetsBottom] and [favoritesTop], across the favorites column from [left] to

@@ -59,6 +59,9 @@ class ThemeWallpaperService : WallpaperService() {
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
+            // A band from before the screen turned is in the old shape's pixels; use the typical one
+            // until the launcher sends the new one.
+            if (band?.fits(width.toFloat(), height.toFloat()) == false) band = null
             draw()
         }
 
@@ -74,7 +77,7 @@ class ThemeWallpaperService : WallpaperService() {
 
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
             if (action == FreeBand.COMMAND) {
-                val sent = FreeBand.from(extras)
+                val sent = FreeBand.from(extras)?.takeIf { fitsSurface(it) }
                 if (sent != null && sent != band) {
                     band = sent
                     // Only bold designs use the band; the others look the same wherever the favorites end.
@@ -82,6 +85,11 @@ class ThemeWallpaperService : WallpaperService() {
                 }
             }
             return null
+        }
+
+        private fun fitsSurface(band: FreeBand): Boolean {
+            val frame = surfaceHolder.surfaceFrame
+            return frame.isEmpty || band.fits(frame.width().toFloat(), frame.height().toFloat())
         }
 
         override fun onComputeColors(): WallpaperColors? {

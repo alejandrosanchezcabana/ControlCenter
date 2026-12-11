@@ -13,7 +13,7 @@ class FreeBandTest {
     @Test
     fun stageStaysInsideTheBand() {
         val band = FreeBand(top = 700f, bottom = 1400f, left = 0f, right = 980f)
-        val stage = required(band.stage(w))
+        val stage = required(band.stage(w, h))
         assertTrue(stage.top > band.top && stage.bottom < band.bottom)
         assertTrue(stage.left > band.left && stage.right < band.right)
     }
@@ -21,8 +21,8 @@ class FreeBandTest {
     @Test
     fun tooShortABandHasNoStage() {
         // 96dp on a 411dp-wide screen is about 23% of the width.
-        assertNull(FreeBand(top = 700f, bottom = 700f + w * .2f, left = 0f, right = 980f).stage(w))
-        assertNull(FreeBand.NONE.stage(w))
+        assertNull(FreeBand(top = 700f, bottom = 700f + w * .2f, left = 0f, right = 980f).stage(w, h))
+        assertNull(FreeBand.NONE.stage(w, h))
     }
 
     @Test
@@ -39,13 +39,13 @@ class FreeBandTest {
     @Test
     fun rightToLeftPutsTheStageRightOfTheRail() {
         // The rail on the left, as in Arabic or Hebrew: the column runs from its edge to the screen's.
-        val stage = required(FreeBand.between(widgetsBottom = 700f, favoritesTop = 1400f, left = 100f, right = w).stage(w))
+        val stage = required(FreeBand.between(widgetsBottom = 700f, favoritesTop = 1400f, left = 100f, right = w).stage(w, h))
         assertTrue(stage.left > 100f && stage.right < w)
     }
 
     @Test
     fun typicalBandHasAStage() {
-        val stage = required(FreeBand.typical(w, h).stage(w))
+        val stage = required(FreeBand.typical(w, h).stage(w, h))
         assertTrue(stage.height > 0f && stage.width > 0f)
     }
 
@@ -55,6 +55,29 @@ class FreeBandTest {
             listOf("Signal", "Scope", "Sun", "Meter", "Livery"),
             DesignWallpaper.entries.filter { it.bold }.map { it.name },
         )
+    }
+
+    @Test
+    fun marginsFollowTheShortSide() {
+        // Turned sideways, the same band keeps the same stage.
+        val band = FreeBand(top = 100f, bottom = 900f, left = 0f, right = 1800f)
+        assertEquals(band.stage(w, h), band.stage(h, w))
+    }
+
+    @Test
+    fun aBandFromBeforeTheScreenTurnedDoesNotFit() {
+        val portrait = FreeBand(top = 700f, bottom = 1400f, left = 0f, right = 980f)
+        assertTrue(portrait.fits(w, h))
+        assertTrue(!portrait.fits(h, w))
+    }
+
+    @Test
+    fun favoritesStartAtTheFirstRowOrTheListEnd() {
+        assertEquals(1700f, FreeBand.favoritesTop(viewportTop = 500f, firstRowOffset = 1200, viewportEnd = 1500), 0f)
+        // No rows (only the hint or nothing yet): the list's end.
+        assertEquals(2000f, FreeBand.favoritesTop(viewportTop = 500f, firstRowOffset = null, viewportEnd = 1500), 0f)
+        // Scrolled: the first row starts above the list, so the favorites reach the widgets.
+        assertEquals(FreeBand.NONE, FreeBand.between(900f, FreeBand.favoritesTop(500f, -40, 1500), 0f, 980f))
     }
 
     private fun required(stage: Stage?): Stage {
