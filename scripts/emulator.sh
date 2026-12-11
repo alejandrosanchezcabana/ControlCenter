@@ -4,7 +4,7 @@
 #
 #   scripts/emulator.sh test [gradle args]   boot an emulator of its own (ports 5600+), run connectedDebugAndroidTest
 #                                            on it, then shut it down; e.g. a single class:
-#                                            scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=dev.controlcenter.launcher.home.HomeScreenTest
+#                                            scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=app.threefoldlauncher.home.HomeScreenTest
 #   scripts/emulator.sh run                  build, install and open the launcher on a running emulator
 #                                            (booting one if none is up); it stays up
 #   scripts/emulator.sh shot [file]          screenshot of that emulator (default: $TMPDIR/emulator.png)
@@ -20,7 +20,7 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
-APP_ID=dev.controlcenter.launcher
+APP_ID=app.threefoldlauncher
 
 die() { echo "emulator.sh: $*" >&2; exit 1; }
 
@@ -59,7 +59,7 @@ free_port() {
   die "no free emulator port"
 }
 
-LOG="${TMPDIR:-/tmp}/controlcenter-emulator.log"
+LOG="${TMPDIR:-/tmp}/threefold-emulator.log"
 
 # Boots a new emulator on a free port from $1 to $2 and sets SERIAL. It is shut down when this
 # script exits, however it exits.
@@ -70,7 +70,7 @@ boot_own() {
   local port
   port="$(free_port "$1" "$2")"
   SERIAL="emulator-$port"
-  LOG="${TMPDIR:-/tmp}/controlcenter-emulator-$port.log"
+  LOG="${TMPDIR:-/tmp}/threefold-emulator-$port.log"
   # -read-only: the AVD itself is left untouched, and several runs can boot it at the same time.
   local flags=(-avd "$avd" -port "$port" -read-only -no-audio -no-boot-anim -no-snapshot-save)
   [[ "${WINDOW:-0}" == 1 ]] || flags+=(-no-window)

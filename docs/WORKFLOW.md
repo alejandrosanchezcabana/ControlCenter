@@ -168,7 +168,7 @@ git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
 
 | Area | Path |
 | --- | --- |
-| Activity, add-widget and settings flows | `app/src/main/java/dev/controlcenter/launcher/MainActivity.kt` |
+| Activity, add-widget and settings flows | `app/src/main/java/app/threefoldlauncher/MainActivity.kt` |
 | Pager, Main page, search, A-Z rail, page fling, tag chips and the tag view, scene signals (clock, Android Auto, place tracking) | `home/` |
 | App list, icons, app shortcuts | `apps/` |
 | Favorites ordering | `favorites/` |

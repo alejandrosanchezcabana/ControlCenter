@@ -16,14 +16,14 @@ val gitCommit = git("describe", "--always", "--dirty", "--abbrev=8", "--exclude=
 val gitCommitTime = git("log", "-1", "--format=%ct").map { it.toLongOrNull() ?: 0L }
 
 android {
-    namespace = "dev.controlcenter.launcher"
+    namespace = "app.threefoldlauncher"
     // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "dev.controlcenter.launcher"
+        applicationId = "app.threefoldlauncher"
         minSdk = 35
         targetSdk = 37
         versionCode = 1
@@ -34,7 +34,7 @@ android {
         buildConfigField("long", "GIT_COMMIT_TIME", "${gitCommitTime.get()}L")
 
         // Refuses to run on a real device: see EmulatorOnlyRunner.
-        testInstrumentationRunner = "dev.controlcenter.launcher.EmulatorOnlyRunner"
+        testInstrumentationRunner = "app.threefoldlauncher.EmulatorOnlyRunner"
         // Every test starts from a fresh install: the orchestrator clears the app's data between tests.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }

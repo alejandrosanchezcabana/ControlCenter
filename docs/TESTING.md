@@ -47,7 +47,7 @@ scripts/emulator.sh test
 Boots an emulator of its own on a free port, runs every instrumented test there and shuts it down, even when the run fails or is interrupted. It never reuses a running emulator, because another session's run would clear and uninstall the app under it. The report is at `app/build/reports/androidTests/connected/debug/index.html`. Gradle arguments pass through, e.g. one class:
 
 ```bash
-scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=dev.controlcenter.launcher.home.HomeScreenTest
+scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=app.threefoldlauncher.home.HomeScreenTest
 ```
 
 ```bash
