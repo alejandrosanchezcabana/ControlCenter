@@ -21,7 +21,7 @@ You're working on a fork. Steps 1–6 apply; skip everything WORKFLOW.md marks *
 
 ## The maintainer's agent sessions
 
-- **Your own worktree:** other sessions share `~/dev/ControlCenter`, so never edit there and never touch their changes.
+- **Your own worktree:** other sessions share `~/dev/ThreefoldLauncher`, so never edit there and never touch their changes.
 - **Phone:** install on the test phone over wireless adb and check it, as WORKFLOW.md § 3 describes.
 - **Review and merge:** run fresh-subagent reviews until one says "No findings", then squash-merge.
 - **Standing yes:** issues, commits, pushes and merging reviewed PRs don't need a separate yes.

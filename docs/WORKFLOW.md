@@ -10,9 +10,9 @@ How changes get made in this repo, end to end: issue → change and its docs →
 - Every change has a GitHub issue. An outside contributor's typo or small obvious fix may skip it. Use `enhancement` for features, `bug` for fixes and `documentation` for docs-only changes. Milestone work also references the milestone issue (M2 is #3, and so on).
 - Put a short checklist in the issue body. Comment on milestone issues when a part lands.
 - Work on a branch, never directly on `main`. Never push to `main` either: changes reach it only by merging a reviewed PR.
-- **Maintainer: work in your own git worktree.** Several sessions often run at once, and `~/dev/ControlCenter` is shared, so don't edit or build there:
+- **Maintainer: work in your own git worktree.** Several sessions often run at once, and `~/dev/ThreefoldLauncher` is shared, so don't edit or build there:
   ```bash
-  R=~/dev/ControlCenter
+  R=~/dev/ThreefoldLauncher
   git -C $R fetch -q origin
   git -C $R worktree add <scratch-dir>/wt-<short-name> -b <short-name> origin/main
   cp $R/local.properties <scratch-dir>/wt-<short-name>/
@@ -127,7 +127,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 
 The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from an agent session is also reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git -C ~/dev/ControlCenter fetch -q origin && git -C ~/dev/ControlCenter diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4), and that a bug fix has a regression test that fails without the fix (§ 2). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ThreefoldLauncher fetch -q origin && git -C ~/dev/ThreefoldLauncher diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4), and that a bug fix has a regression test that fails without the fix (§ 2). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, run the tests again (§ 2), push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask the maintainer whether to fold it in, split it out or leave it. Don't fix it silently.
@@ -139,17 +139,17 @@ The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from 
 ```bash
 cd <scratch-dir>
 gh pr merge <N> -R alejandrosanchezcabana/ThreefoldLauncher --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
-git -C ~/dev/ControlCenter worktree remove <scratch-dir>/wt-<short-name>
-git -C ~/dev/ControlCenter branch -D <short-name>
+git -C ~/dev/ThreefoldLauncher worktree remove <scratch-dir>/wt-<short-name>
+git -C ~/dev/ThreefoldLauncher branch -D <short-name>
 ```
 
 Then install the merged build on the phone, and update or close the issue. Build it from a fresh detached worktree of `main`, and remove that worktree afterwards:
 
 ```bash
-git -C ~/dev/ControlCenter fetch -q origin
-git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-main origin/main
+git -C ~/dev/ThreefoldLauncher fetch -q origin
+git -C ~/dev/ThreefoldLauncher worktree add --detach <scratch-dir>/wt-main origin/main
 # copy local.properties, build, install
-git -C ~/dev/ControlCenter worktree remove --force <scratch-dir>/wt-main
+git -C ~/dev/ThreefoldLauncher worktree remove --force <scratch-dir>/wt-main
 ```
 
 ## Conventions
