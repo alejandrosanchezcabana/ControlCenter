@@ -330,7 +330,10 @@ fun HomeScreen(
                             Box(Modifier.weight(1f).fillMaxSize()) {
                                 when {
                                     openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
-                                    viewModel.query.isNotBlank() -> SearchResults(results, state.appTags, viewModel.icons, actions, viewModel::canUninstall, onOpenTag, viewModel::deleteTag)
+                                    viewModel.query.isNotBlank() -> SearchResults(
+                                        results, viewModel.query, state.appTags, viewModel.icons, actions, viewModel::canUninstall,
+                                        onOpenTag, viewModel::deleteTag, viewModel::searchWeb,
+                                    )
                                     state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
                                     else -> FavoritesList(
                                         state = state,
@@ -378,7 +381,8 @@ fun HomeScreen(
                                 when (val first = results.firstOrNull()) {
                                     is ListEntry.App -> viewModel.launch(first.app)
                                     is ListEntry.Tag -> onOpenTag(first)
-                                    null -> Unit
+                                    // Nothing on the phone matches: take it to the web.
+                                    null -> viewModel.searchWeb()
                                 }
                             },
                         )
@@ -730,22 +734,30 @@ private fun TagApps(
 @Composable
 private fun SearchResults(
     results: List<ListEntry>,
+    query: String,
     appTags: Map<String, List<String>>,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
     onOpenTag: (ListEntry.Tag) -> Unit,
     onDeleteTag: (ListEntry.Tag) -> Unit,
+    onSearchWeb: () -> Unit,
 ) {
-    if (results.isEmpty()) {
-        Hint(stringResource(R.string.no_results))
-        return
-    }
-    // Best match sits at the bottom, next to the search field.
-    LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-        items(results, key = { it.key }) { entry ->
-            EntryRow(entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (results.isEmpty()) {
+                Hint(stringResource(R.string.no_results))
+            } else {
+                // Best match sits at the bottom, next to the search field.
+                LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
+                    items(results, key = { it.key }) { entry ->
+                        EntryRow(entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+                    }
+                }
+            }
         }
+        // Apps come first; the web is one row below them, always in the same place.
+        WebSearchRow(query.trim(), onSearchWeb)
     }
 }
 

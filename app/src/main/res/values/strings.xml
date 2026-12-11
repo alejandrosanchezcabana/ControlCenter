@@ -3,6 +3,8 @@
     <string name="search_hint">Search</string>
     <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.\nLong-press the clock to change the style and wallpaper.</string>
     <string name="no_results">No apps found</string>
+    <string name="search_web">Search the web for “%1$s”</string>
+    <string name="cant_search_web">No browser to search with</string>
     <string name="set_default_home">Set as default home</string>
     <string name="menu_favorites">Favorites…</string>
     <string name="menu_tags">Tags…</string>

@@ -427,3 +427,33 @@ fun TagRow(
         }
     }
 }
+
+/** Sends the search text to the default browser. Laid out like [TagRow], so it lines up with apps. */
+@Composable
+fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    val faded = LocalContentColor.current.copy(alpha = 0.7f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSearch)
+            .padding(horizontal = 24.dp, vertical = look.rowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = "↗", fontSize = look.listSize, color = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
+        Text(
+            text = cased(stringResource(R.string.search_web, query)),
+            fontSize = look.listSize,
+            letterSpacing = look.letterSpacing,
+            color = faded,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
