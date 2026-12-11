@@ -11,7 +11,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +24,7 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.scenes.Title
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.QuietButton
 import java.util.Locale
 
 /**
@@ -86,7 +86,7 @@ private fun StackRow(position: Int, label: String, canMoveUp: Boolean, canMoveDo
 
 @Composable
 private fun MoveButton(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(
+    QuietButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.semantics { contentDescription = description },

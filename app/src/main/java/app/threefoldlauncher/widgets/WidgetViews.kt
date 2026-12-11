@@ -25,7 +25,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,6 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.QuietButton
 
 /** One entry of a widget's long-press menu. */
 class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
@@ -164,7 +164,7 @@ fun WidgetPageStack(
 
 @Composable
 private fun PageButton(label: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
+    QuietButton(onClick = onClick) {
         Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing)
     }
 }
