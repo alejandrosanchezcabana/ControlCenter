@@ -1,18 +1,19 @@
 # Scenes
 
-Favorites that change with what you're doing. Some apps are always there (WhatsApp), some only matter at work (Outlook), while driving (Waze) or at the climbing gym (Boardsesh). A **scene** is a named group of favorites with rules for when it's active. The favorites list shows the **Always** apps plus the apps of every active scene.
+Favorites that change with what you're doing. Some apps are always there (WhatsApp), some only matter at work (Outlook), while driving (Waze) or at the climbing gym (Boardsesh). A **scene** is a named group of favorites with rules for when it's active. The favorites list shows the **Default** apps plus the apps of every active scene. (Default was called Always until #167; the code still calls the group `Always`, and it's stored as `always`.)
 
 Tracked in #61. All three phases are in: time rules (#68), Android Auto (#69) and places (#70). This page describes how scenes work today; [Phases](#phases) records how they were built.
 
 ## Decisions
 
 - **Scenes are the user's to define.** The launcher ships with no scenes and no built-in apps or rules. Work, Driving and Gym, and the apps in them, are only examples. In Scenes settings you can create as many scenes as you need, name them, pick their apps and rules, reorder them and delete them at any time.
-- **Order sets precedence.** Scenes are kept in an order you choose, and Always is one entry in that order. The favorites list follows that order, so a scene above Always shows its apps first.
-- **Always and scenes never share an app.** Putting an app in Always takes it out of every scene. While it's in Always, the scene checkboxes for it are disabled.
+- **Order sets precedence.** Scenes are kept in an order you choose, and Default is one entry in that order. The favorites list follows that order, so a scene above Default shows its apps first.
+- **Default and scenes never share an app.** Putting an app in Default takes it out of every scene. While it's in Default, the scene checkboxes for it are disabled.
 - **An app can be in several scenes.** If two of its scenes are active, it shows once, in the group of the scene ranked higher.
+- **A scene can be paused.** A paused scene never turns on by itself, whatever its rules say, but keeps them, so switching Paused off brings it back as it was (a holiday, say). It can still be picked by hand.
 - **Rules for now:** time and days, Android Auto, and a place with a radius (GPS). Bluetooth devices and Wi-Fi networks stay possible later (see [Later](#later)).
 - **No background service.** The launcher only needs the right scene while it's on screen, so it works out scenes when it comes to the front and keeps them up to date while it stays there. No background location, no geofencing library, no battery cost.
-- **Migration is invisible.** Today's favorites become the Always group, in the same order. Nothing changes on screen until you make a scene.
+- **Migration is invisible.** Today's favorites become the Default group, in the same order. Nothing changes on screen until you make a scene.
 
 ## Model
 
@@ -28,6 +29,7 @@ data class Scene(
     val times: List<TimeWindow> = emptyList(),     // any window matches
     val androidAuto: Boolean = false,              // true = only while Android Auto is connected
     val places: List<Place> = emptyList(),         // any place matches
+    val paused: Boolean = false,                   // true = never on by itself; rules kept
 ) : Group { val hasRules: Boolean }
 
 data class TimeWindow(val days: Set<DayOfWeek>, val start: LocalTime, val end: LocalTime) { val allDay: Boolean }
@@ -35,6 +37,7 @@ data class Place(val id: String, val name: String, val lat: Double, val lon: Dou
 ```
 
 - **A scene is active when every rule type it uses matches** (AND across types). Within a type, any entry matches (OR): two time windows, two gyms. "Work" is `times = [Mon–Fri 9:00–18:00]`. "Driving" is `androidAuto = true`. "Gym" is `places = [gym, 1 km]`, and can also have a time window.
+- **A paused scene is `Off`**, whatever its rules and signals. Its time windows don't wake the clock (`nextBoundary` skips them) and its places aren't tracked (`SceneConfig.livePlaces`), so a paused place scene costs no location reads.
 - **A scene with no rules is never active automatically.** It's only reachable through the manual override (useful for "Travel", say).
 - **Time windows:** `end` before `start` crosses midnight. The window belongs to the day it starts on, so "Fri 22:00–02:00" covers early Saturday too. `start == end` must be `00:00–00:00` (`allDay`) and means the whole of each selected day (00:00–24:00); the editor offers it as an "All day" toggle rather than letting other equal times through.
 
@@ -42,13 +45,13 @@ data class Place(val id: String, val name: String, val lat: Double, val lon: Dou
 
 `Scenes` object in `scenes/`, like `FavoritesOrder` and `News`:
 
-- `states(config, now: LocalDateTime, signals: Signals = Signals()): Map<String, SceneState>`, with `SceneState` one of `On`, `Off` or `Unknown` per scene. `Signals(androidAuto: Boolean? = null, places: Map<String, PlaceMatch> = emptyMap())`, keyed by `Place.id`, where `PlaceMatch` is `Inside`, `Outside` or `Unknown`. Three-valued logic: within a rule type, any match wins (for places: any `Inside` matches, all `Outside` doesn't match, anything else is unknown). Across types, any known non-match gives `Off`, else any unknown gives `Unknown` (shown as not active), else `On`. A scene with no rules is always `Off`.
+- `states(config, now: LocalDateTime, signals: Signals = Signals()): Map<String, SceneState>`, with `SceneState` one of `On`, `Off` or `Unknown` per scene. `Signals(androidAuto: Boolean? = null, places: Map<String, PlaceMatch> = emptyMap())`, keyed by `Place.id`, where `PlaceMatch` is `Inside`, `Outside` or `Unknown`. Three-valued logic: within a rule type, any match wins (for places: any `Inside` matches, all `Outside` doesn't match, anything else is unknown). Across types, any known non-match gives `Off`, else any unknown gives `Unknown` (shown as not active), else `On`. A scene with no rules, or a paused one, is always `Off`.
 - `Places.next(previous: PlaceTrack?, place, fix: Fix?, now: Long): PlaceTrack?`: the per-place hysteresis and hold (see [Notes per signal](#notes-per-signal)). `fix` is null when no reading came back (timeout, location off, no precise permission). A null fix, or one less accurate than the radius, returns `previous` unchanged. `PlaceTrack` is the current `PlaceMatch` plus when it was last confirmed by a good fix.
   - A good fix within `radius` gives `Inside`, beyond `radius × 1.25` gives `Outside`, and in between keeps the previous match, taken as `Places.match(previous, now)` so an expired track counts as `Unknown` (`Outside` when there was none or it was `Unknown`). Every good fix, including one in that band, updates the last-confirmed time.
   - Without a new good fix, the previous match holds while its 15-minute hold lasts. Once the hold has run out the place is `Unknown`, and a request in flight doesn't revive it: coming back to the front after a long time shows the scene only once a good fix confirms it. `Places.match(track, now): PlaceMatch` gives the track's match, or `Unknown` once its hold has passed, so expiry depends on `now` alone. `HomeViewModel` keeps one track per place in memory and rebuilds `Signals.places` with `Places.match` after each read and whenever a hold runs out (the place loop wakes then). Pure, so the hysteresis and hold are unit-tested too.
 - `favorites(config, states, overrideId: String?): List<ShownFavorite>`: walk the groups in order, keep Always and `On` scenes (or only Always and the override scene, while an override is set), and drop keys already shown. `ShownFavorite` is the app key plus the id of the group it's shown under. An override whose scene no longer exists shows Always only, but `checkOverride` ends it first, so in practice it counts as Auto.
 - `checkOverride(override, config, states, now: ZonedDateTime): Ended | Continue(override)`: see [Manual override](#manual-override). It also ends when the override's scene is gone. `Continue` carries the override with any new baselines written into its snapshot, and the store saves it when it changed. `overrideEnd(setAt, zone)` gives the next 04:00, and `nextBoundary(config, now)` the next time-window start or end.
-- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup(config, groupId, delta)`, `moveApp(config, groupId, key, delta, visible)` (Always is addressed as `ALWAYS_ID`; reuses `FavoritesOrder.move` within that group, with `visible` the keys actually shown under it after duplicates are dropped), `addScene(config, id, name, firstApp)`, `renameScene`, `deleteScene` (its apps simply leave the list; `HomeViewModel.deleteScene` also clears an override pointing at it), and `setTimes`, `setAndroidAuto` and `setPlaces` for the rules.
+- Editing: `setAlways(config, key, on)` (adding removes the key from every scene), `setInScene(config, sceneId, key, on)` (refused while the key is in Always), `moveGroup(config, groupId, delta)`, `moveApp(config, groupId, key, delta, visible)` (Always is addressed as `ALWAYS_ID`; reuses `FavoritesOrder.move` within that group, with `visible` the keys actually shown under it after duplicates are dropped), `addScene(config, id, name, firstApp)`, `renameScene`, `deleteScene` (its apps simply leave the list; `HomeViewModel.deleteScene` also clears an override pointing at it), `setTimes`, `setAndroidAuto` and `setPlaces` for the rules, and `setPaused`.
 - `encode` / `decode` to JSON (`org.json`), with a `version` field, and `encodeOverride` / `decodeOverride` for the stored override. Garbage or an unknown version decodes to "unreadable" so the launcher still starts (see [Storage](#storage)).
 - `migrate(oldKeys)`: `SceneConfig(listOf(Always(oldKeys)))`.
 
@@ -86,10 +89,10 @@ Gathered in `HomeViewModel`. `MainActivity.onStart` and `onStop` call `startScen
   - **Auto** (the default).
   - Every scene by name.
   - **Edit scenes…**
-- While overridden, the list shows Always plus that scene only, and the line shows its name with a marker (for example `GYM · MANUAL`).
+- While overridden, the list shows Default plus that scene only, and the line shows its name with a marker (for example `GYM · MANUAL`).
 - **The override ends** at the first of:
   - Auto is picked, or the overridden scene is deleted.
-  - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (Gym is picked, then later Android Auto connects: back to Auto). A scene missing from the snapshot (added during the override) counts as `Unknown` there. Editing a scene's rules during the override resets its snapshot entry to `Unknown` (in `HomeViewModel`), so editing Work's hours from "Edit scenes…" doesn't end the override by itself. A scene that is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out) is ignored. A scene that was `Unknown` in the snapshot and first becomes `On` or `Off` has that state written into the stored snapshot as its baseline, so its next known change ends the override. Since the snapshot is stored, this works the same after the process is killed.
+  - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (Gym is picked, then later Android Auto connects: back to Auto). A scene missing from the snapshot (added during the override) counts as `Unknown` there. Editing a scene's rules, or pausing or resuming it, during the override resets its snapshot entry to `Unknown` (in `HomeViewModel`), so editing Work's hours from "Edit scenes…" doesn't end the override by itself. A scene that is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out) is ignored. A scene that was `Unknown` in the snapshot and first becomes `On` or `Off` has that state written into the stored snapshot as its baseline, so its next known change ends the override. Since the snapshot is stored, this works the same after the process is killed.
   - **The next 04:00 local time** after it was set. So a forgotten override, such as Travel on a weekend with nothing else changing, lasts one day at most.
 
 ## UI
@@ -98,16 +101,17 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
 
 - **Scene line:** a single small meta-style line above the favorites with the active scene names in order, for example `WORK · DRIVING`.
   - It's hidden when no scenes exist, so nothing changes for a setup without scenes.
-  - With scenes but none active, it shows `ALWAYS`, which keeps it tappable.
+  - With scenes but none active, it shows `DEFAULT`, which keeps it tappable.
 - **Favorites list:** still one flat text-first list in group order, with no headers between groups. Move up and Move down in the long-press menu move an app within the group it's shown in (the highest-ranked active group that has it, or the override scene).
 - **App long-press menu:** "Add to favorites" / "Remove from favorites" becomes **Favorites…**, which opens a sheet with checkboxes:
-  - Always.
+  - Default.
   - Every scene.
   - A **New scene** field with an **Add** button.
-  - While Always is checked, the scene checkboxes and the new-scene field are disabled, with a short note ("In Always, so shown everywhere") once any scene exists.
+  - While Default is checked, the scene checkboxes and the new-scene field are disabled, with a short note ("In Default, so shown everywhere") once any scene exists.
 - **Scenes settings** (opened from "Edit scenes…", and from a new **Scenes** row in the style picker so it's reachable before any scene exists):
-  - One ordered list with Always and the scenes, reordered with up and down like feeds. Each scene row shows a one-line summary of its rules (`MON–FRI 9:00–18:00`, `ANDROID AUTO`, `BLOCKS GYM · 1 KM`) and whether it's active now.
+  - One ordered list with Default and the scenes, reordered with up and down like feeds. Each scene row shows a one-line summary of its rules (`MON–FRI 9:00–18:00`, `ANDROID AUTO`, `BLOCKS GYM · 1 KM`), led by `PAUSED` when it's paused, and whether it's active now.
   - Scene detail: name, apps (reorder or remove), and rules.
+    - **Paused:** a switch at the top of the rules. While it's on, a note says the scene never turns on by itself, keeps its rules and can still be picked by hand.
     - **Times:** add a window with day chips plus start and end pickers.
     - **Android Auto:** a switch.
     - **Places:** **Add place** saves the current location (needs a precise fix, see [Notes per signal](#notes-per-signal)) with a name and a radius slider from 200 m to 5 km in 100 m steps, defaulting to 1 km. The place's coordinates are only kept on the phone.

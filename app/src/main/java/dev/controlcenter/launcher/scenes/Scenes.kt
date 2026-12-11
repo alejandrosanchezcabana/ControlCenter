@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Id of the [Always] group, which every config has exactly once. */
+/** Id of the [Always] group (shown as Default), which every config has exactly once. */
 const val ALWAYS_ID = "always"
 
 /** A group of favorites, in display order. Apps are [dev.controlcenter.launcher.apps.AppInfo.key]s. */
@@ -19,7 +19,7 @@ sealed interface Group {
     val apps: List<String>
 }
 
-/** Apps shown in every situation. Never shares an app with a [Scene]. */
+/** Apps shown in every situation, called Default on screen. Never shares an app with a [Scene]. */
 data class Always(override val apps: List<String>) : Group {
     override val id: String get() = ALWAYS_ID
 }
@@ -33,6 +33,8 @@ data class Scene(
     val androidAuto: Boolean = false,
     /** At any of these places. */
     val places: List<Place> = emptyList(),
+    /** Never on by itself while paused, whatever its rules; still reachable through the manual override. */
+    val paused: Boolean = false,
 ) : Group {
     /** A scene without rules only shows through the manual override. */
     val hasRules: Boolean get() = times.isNotEmpty() || androidAuto || places.isNotEmpty()
@@ -57,6 +59,9 @@ data class SceneConfig(val groups: List<Group>) {
     val always: Always get() = groups.filterIsInstance<Always>().first()
     val scenes: List<Scene> get() = groups.filterIsInstance<Scene>()
     fun scene(id: String): Scene? = scenes.firstOrNull { it.id == id }
+
+    /** Places of the scenes that aren't paused: the only ones worth reading the location for. */
+    val livePlaces: List<Place> get() = scenes.filterNot { it.paused }.flatMap { it.places }
 }
 
 enum class SceneState { On, Off, Unknown }
@@ -84,10 +89,12 @@ object Scenes {
 
     /**
      * Each scene's state. Every rule type a scene uses must match: any known non-match makes it
-     * Off, else any unknown signal makes it Unknown (shown as not on), else On. No rules is Off.
+     * Off, else any unknown signal makes it Unknown (shown as not on), else On. No rules, or
+     * paused, is Off.
      */
     fun states(config: SceneConfig, now: LocalDateTime, signals: Signals = Signals()): Map<String, SceneState> =
         config.scenes.associate { scene ->
+            if (scene.paused) return@associate scene.id to SceneState.Off
             val results = buildList {
                 if (scene.times.isNotEmpty()) add(known(scene.times.any { it.contains(now) }))
                 if (scene.androidAuto) add(signals.androidAuto?.let(::known) ?: SceneState.Unknown)
@@ -162,7 +169,7 @@ object Scenes {
     fun nextBoundary(config: SceneConfig, now: LocalDateTime): LocalDateTime? {
         var next: LocalDateTime? = null
         val today = now.toLocalDate()
-        for (scene in config.scenes) for (window in scene.times) {
+        for (scene in config.scenes) if (!scene.paused) for (window in scene.times) {
             for (offset in -1L..7L) {
                 val day = today.plusDays(offset)
                 if (day.dayOfWeek !in window.days) continue
@@ -245,6 +252,9 @@ object Scenes {
     fun setPlaces(config: SceneConfig, sceneId: String, places: List<Place>): SceneConfig =
         updateScene(config, sceneId) { it.copy(places = places) }
 
+    fun setPaused(config: SceneConfig, sceneId: String, paused: Boolean): SceneConfig =
+        updateScene(config, sceneId) { it.copy(paused = paused) }
+
     private fun updateScene(config: SceneConfig, sceneId: String, change: (Scene) -> Scene) =
         config.map { if (it is Scene && it.id == sceneId) change(it) else it }
 
@@ -263,6 +273,7 @@ object Scenes {
                     json.put("times", JSONArray(group.times.map(::encodeWindow)))
                     json.put("androidAuto", group.androidAuto)
                     json.put("places", JSONArray(group.places.map(::encodePlace)))
+                    json.put("paused", group.paused)
                 }
             }
             groups.put(json)
@@ -292,6 +303,7 @@ object Scenes {
                         places = json.optJSONArray("places")?.let { places ->
                             (0 until places.length()).map { decodePlace(places.getJSONObject(it)) }
                         }.orEmpty(),
+                        paused = json.optBoolean("paused", false),
                     )
                 }
                 else -> return null

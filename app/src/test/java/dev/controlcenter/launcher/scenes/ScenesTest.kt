@@ -199,6 +199,34 @@ class ScenesTest {
     }
 
     @Test
+    fun `a paused scene is off whatever its rules, and keeps them`() {
+        val place = Place("p", "Office", 40.0, -3.0, 500)
+        val paused = Scenes.setPaused(Scenes.setPlaces(config, "work", listOf(place)), "work", paused = true)
+        assertTrue(paused.scene("work")!!.paused)
+        assertEquals(listOf(TimeWindow(weekdays, time(9), time(18))), paused.scene("work")!!.times)
+        val monday10 = at(16, 10)
+        val inside = Signals(places = mapOf("p" to PlaceMatch.Inside))
+        assertEquals(SceneState.Off, Scenes.states(paused, monday10, inside)["work"])
+        assertEquals(listOf("whatsapp", "phone"), Scenes.favorites(paused, Scenes.states(paused, monday10, inside), null).map { it.key })
+        // Still reachable by hand.
+        assertEquals(
+            listOf("whatsapp", "phone", "outlook", "teams"),
+            Scenes.favorites(paused, Scenes.states(paused, monday10, inside), "work").map { it.key },
+        )
+        // No clock wake-ups or location reads for it.
+        assertNull(Scenes.nextBoundary(paused, monday10))
+        assertTrue(paused.livePlaces.isEmpty())
+        // Resuming brings its rules back.
+        val resumed = Scenes.setPaused(paused, "work", paused = false)
+        assertEquals(SceneState.On, Scenes.states(resumed, monday10, inside)["work"])
+        assertEquals(listOf(place), resumed.livePlaces)
+        // Stored, and configs saved before pausing existed read as not paused.
+        assertEquals(paused, Scenes.decode(Scenes.encode(paused)))
+        val old = """{"version":1,"groups":[{"type":"always","apps":[]},{"type":"scene","id":"s","name":"S","apps":[],"times":[]}]}"""
+        assertFalse(Scenes.decode(old)!!.scene("s")!!.paused)
+    }
+
+    @Test
     fun `forget drops matching apps from Always and every scene`() {
         val config = SceneConfig(listOf(Always(listOf("0/a/.A", "0/b/.B")), Scene("s", "S", listOf("0/a/.Other", "10/a/.A"))))
         val pruned = Scenes.forget(config, dev.controlcenter.launcher.apps.AppKeys.ofPackage(0, "a"))

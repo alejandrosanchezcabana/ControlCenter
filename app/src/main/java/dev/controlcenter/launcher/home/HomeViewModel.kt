@@ -325,7 +325,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
         getApplication<Application>().registerReceiver(timeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         // Held matches at once, without waiting for the stored scenes to be read again.
-        scenes.value?.config?.scenes?.flatMap { it.places }?.let(::publishPlaces)
+        scenes.value?.config?.livePlaces?.let(::publishPlaces)
         placeJob = viewModelScope.launch { followPlaces() }
         clockJob = viewModelScope.launch {
             combine(sceneStore.stored, timeChanged) { stored, _ -> stored }.collectLatest { stored ->
@@ -368,7 +368,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * also turns Unknown by itself when its hold runs out.
      */
     private suspend fun followPlaces() {
-        val places = sceneStore.stored.map { stored -> stored.config.scenes.flatMap { it.places } }.distinctUntilChanged()
+        val places = sceneStore.stored.map { stored -> stored.config.livePlaces }.distinctUntilChanged()
         combine(places, placePermission) { list, _ -> list }.collectLatest { list ->
             placeTracks.keys.retainAll(list.mapTo(HashSet()) { it.id })
             // A place just saved starts from the fix it was saved at, rather than unknown until the next read.
@@ -620,6 +620,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             sceneStore.edit(
                 overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
             ) { Scenes.setAndroidAuto(it, sceneId, on) }
+        }
+    }
+
+    /**
+     * Like a rule change, pausing or resuming makes the scene unknown to the override, so it
+     * doesn't end the override by itself.
+     */
+    fun setPaused(sceneId: String, paused: Boolean) {
+        viewModelScope.launch {
+            sceneStore.edit(
+                overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
+            ) { Scenes.setPaused(it, sceneId, paused) }
         }
     }
 
