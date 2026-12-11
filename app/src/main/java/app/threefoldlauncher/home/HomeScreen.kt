@@ -46,14 +46,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -92,6 +98,8 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagsSheet
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.wallpaper.FreeBand
+import app.threefoldlauncher.wallpaper.SendFreeBand
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperBlur
 import app.threefoldlauncher.widgets.AddTarget
@@ -156,6 +164,10 @@ fun HomeScreen(
     var scenesOpen by rememberSaveable { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
+    // Where the main page's free band is, in window pixels, for the live wallpaper (#203).
+    var widgetsBottom by remember { mutableFloatStateOf(0f) }
+    var favoritesTop by remember { mutableFloatStateOf(0f) }
+    var railLeft by remember { mutableFloatStateOf(0f) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -226,6 +238,12 @@ fun HomeScreen(
         onShortcut = viewModel::launchShortcut,
         onOpenTag = { name -> state.tags.firstOrNull { it.id == AppTags.id(name) }?.let(onOpenTag) },
     )
+
+    // Only the main page at rest has a band: elsewhere lists, headlines or widgets cover the screen.
+    SendFreeBand {
+        val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
+        if (pagerState.settledPage == MAIN_PAGE && resting) FreeBand.between(widgetsBottom, favoritesTop, railLeft) else FreeBand.NONE
+    }
 
     LookTheme(look) {
         Box(Modifier.fillMaxSize()) {
@@ -322,7 +340,10 @@ fun HomeScreen(
                                 onHeight = widgets::setRowHeight,
                                 onSettings = onWidgetSettings,
                                 onEditStack = widgets::openStackEditor,
-                                modifier = Modifier.fillMaxWidth().height(widgetLayout.height.dp.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(widgetLayout.height.dp.dp)
+                                    .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
                             )
                         }
 
@@ -350,6 +371,7 @@ fun HomeScreen(
                                         ),
                                         canUninstall = viewModel::canUninstall,
                                         onSceneLine = { sceneSwitcherOpen = true },
+                                        onTop = { favoritesTop = it },
                                     )
                                 }
                             }
@@ -371,7 +393,9 @@ fun HomeScreen(
                                     viewModel.showAllApps()
                                     allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
                                 },
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier
+                                    .padding(vertical = 8.dp)
+                                    .onGloballyPositioned { railLeft = it.boundsInWindow().left },
                             )
                         }
 
@@ -610,18 +634,31 @@ private fun FavoritesList(
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
     onSceneLine: () -> Unit,
+    /** Where the top row (or the empty hint) starts, in window pixels, as it moves. */
+    onTop: (Float) -> Unit,
 ) {
     val line = state.sceneLine
+    val currentOnTop by rememberUpdatedState(onTop)
     if (state.apps != null && state.favorites.isEmpty() && line == null) {
-        Hint(stringResource(R.string.favorites_empty))
+        Hint(stringResource(R.string.favorites_empty), Modifier.onGloballyPositioned { currentOnTop(it.boundsInWindow().top) })
         return
+    }
+    val listState = rememberLazyListState()
+    var viewportTop by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(listState) {
+        // Rows sit at the bottom, so the first one's offset is where the open space above them ends.
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            viewportTop + (layout.visibleItemsInfo.firstOrNull()?.offset ?: layout.viewportEndOffset)
+        }.collect { currentOnTop(it) }
     }
     // Moves stay within a group, so Move up/down hide at each group's ends.
     val moves = remember(state.favorites, state.favoriteGroups) {
         FavoritesOrder.moves(state.favorites.map { it.key }, state.favoriteGroups)
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().onGloballyPositioned { viewportTop = it.positionInWindow().y },
         verticalArrangement = Arrangement.Bottom,
     ) {
         if (line != null) item(key = "scene-line") { SceneLineRow(line, onSceneLine) }
@@ -779,9 +816,11 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun Hint(text: String) {
+/** [modifier] goes on the text itself, so a caller can find where the text sits. */
+private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
         Text(
+            modifier = modifier,
             text = cased(text),
             textAlign = TextAlign.Center,
             letterSpacing = LocalLook.current.letterSpacing,

@@ -3,11 +3,15 @@ package app.threefoldlauncher.wallpaper
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import androidx.annotation.StringRes
 import androidx.core.graphics.withClip
+import androidx.core.graphics.withRotation
 import app.threefoldlauncher.R
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -28,14 +32,23 @@ class Palette(val ground: Int, val ink: Int, vararg val fills: Int)
  * Each is drawn in code at whatever size it's asked for, so it's sharp at the phone's full resolution,
  * and the same drawing serves as its own thumbnail. All sizes are fractions of the width [Pen.w] or
  * height [Pen.h], never pixels.
+ *
+ * [bold] designs put one big shape in the home screen's free band ([FreeBand]) and draw nothing else
+ * outside it except a faint texture. They only make sense as the live wallpaper, which the launcher
+ * tells where the band is, so they're offered for Follow theme only.
  */
-enum class DesignWallpaper(@param:StringRes val label: Int, val dark: Palette, val light: Palette) {
+enum class DesignWallpaper(
+    @param:StringRes val label: Int,
+    val dark: Palette,
+    val light: Palette,
+    val bold: Boolean = false,
+) {
     Horizon(
         R.string.wallpaper_horizon,
         dark = Palette(0xFF141518.toInt(), 0xFFE6E6E6.toInt()),
         light = Palette(0xFFF1EEE8.toInt(), 0xFF2A2A2A.toInt()),
     ) {
-        override fun Pen.paint(p: Palette) {
+        override fun Pen.paint(p: Palette, band: FreeBand) {
             val y = h * .7f
             line(0f, y, w, y, p.ink.withAlpha(.35f), w / 350)
             // A red sun setting at the left edge: in the margin, clear of the favorites and the A-Z rail.
@@ -47,7 +60,7 @@ enum class DesignWallpaper(@param:StringRes val label: Int, val dark: Palette, v
         dark = Palette(0xFF17181B.toInt(), 0xFFE0DED8.toInt()),
         light = Palette(0xFFEEEBE3.toInt(), 0xFF282828.toInt()),
     ) {
-        override fun Pen.paint(p: Palette) {
+        override fun Pen.paint(p: Palette, band: FreeBand) {
             // Millimetre ticks down the left margin, short of the text column (24dp ≈ 6% of the width).
             val top = h * .42f
             val step = h * .005f
@@ -68,7 +81,7 @@ enum class DesignWallpaper(@param:StringRes val label: Int, val dark: Palette, v
         dark = Palette(0xFF1C1D20.toInt(), 0xFFE6E6E6.toInt(), 0xFF2A2C30.toInt()),
         light = Palette(0xFFEDEBE6.toInt(), 0xFF2A2A2A.toInt(), 0xFFE0DDD6.toInt()),
     ) {
-        override fun Pen.paint(p: Palette) {
+        override fun Pen.paint(p: Palette, band: FreeBand) {
             val cx = w * .5f
             val cy = h * .6f
             val radius = w * .34f
@@ -92,21 +105,168 @@ enum class DesignWallpaper(@param:StringRes val label: Int, val dark: Palette, v
                 ORANGE, w / 70,
             )
         }
+    },
+
+    /** The three-panel mark, poster-sized, with the red dot below it. */
+    Signal(
+        R.string.wallpaper_signal,
+        dark = Palette(0xFF0A1A6B.toInt(), 0xFFF2F2F2.toInt()),
+        light = Palette(0xFFE6EBFB.toInt(), 0xFF0A1A6B.toInt()),
+        bold = true,
+    ) {
+        override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
+            // The icon's proportions: panels a quarter as wide as the centre one is tall, sides 0.69 of it,
+            // half a panel apart, corners 3/8 of a panel, and a dot 0.55 panels across under the centre.
+            val full = min(s.height / 1.3f, w * .45f)
+            val withSides = full >= w * .2f && s.width >= full * 1.6f
+            val tall = if (withSides) full else min(s.height / 1.3f, s.width * 2f)
+            val panel = tall / 4
+            val dotR = panel * .275f
+            val top = s.centerY - (tall + panel * .4f + dotR * 2) / 2
+            val corner = panel * .375f
+            roundRect(s.centerX - panel / 2, top, s.centerX + panel / 2, top + tall, corner, p.ink)
+            if (withSides) {
+                val side = tall * .69f
+                val sideTop = top + (tall - side) / 2
+                for (dir in listOf(-1, 1)) {
+                    val cx = s.centerX + dir * panel * 1.5f
+                    roundRect(cx - panel / 2, sideTop, cx + panel / 2, sideTop + side, corner, p.ink.withAlpha(.55f))
+                }
+            }
+            dot(s.centerX, top + tall + panel * .4f + dotR, dotR, RED)
+        }
+    },
+
+    /** An oscilloscope: a faint graticule everywhere, and one trace (a pulse, then a sine) through the band. */
+    Scope(
+        R.string.wallpaper_scope,
+        dark = Palette(0xFF06120D.toInt(), 0xFF5CFF9D.toInt()),
+        light = Palette(0xFFEAF2EC.toInt(), 0xFF0B5A2E.toInt()),
+        bold = true,
+    ) {
+        override fun Pen.paint(p: Palette, band: FreeBand) {
+            // The texture crosses text, so it stays at 9%, the one exception to drawing only on the stage.
+            val pitch = w * .1f
+            val grid = p.ink.withAlpha(.09f)
+            for (i in 0..(w / pitch).toInt()) line(i * pitch, 0f, i * pitch, h, grid, w / 400)
+            for (i in 0..(h / pitch).toInt()) line(0f, i * pitch, w, i * pitch, grid, w / 400)
+            onStage(band) { s ->
+                // Points across the stage (0–1) and heights (−1 up to 1 down) from the centre line.
+                val amp = s.height * .45f
+                val trace = Path().apply {
+                    moveTo(s.left, s.centerY)
+                    for ((fx, fy) in PULSE) lineTo(s.left + fx * s.width, s.centerY + fy * amp)
+                    // One sine cycle, then flat to the end.
+                    val start = s.left + .46f * s.width
+                    val span = .33f * s.width
+                    for (i in 1..48) {
+                        val t = i / 48f
+                        lineTo(start + t * span, s.centerY - sin(t * 2 * PI).toFloat() * amp * .38f)
+                    }
+                    lineTo(s.right, s.centerY)
+                }
+                stroke(trace, p.ink, w / 120)
+            }
+        }
+    },
+
+    /** A signal-orange disc rising over a horizon at the band's floor. */
+    Sun(
+        R.string.wallpaper_sun,
+        dark = Palette(0xFF15130F.toInt(), 0xFFF2F3F7.toInt()),
+        light = Palette(0xFFF3EEE4.toInt(), 0xFF14161C.toInt()),
+        bold = true,
+    ) {
+        override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
+            val r = s.width * .46f
+            // Most of the disc shows when there's room; as the favorites rise it sinks behind the horizon.
+            val showing = min(s.height * .85f, r * 1.92f)
+            dot(s.centerX, s.bottom - showing + r, r, ORANGE)
+            line(s.left, s.bottom, s.right, s.bottom, p.ink.withAlpha(.5f), w / 360)
+        }
+    },
+
+    /** A level meter in big dots, the clock's dot matrix scaled up, with one red dot at the peak. */
+    Meter(
+        R.string.wallpaper_meter,
+        dark = Palette(0xFF0E0F12.toInt(), 0xFFF2F3F7.toInt()),
+        light = Palette(0xFFEDECE8.toInt(), 0xFF14161C.toInt()),
+        bold = true,
+    ) {
+        override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
+            val pitch = min(w * .067f, s.width / LEVELS.size)
+            // Rows go from the top as the band shrinks, so every column gets shorter by the same amount.
+            val rows = floor(s.height / pitch).toInt().coerceIn(1, METER_ROWS)
+            val left = s.centerX - pitch * LEVELS.size / 2
+            val bottom = s.bottom
+            for ((c, level) in LEVELS.withIndex()) {
+                val lit = level - (METER_ROWS - rows)
+                for (r in 0 until rows) {
+                    val fromBottom = r + 1
+                    val color = when {
+                        fromBottom > lit -> p.ink.withAlpha(.08f)
+                        fromBottom == lit && level == METER_ROWS -> RED
+                        else -> p.ink
+                    }
+                    dot(left + (c + .5f) * pitch, bottom - (r + .5f) * pitch, pitch * .21f, color)
+                }
+            }
+        }
+    },
+
+    /** Three racing stripes cut diagonally across the band. */
+    Livery(
+        R.string.wallpaper_livery,
+        dark = Palette(0xFF0B1020.toInt(), 0xFFF2F2F2.toInt()),
+        light = Palette(0xFFF2F0EA.toInt(), 0xFF0B1020.toInt()),
+        bold = true,
+    ) {
+        override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
+            val slate = if (p === light) 0xFF9AA6C4.toInt() else 0xFF3B4A7A.toInt()
+            val stripes = if (s.height >= w * .4f) listOf(p.ink, RED, slate) else listOf(p.ink, RED)
+            val thick = min(w * .083f, s.height * .14f)
+            val pitch = thick * 1.4f
+            canvas.withRotation(-16f, s.centerX, s.centerY) {
+                val first = s.centerY - pitch * (stripes.size - 1) / 2
+                for ((i, color) in stripes.withIndex()) {
+                    val cy = first + i * pitch
+                    rect(s.left - w, cy - thick / 2, s.right + w, cy + thick / 2, color)
+                }
+            }
+        }
     };
-    protected abstract fun Pen.paint(p: Palette)
+    protected abstract fun Pen.paint(p: Palette, band: FreeBand)
 
     fun palette(night: Boolean): Palette = if (night) dark else light
 
-    /** Draws the whole wallpaper, background included, filling [width] × [height], in its [night] or day version. */
-    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean) {
+    /**
+     * Draws the whole wallpaper, background included, filling [width] × [height], in its [night] or day version.
+     * Bold designs fit their shape to [band], or to a typical one when it isn't known (thumbnails, previews).
+     */
+    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, band: FreeBand? = null) {
         val p = palette(night)
         canvas.drawColor(p.ground)
-        Pen(canvas, width, height).paint(p)
+        Pen(canvas, width, height).paint(p, band ?: FreeBand.typical(width, height))
     }
 
-    private companion object {
+    /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
+    protected inline fun Pen.onStage(band: FreeBand, draw: (Stage) -> Unit) {
+        val stage = band.stage(w) ?: return
+        canvas.withClip(stage.left, stage.top, stage.right, stage.bottom) { draw(stage) }
+    }
+
+    protected companion object {
         val RED = 0xFFE5322D.toInt()
         val ORANGE = 0xFFF26B1D.toInt()
+
+        /** The pulse at the start of Scope's trace: (across, down) as fractions of the stage and amplitude. */
+        val PULSE = listOf(
+            .22f to 0f, .25f to 0f, .27f to -.47f, .30f to .5f, .32f to -.82f, .35f to .77f, .37f to 0f, .46f to 0f,
+        )
+
+        /** Meter's column heights, in lit dots out of [METER_ROWS]. */
+        val LEVELS = listOf(2, 3, 5, 4, 6, 8, 7, 9, 6, 5, 7, 4, 3)
+        const val METER_ROWS = 9
     }
 }
 
@@ -125,6 +285,23 @@ class Pen(val canvas: Canvas, val w: Float, val h: Float) {
     fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float) {
         outline(color, width)
         canvas.drawLine(x1, y1, x2, y2, paint)
+    }
+
+    fun rect(left: Float, top: Float, right: Float, bottom: Float, color: Int) {
+        fill(color)
+        canvas.drawRect(left, top, right, bottom, paint)
+    }
+
+    fun roundRect(left: Float, top: Float, right: Float, bottom: Float, radius: Float, color: Int) {
+        fill(color)
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+    }
+
+    fun stroke(path: Path, color: Int, width: Float) {
+        outline(color, width)
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawPath(path, paint)
     }
 
     fun ring(x: Float, y: Float, radius: Float, color: Int, width: Float) {
