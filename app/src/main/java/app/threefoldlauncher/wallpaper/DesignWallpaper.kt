@@ -49,10 +49,15 @@ enum class DesignWallpaper(
         light = Palette(0xFFF1EEE8.toInt(), 0xFF2A2A2A.toInt()),
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
-            val y = h * .7f
-            line(0f, y, w, y, p.ink.withAlpha(.35f), w / 350)
+            val y = h * HORIZON_Y
+            lineArt { line(0f, y, w, y, p.ink.withAlpha(.35f), w / 350) }
             // A red sun setting at the left edge: in the margin, clear of the favorites and the A-Z rail.
-            canvas.withClip(0f, 0f, w, y) { dot(0f, y, w * .04f, RED) }
+            canvas.withClip(0f, 0f, w, y) { dot(0f, y, side * SUN_R, RED) }
+        }
+
+        override fun accents(w: Float, h: Float): List<Stage> {
+            val r = min(w, h) * SUN_R
+            return listOf(Stage(-r, h * HORIZON_Y - r, r, h * HORIZON_Y))
         }
     },
     Ruler(
@@ -61,49 +66,77 @@ enum class DesignWallpaper(
         light = Palette(0xFFEEEBE3.toInt(), 0xFF282828.toInt()),
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
-            // Millimetre ticks down the left margin, short of the text column (24dp ≈ 6% of the width).
-            val top = h * .42f
-            val step = h * .005f
-            val stroke = w / 400
-            for (i in 0..100) {
-                val length = w * when {
-                    i % 10 == 0 -> .04f
-                    i % 5 == 0 -> .028f
-                    else -> .016f
+            // Millimetre ticks down the left margin, short of the text column (24dp ≈ 6% of the short side).
+            val top = h * RULER_TOP
+            val step = h * RULER_STEP
+            val stroke = side / 400
+            lineArt {
+                for (i in 0..100) {
+                    val length = side * when {
+                        i % 10 == 0 -> .04f
+                        i % 5 == 0 -> .028f
+                        else -> .016f
+                    }
+                    line(0f, top + i * step, length, top + i * step, p.ink.withAlpha(if (i % 10 == 0) .6f else .35f), stroke)
                 }
-                line(0f, top + i * step, length, top + i * step, p.ink.withAlpha(if (i % 10 == 0) .6f else .35f), stroke)
             }
-            dot(w * .02f, top + 62.5f * step, w * .008f, RED)
+            val (x, y, r) = rulerDot(w, h)
+            dot(x, y, r, RED)
+        }
+
+        override fun accents(w: Float, h: Float): List<Stage> {
+            val (x, y, r) = rulerDot(w, h)
+            return listOf(Stage(x - r, y - r, x + r, y + r))
+        }
+
+        private fun rulerDot(w: Float, h: Float): Triple<Float, Float, Float> {
+            val side = min(w, h)
+            return Triple(side * .02f, h * RULER_TOP + 62.5f * h * RULER_STEP, side * .008f)
         }
     },
+
+    /**
+     * A dial on the left edge, its pointer standing at twelve in the margin. The ticks cross the text
+     * column, so they fade there; the pointer, the one accent, stays out of it.
+     */
     Dial(
         R.string.wallpaper_dial,
         dark = Palette(0xFF1C1D20.toInt(), 0xFFE6E6E6.toInt(), 0xFF2A2C30.toInt()),
         light = Palette(0xFFEDEBE6.toInt(), 0xFF2A2A2A.toInt(), 0xFFE0DDD6.toInt()),
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
-            val cx = w * .5f
-            val cy = h * .6f
-            val radius = w * .34f
-            val stroke = w / 300
-            for (i in 0..40) {
-                val angle = PI * .75 + i / 40.0 * PI * 1.5
-                val major = i % 5 == 0
-                val length = if (major) w * .05f else w * .025f
-                line(
-                    cx + cos(angle).toFloat() * radius, cy + sin(angle).toFloat() * radius,
-                    cx + cos(angle).toFloat() * (radius + length), cy + sin(angle).toFloat() * (radius + length),
-                    p.ink.withAlpha(if (major) .7f else .35f), stroke,
-                )
+            val cx = side * DIAL_X
+            val cy = h * DIAL_Y
+            val radius = side * DIAL_R
+            val stroke = side / 300
+            lineArt {
+                for (i in 0..40) {
+                    val angle = PI * .75 + i / 40.0 * PI * 1.5
+                    val major = i % 5 == 0
+                    val length = if (major) side * .05f else side * .025f
+                    line(
+                        cx + cos(angle).toFloat() * radius, cy + sin(angle).toFloat() * radius,
+                        cx + cos(angle).toFloat() * (radius + length), cy + sin(angle).toFloat() * (radius + length),
+                        p.ink.withAlpha(if (major) .7f else .35f), stroke,
+                    )
+                }
             }
             dot(cx, cy, radius * .78f, p.fills[0])
-            ring(cx, cy, radius * .78f, p.ink.withAlpha(.08f), stroke)
-            val pointer = PI * 1.9
-            line(
-                cx + cos(pointer).toFloat() * radius * .3f, cy + sin(pointer).toFloat() * radius * .3f,
-                cx + cos(pointer).toFloat() * radius * .7f, cy + sin(pointer).toFloat() * radius * .7f,
-                ORANGE, w / 70,
-            )
+            lineArt { ring(cx, cy, radius * .78f, p.ink.withAlpha(.08f), stroke) }
+            val pointer = dialPointer(w, h)
+            rect(pointer.left, pointer.top, pointer.right, pointer.bottom, ORANGE)
+        }
+
+        override fun accents(w: Float, h: Float): List<Stage> = listOf(dialPointer(w, h))
+
+        /** The pointer, straight up from the hub, as a rectangle (it's a butt-ended stroke). */
+        private fun dialPointer(w: Float, h: Float): Stage {
+            val side = min(w, h)
+            val cx = side * DIAL_X
+            val cy = h * DIAL_Y
+            val radius = side * DIAL_R
+            val half = side / 140
+            return Stage(cx - half, cy - radius * .7f, cx + half, cy - radius * .3f)
         }
     },
 
@@ -241,6 +274,12 @@ enum class DesignWallpaper(
     };
     protected abstract fun Pen.paint(p: Palette, band: FreeBand)
 
+    /**
+     * Bounds of the design's accent marks on a [w] × [h] wallpaper, for the quiet designs. Accents stay
+     * out of the content zones ([ContentZones]) entirely; `DesignWallpaperTest` checks this.
+     */
+    open fun accents(w: Float, h: Float): List<Stage> = emptyList()
+
     fun palette(night: Boolean): Palette = if (night) dark else light
 
     /**
@@ -255,6 +294,23 @@ enum class DesignWallpaper(
     }
 
     /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
+    /**
+     * Draws line art: at full strength outside the content zones ([ContentZones]), and at
+     * [ContentZones.FADE] of its alpha inside them, where it would cross letters.
+     */
+    protected fun Pen.lineArt(draw: Pen.() -> Unit) {
+        val zones = ContentZones.path(w, h)
+        canvas.save()
+        canvas.clipOutPath(zones)
+        draw()
+        canvas.restore()
+        canvas.withClip(zones) {
+            canvas.saveLayerAlpha(0f, 0f, w, h, (ContentZones.FADE * 255).roundToInt())
+            draw()
+            canvas.restore()
+        }
+    }
+
     protected inline fun Pen.onStage(band: FreeBand, draw: (Stage) -> Unit) {
         val stage = band.stage(w, h) ?: return
         canvas.withClip(stage.left, stage.top, stage.right, stage.bottom) { draw(stage) }
@@ -263,6 +319,16 @@ enum class DesignWallpaper(
     protected companion object {
         val RED = 0xFFE5322D.toInt()
         val ORANGE = 0xFFF26B1D.toInt()
+
+        const val HORIZON_Y = .7f
+        const val SUN_R = .04f
+        const val RULER_TOP = .42f
+        const val RULER_STEP = .005f
+
+        /** Dial: hub in the middle of the left margin, a little below the middle, and its radius (short side). */
+        const val DIAL_X = .027f
+        const val DIAL_Y = .62f
+        const val DIAL_R = .46f
 
         /** The pulse at the start of Scope's trace: (across, down) as fractions of the stage and amplitude. */
         val PULSE = listOf(
