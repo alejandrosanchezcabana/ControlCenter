@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="160" height="160" role="img" aria-label="Threefold Launcher icon: three panels, one red dot">
 <!-- Exported from app/src/main/res/drawable/ic_launcher_foreground.xml, cropped to the 72dp visible area. -->
 <rect x="18" y="18" width="72" height="72" rx="18" fill="#0B1020"/>
-<path fill="#F2F2F2" fill-opacity="0.55" d="M40,44h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3zM66,44h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3z"/>
-<path fill="#F2F2F2" d="M53,39h2a3,3 0,0 1,3,3v24a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-24a3,3 0,0 1,3,-3z"/>
-<path fill="#E5322D" d="M52,75a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z"/>
+<path fill="#F2F2F2" fill-opacity="0.55" d="M40,40h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3zM66,40h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3z"/>
+<path fill="#F2F2F2" d="M53,35h2a3,3 0,0 1,3,3v24a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-24a3,3 0,0 1,3,-3z"/>
+<path fill="#E5322D" d="M52,71a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z"/>
 </svg>

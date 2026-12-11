@@ -15,11 +15,11 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Name and mark
 
-- **Name:** Threefold Launcher in full (store listing, README title), Threefold for short (the home-screen label and running text). One word, capital T. In the Industrial UI it's set in capitals: THREEFOLD.
+- **Name:** Threefold Launcher in full (store listing, README title), Threefold for short (the home-screen label and running text). Threefold is one word with a capital T. In the Industrial UI it's set in capitals: THREEFOLD.
 - **Mark:** **three panels**, one for each page: News, Main and Widgets. The centre panel is taller and full white; the side panels are shorter and dimmed. One red dot sits under the centre panel.
 - **App icon:** an adaptive icon.
   - **Background:** brand navy.
-  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: panels 8dp wide with 3dp corners and 5dp gaps, the sides 20dp tall at 55% white, the centre 30dp tall, and a red dot of radius 2dp 6dp below the centre panel.
+  - **Foreground:** the mark, centred in the 66dp safe zone of the 108dp canvas: panels 8dp wide with 3dp corners and 5dp gaps, the sides 20dp tall at 55% white, the centre 30dp tall, and a red dot of radius 2dp under it, with a 4dp gap. Panels and dot together are centred vertically.
   - **Monochrome layer:** the same panels and dot for Android's themed icons, the side panels kept at 55% alpha.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`.
 - **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always the three panels and the dot.
