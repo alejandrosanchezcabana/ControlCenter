@@ -87,16 +87,17 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     }
     val bands = LocalWallpaperBands.current?.takeIf { screen != null && screen.height() > screen.width() }
     val screenWide = LocalLightWallpaper.current
-    // Where it sits, as fractions of the screen's height. Always recorded, and the tree below is the same
-    // with or without bands, so the content keeps its state and new bands apply at once.
-    var place by remember { mutableStateOf<Pair<Float, Float>?>(null) }
-    val dark = bands?.let { b -> place?.let { (top, bottom) -> b.darkInk(top, bottom) } }
+    // Which bands it covers. Always recorded, and the tree below is the same with or without bands, so the
+    // content keeps its state and new bands apply at once. A span, not a position, so scrolling only
+    // recomposes a row when it crosses into another band.
+    var place by remember { mutableStateOf<IntRange?>(null) }
+    val dark = bands?.let { b -> place?.let(b::darkInk) }
     Box(
         modifier
             .onGloballyPositioned { coordinates ->
                 if (screen == null || screen.height() <= 0) return@onGloballyPositioned
                 val top = coordinates.positionOnScreen().y - screen.top
-                place = top / screen.height() to (top + coordinates.size.height) / screen.height()
+                place = WallpaperBands.span(top / screen.height(), (top + coordinates.size.height) / screen.height())
             }
             .graphicsLayer { alpha = if (bands != null && place == null) 0f else 1f },
     ) {

@@ -24,9 +24,12 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
      * Whether dark ink reads better than light ink between [top] and [bottom] (fractions of the screen's
      * height): the ink whose worst contrast over those bands is higher. Out-of-range fractions are clamped.
      */
-    fun darkInk(top: Float, bottom: Float): Boolean {
-        val from = floor(top.coerceIn(0f, 1f) * BANDS).toInt().coerceIn(0, BANDS - 1)
-        val to = ceil(bottom.coerceIn(0f, 1f) * BANDS).toInt().coerceIn(from + 1, BANDS)
+    fun darkInk(top: Float, bottom: Float): Boolean = darkInk(span(top, bottom))
+
+    /** [darkInk] over the bands in [span], as [Companion.span] gives them. */
+    fun darkInk(span: IntRange): Boolean {
+        val from = span.first
+        val to = span.last + 1
         var darkWorst = Double.MAX_VALUE
         var lightWorst = Double.MAX_VALUE
         for (i in from until to) {
@@ -53,6 +56,16 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
         /** The brand's ink colours' relative luminance: navy `#0B1020` and paper `#F2F2F2`. */
         const val DARK_INK = .0055
         const val LIGHT_INK = .888
+
+        /**
+         * The bands between [top] and [bottom] (fractions of the screen's height, clamped). Pieces that move
+         * a little keep the same span, so it only changes when they cross into another band.
+         */
+        fun span(top: Float, bottom: Float): IntRange {
+            val from = floor(top.coerceIn(0f, 1f) * BANDS).toInt().coerceIn(0, BANDS - 1)
+            val to = ceil(bottom.coerceIn(0f, 1f) * BANDS).toInt().coerceIn(from + 1, BANDS)
+            return from until to
+        }
 
         /** Bands stored with [encode], or null when [text] isn't a whole set. */
         fun decode(text: String?): WallpaperBands? {
