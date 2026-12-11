@@ -170,12 +170,13 @@ class WallpaperRepository(context: Context) {
 
     /**
      * Pixels per dp at the panel's full resolution: the current density, scaled up if the screen
-     * runs below that resolution now, since designs are drawn at full resolution.
+     * runs below that resolution now, since designs are drawn at full resolution. From the display's
+     * modes, not the window's size, so split screen and the taskbar don't skew it.
      */
     private fun density(): Float {
-        val metrics = appContext.resources.displayMetrics
-        val current = min(metrics.widthPixels, metrics.heightPixels)
-        return metrics.density * screenSize().first / current.coerceAtLeast(1)
+        val display = appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        val current = min(display.mode.physicalWidth, display.mode.physicalHeight).coerceAtLeast(1)
+        return appContext.resources.displayMetrics.density * screenSize().first / current
     }
 
     private fun isNight(): Boolean =
