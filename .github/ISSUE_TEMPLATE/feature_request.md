@@ -11,4 +11,4 @@ labels: enhancement
 What would it help you do?
 
 
-Threefold aims to stay small and quiet ([design guidelines](https://github.com/alejandrosanchezcabana/ControlCenter/blob/main/docs/DESIGN.md)), so say how the idea fits, or what it could replace.
+Threefold aims to stay small and quiet ([design guidelines](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/blob/main/docs/DESIGN.md)), so say how the idea fits, or what it could replace.

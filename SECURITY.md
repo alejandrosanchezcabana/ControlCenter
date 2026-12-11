@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please don't open a public issue for a security problem. Report it privately through GitHub's [private vulnerability reporting](https://github.com/alejandrosanchezcabana/ControlCenter/security/advisories/new) instead. Include what you found, how to reproduce it, and which version or commit you tested.
+Please don't open a public issue for a security problem. Report it privately through GitHub's [private vulnerability reporting](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/security/advisories/new) instead. Include what you found, how to reproduce it, and which version or commit you tested.
 
 You'll get an answer as soon as the maintainer can look at it. Once there's a fix, the advisory is published with credit to you, unless you'd rather stay anonymous.
 

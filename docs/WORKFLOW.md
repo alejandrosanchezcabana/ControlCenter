@@ -118,10 +118,10 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   ```
   From a fork, `origin` is your fork, and the PR goes to this repo:
   ```bash
-  gh pr create -R alejandrosanchezcabana/ControlCenter -B main -H <your-user>:<branch> -t "…" -b "…"
+  gh pr create -R alejandrosanchezcabana/ThreefoldLauncher -B main -H <your-user>:<branch> -t "…" -b "…"
   ```
   The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. Checks still running are left unticked and ticked when they pass. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
-- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ControlCenter` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
+- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ThreefoldLauncher` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
 
 ## 5. Review loop
 
@@ -138,7 +138,7 @@ The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from 
 
 ```bash
 cd <scratch-dir>
-gh pr merge <N> -R alejandrosanchezcabana/ControlCenter --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
+gh pr merge <N> -R alejandrosanchezcabana/ThreefoldLauncher --squash --delete-branch --subject "<title> (#N)" --body "<one line>"
 git -C ~/dev/ControlCenter worktree remove <scratch-dir>/wt-<short-name>
 git -C ~/dev/ControlCenter branch -D <short-name>
 ```
