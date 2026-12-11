@@ -115,7 +115,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur and the search pill in some looks are the exceptions) |
 | Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
-| Use dot matrix for digits and the mark | Use a "digital" font to imitate it |
+| Use dot matrix for digits | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |
 | Keep the layout still under a finger | Hide or resize content mid-gesture |
 | Match widgets through their own settings | Paint over a widget's background |
