@@ -13,11 +13,14 @@ import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.view.Display
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.max
@@ -133,29 +136,51 @@ class WallpaperRepository(context: Context) {
     }
 
     /**
-     * Sets [bitmap] for [target]. When it goes on the home screen, remembers whether it's a [light] design
-     * version (see [WallpaperStore.lightStillId]). Returns whether it worked.
+     * Sets [bitmap] for [target]. When it goes on the home screen, it also measures it and stores its bands
+     * ([WallpaperStore.stillBands]), holding off the header plate meanwhile ([WallpaperBands.measuring]), and
+     * remembers whether it's a [light] design version ([WallpaperStore.lightStillId]). Returns whether it worked.
      */
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
-        val id = withContext(Dispatchers.IO) {
-            try {
-                manager.setBitmap(bitmap, null, true, target.flags)
-            } catch (e: IOException) {
-                Log.w(TAG, "Couldn't set the wallpaper", e)
-                0
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Not allowed to set the wallpaper", e)
-                0
-            } finally {
-                bitmap.recycle()
+        val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
+        val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
+        if (home) WallpaperBands.measuring.update { it + 1 }
+        val done = try {
+            val id = withContext(Dispatchers.IO) {
+                try {
+                    manager.setBitmap(bitmap, null, true, target.flags)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Couldn't set the wallpaper", e)
+                    0
+                } catch (e: SecurityException) {
+                    Log.w(TAG, "Not allowed to set the wallpaper", e)
+                    0
+                } finally {
+                    bitmap.recycle()
+                }
             }
-        }
-        val done = id != 0
-        if (done && target.flags and WallpaperManager.FLAG_SYSTEM != 0) {
-            store.setLightStillId(if (light) id else null)
+            if (id != 0 && home) {
+                store.setLightStillId(if (light) id else null)
+                store.setStillBands(id, bands)
+            }
+            id != 0
+        } finally {
+            // Also on cancellation or an unexpected error, so the plate is never held off for good.
+            if (home) WallpaperBands.measuring.update { it - 1 }
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
+    }
+
+    /** How light [bitmap] (screen-sized) is down its text column, from a small copy. */
+    private fun measure(bitmap: Bitmap): WallpaperBands {
+        val width = BANDS_WIDTH
+        val height = (bitmap.height.toLong() * width / bitmap.width).toInt().coerceAtLeast(1)
+        val small = bitmap.scale(width, height)
+        val pixels = IntArray(width * height)
+        small.getPixels(pixels, 0, width, 0, 0, width, height)
+        if (small !== bitmap) small.recycle()
+        val rtl = appContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        return WallpaperBands.measure(pixels, width, height, density() * width / bitmap.width, rtl)
     }
 
     private fun toast(text: String) {
@@ -197,5 +222,8 @@ class WallpaperRepository(context: Context) {
 
     private companion object {
         const val TAG = "WallpaperRepository"
+
+        /** Width of the copy a wallpaper's bands are measured on: plenty for 32 bands, and fast. */
+        const val BANDS_WIDTH = 108
     }
 }

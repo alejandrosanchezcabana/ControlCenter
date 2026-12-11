@@ -107,6 +107,8 @@ import app.threefoldlauncher.widgets.StackEditor
 import app.threefoldlauncher.widgets.WidgetPageStack
 import app.threefoldlauncher.widgets.WidgetPicker
 import app.threefoldlauncher.widgets.WidgetRow
+import app.threefoldlauncher.ui.theme.HeaderPlate
+import app.threefoldlauncher.ui.theme.Inked
 import app.threefoldlauncher.widgets.WidgetsViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -308,8 +310,10 @@ fun HomeScreen(
                             .imePadding(),
                     ) {
                         if (!isDefaultHome) {
-                            TextButton(onClick = onSetDefaultHome, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                            Inked(Modifier.align(Alignment.CenterHorizontally)) {
+                                TextButton(onClick = onSetDefaultHome) {
+                                    Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                                }
                             }
                         }
 
@@ -317,17 +321,21 @@ fun HomeScreen(
                         // While a finger is on the rail the header stays, so the rail doesn't grow
                         // under the finger and land on another letter; it hides on release.
                         if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null) || railHoldsLayout) {
-                            ClockHeader(
-                                style = style.clock,
-                                weather = weather,
-                                actions = HeaderActions(
-                                    onClock = viewModel::openClock,
-                                    onCalendar = viewModel::openCalendar,
-                                    onWeather = viewModel::openWeather,
-                                    onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                                    onLongPress = { stylePickerOpen = true },
-                                ),
-                            )
+                            Inked {
+                                HeaderPlate {
+                                    ClockHeader(
+                                        style = style.clock,
+                                        weather = weather,
+                                        actions = HeaderActions(
+                                            onClock = viewModel::openClock,
+                                            onCalendar = viewModel::openCalendar,
+                                            onWeather = viewModel::openWeather,
+                                            onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                                            onLongPress = { stylePickerOpen = true },
+                                        ),
+                                    )
+                                }
+                            }
                             // Fades and folds away instead of popping, showing the last track while it goes.
                             var lastPlaying by remember { mutableStateOf(nowPlaying) }
                             nowPlaying?.let { lastPlaying = it }
@@ -336,7 +344,7 @@ fun HomeScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
-                                lastPlaying?.let { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) }
+                                lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
                             }
                             WidgetRow(
                                 layout = widgetLayout,
@@ -416,17 +424,19 @@ fun HomeScreen(
                             )
                         }
 
-                        SearchField(
-                            state = viewModel.search,
-                            onGo = {
-                                when (val first = results.firstOrNull()) {
-                                    is ListEntry.App -> viewModel.launch(first.app)
-                                    is ListEntry.Tag -> onOpenTag(first)
-                                    // Nothing on the phone matches: take it to the web.
-                                    null -> viewModel.searchWeb()
-                                }
-                            },
-                        )
+                        Inked {
+                            SearchField(
+                                state = viewModel.search,
+                                onGo = {
+                                    when (val first = results.firstOrNull()) {
+                                        is ListEntry.App -> viewModel.launch(first.app)
+                                        is ListEntry.Tag -> onOpenTag(first)
+                                        // Nothing on the phone matches: take it to the web.
+                                        null -> viewModel.searchWeb()
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -678,17 +688,19 @@ private fun FavoritesList(
         modifier = Modifier.fillMaxSize().onGloballyPositioned { viewportTop = it.positionInWindow().y },
         verticalArrangement = Arrangement.Bottom,
     ) {
-        if (line != null) item(key = "scene-line") { SceneLineRow(line, onSceneLine) }
+        if (line != null) item(key = "scene-line") { Inked { SceneLineRow(line, onSceneLine) } }
         items(state.favorites, key = { it.key }) { app ->
             val move = moves[app.key]
-            AppRow(
-                app, icons,
-                actions = actions,
-                fontSize = LocalLook.current.favoriteSize,
-                canUninstall = canUninstall(app),
-                canMoveUp = move?.up == true,
-                canMoveDown = move?.down == true,
-            )
+            Inked {
+                AppRow(
+                    app, icons,
+                    actions = actions,
+                    fontSize = LocalLook.current.favoriteSize,
+                    canUninstall = canUninstall(app),
+                    canMoveUp = move?.up == true,
+                    canMoveDown = move?.down == true,
+                )
+            }
         }
     }
 }
@@ -726,7 +738,7 @@ private fun AllAppsList(
         if (state.tags.isNotEmpty()) {
             item(key = "header-tags") { SectionHeader(cased(stringResource(R.string.tags_title))) }
             items(state.tags, key = { it.key }) { tag ->
-                TagRow(tag, LocalLook.current.listSize, onOpen = onOpenTag, onDelete = onDeleteTag)
+                Inked { TagRow(tag, LocalLook.current.listSize, onOpen = onOpenTag, onDelete = onDeleteTag) }
             }
         }
         state.sections.forEach { (letter, entries) ->
@@ -750,7 +762,7 @@ private fun EntryRow(
     fontSize: TextUnit,
     onOpenTag: (ListEntry.Tag) -> Unit,
     onDeleteTag: (ListEntry.Tag) -> Unit,
-) {
+) = Inked {
     when (entry) {
         is ListEntry.App -> AppRow(
             entry.app, icons,
@@ -775,13 +787,15 @@ private fun TagApps(
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item(key = "header") { SectionHeader("# " + cased(tag.name)) }
         items(tag.apps, key = { it.key }) { app ->
-            AppRow(
-                app, icons,
-                actions = actions,
-                fontSize = LocalLook.current.listSize,
-                canUninstall = canUninstall(app),
-                tags = AppTags.shown(appTags[app.key].orEmpty(), except = tag.name),
-            )
+            Inked {
+                AppRow(
+                    app, icons,
+                    actions = actions,
+                    fontSize = LocalLook.current.listSize,
+                    canUninstall = canUninstall(app),
+                    tags = AppTags.shown(appTags[app.key].orEmpty(), except = tag.name),
+                )
+            }
         }
     }
 }
@@ -812,12 +826,12 @@ private fun SearchResults(
             }
         }
         // Apps come first; the web is one row below them, always in the same place.
-        WebSearchRow(query.trim(), onSearchWeb)
+        Inked { WebSearchRow(query.trim(), onSearchWeb) }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SectionHeader(title: String) = Inked {
     val look = LocalLook.current
     val color = LocalContentColor.current.copy(alpha = 0.6f)
     Row(
@@ -836,12 +850,15 @@ private fun SectionHeader(title: String) {
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
-        Text(
-            modifier = modifier,
-            text = cased(text),
-            textAlign = TextAlign.Center,
-            letterSpacing = LocalLook.current.letterSpacing,
-            color = LocalContentColor.current.copy(alpha = 0.7f),
-        )
+        // Inked around the text alone, so it takes the ink for where the text is, not the empty area above.
+        Inked {
+            Text(
+                modifier = modifier,
+                text = cased(text),
+                textAlign = TextAlign.Center,
+                letterSpacing = LocalLook.current.letterSpacing,
+                color = LocalContentColor.current.copy(alpha = 0.7f),
+            )
+        }
     }
 }
