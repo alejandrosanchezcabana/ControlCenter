@@ -68,7 +68,7 @@ Industrial minimalism: dot-matrix numerals, hairline rules, small monospace capi
 | Brand white | `#F2F2F2` | Icon mark |
 | Accent red | `#E5322D` | Live, selected or actionable, one per control |
 
-The icon is three panels, one for each page: the centre one taller and brighter, with a red dot under it. It's an adaptive icon with a monochrome layer for themed icons; [`docs/icon.svg`](docs/icon.svg) is the same vector for this page.
+The icon is three panels, one for each of the three main pages (News, Main, Widgets): the centre one taller and brighter, with a red dot under it. It's an adaptive icon with a monochrome layer for themed icons; [`docs/icon.svg`](docs/icon.svg) is the same vector for this page.
 
 Full guidelines: [docs/DESIGN.md](docs/DESIGN.md).
 
