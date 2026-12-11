@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.TestTags
 
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
@@ -60,7 +64,9 @@ class WallpaperActions(
 /**
  * A row of wallpaper tiles: a photo of your own, the bundled designs, then the system picker.
  * Tapping a tile asks where it goes (home, lock or both). A design can also follow the theme
- * on the home screen, switching between its dark and light versions.
+ * on the home screen, switching between its dark and light versions. The bold designs come
+ * after a hairline, and follow the theme only: they need the live wallpaper to know where the
+ * favorites end.
  */
 @Composable
 fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
@@ -72,7 +78,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
     }
 
     LazyRow(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.WALLPAPER_ROW),
         contentPadding = PaddingValues(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -88,11 +94,23 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
                 }
             }) { TileMark("+") }
         }
-        items(DesignWallpaper.entries, key = { it.name }) { design ->
+        val (quiet, bold) = DesignWallpaper.entries.partition { !it.bold }
+        items(quiet, key = { it.name }) { design ->
             TargetTile(
                 label = design.label,
                 aspect = actions.screenAspect,
                 onTarget = { actions.onDesign(design, it) },
+                onFollowTheme = { actions.onFollowTheme(design) },
+            ) {
+                DesignThumbnail(design, actions)
+            }
+        }
+        item(key = "bold") { GroupRule(actions.screenAspect) }
+        items(bold, key = { it.name }) { design ->
+            TargetTile(
+                label = design.label,
+                aspect = actions.screenAspect,
+                onTarget = null,
                 onFollowTheme = { actions.onFollowTheme(design) },
             ) {
                 DesignThumbnail(design, actions)
@@ -104,12 +122,15 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
     }
 }
 
-/** A tile whose tap opens a home / lock / both menu, led by "follow theme" when [onFollowTheme] is given. */
+/**
+ * A tile whose tap opens a menu: "follow theme" when [onFollowTheme] is given, then home / lock / both
+ * when [onTarget] is.
+ */
 @Composable
 private fun TargetTile(
     label: Int,
     aspect: Float,
-    onTarget: (WallpaperTarget) -> Unit,
+    onTarget: ((WallpaperTarget) -> Unit)?,
     onFollowTheme: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -128,7 +149,7 @@ private fun TargetTile(
                     },
                 )
             }
-            for ((target, text) in TARGETS) {
+            if (onTarget != null) for ((target, text) in TARGETS) {
                 DropdownMenuItem(
                     text = { Text(cased(stringResource(text)), letterSpacing = LocalLook.current.letterSpacing) },
                     onClick = {
@@ -161,6 +182,17 @@ private fun Tile(label: Int, aspect: Float, onClick: () -> Unit, content: @Compo
             modifier = Modifier.padding(top = 6.dp),
         )
     }
+}
+
+/** A hairline between groups of tiles, as tall as a tile's picture. */
+@Composable
+private fun GroupRule(aspect: Float) {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(TILE_WIDTH / aspect)
+            .background(LocalContentColor.current.copy(alpha = 0.3f)),
+    )
 }
 
 /** A single glyph inside a tile that has no picture; the label underneath says what it is. */

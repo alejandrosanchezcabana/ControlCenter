@@ -23,7 +23,7 @@ It isn't on the Play Store yet: you build it from source and install it with adb
 - **Widgets page:** a full-page widget stack, with a searchable picker and per-widget settings (opacity, colours).
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** seven clock styles and six looks, Industrial by default. App icons in colour, mono or off.
-- **Wallpapers:** three drawn designs or a photo of your own, for the home screen, the lock screen or both. A design can follow dark and light mode on the home screen. Long-press the clock to find them, along with the system picker.
+- **Wallpapers:** three quiet drawn designs or a photo of your own, for the home screen, the lock screen or both. A design can follow dark and light mode on the home screen. Five bold designs (Signal, Scope, Sun, Meter and Livery) follow it too, and fit their big shape into the space between your widgets and favorites. Long-press the clock to find them, along with the system picker.
 - **Settings backup:** export favorites, scenes, tags, feeds, style and the wallpaper design to a file from About, and import them again, on this phone or another. Widgets aren't included.
 
 ## Permissions and privacy

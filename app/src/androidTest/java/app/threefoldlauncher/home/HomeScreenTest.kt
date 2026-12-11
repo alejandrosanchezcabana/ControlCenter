@@ -28,6 +28,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -42,6 +44,7 @@ import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.wallpaper.DesignWallpaper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -441,6 +444,45 @@ class HomeScreenTest {
         waitFor(serif and isSelected())
     }
 
+    @Test
+    fun boldWallpapersOnlyFollowTheTheme() {
+        waitFor(favoritesHint)
+        val changeStyle = SemanticsMatcher("long-click label is Change style") {
+            it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
+        }
+        longPress(changeStyle)
+        val followTheme = item(string(R.string.wallpaper_follow_theme))
+        val homeScreen = item(string(R.string.wallpaper_target_home))
+
+        // A quiet design can also be set as a still picture...
+        openMenu(DesignWallpaper.Horizon, followTheme)
+        waitFor(homeScreen)
+        back()
+        waitGone(followTheme)
+
+        // ...but a bold one needs the live wallpaper to know where the favorites end.
+        openMenu(DesignWallpaper.Signal, followTheme)
+        waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
+    }
+
+    /**
+     * Scrolls the sheet to the wallpaper row and the row to [design]: on a small screen the row is below the
+     * fold, and a tile off to the side isn't composed. Then taps it until its menu, recognised by [shows],
+     * opens: a tap while the sheet still moves can miss.
+     */
+    private fun openMenu(design: DesignWallpaper, shows: SemanticsMatcher) {
+        val row = hasTestTag(TestTags.WALLPAPER_ROW)
+        waitFor(row)
+        compose.onNode(row).performScrollTo().performScrollToKey(design.name)
+        val tile = item(string(design.label))
+        waitFor(tile)
+        repeat(MENU_TRIES) {
+            compose.onAllNodes(tile).onFirst().performScrollTo().performClick()
+            if (runCatching { waitForCount(shows, "exists", MENU_WAIT_MS) { it > 0 } }.isSuccess) return
+        }
+        waitFor(shows)
+    }
+
     private companion object {
         fun Throwable.isNoHierarchies(): Boolean =
             generateSequence(this) { it.cause }.any { it.message?.startsWith(NO_HIERARCHIES) == true }
@@ -448,6 +490,8 @@ class HomeScreenTest {
         const val NO_HIERARCHIES = "No compose hierarchies found"
         const val TIMEOUT_MS = 10_000L
         const val SHEET_BACK_PRESSES = 3
+        const val MENU_TRIES = 3
+        const val MENU_WAIT_MS = 3_000L
         /** How long the regression test keeps the launcher paused: well within [TIMEOUT_MS]. */
         const val PAUSE_MS = 1_000L
         /** How long the regression test gives a late keyboard to show up. */

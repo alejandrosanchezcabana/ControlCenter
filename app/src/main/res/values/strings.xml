@@ -61,6 +61,11 @@
     <string name="wallpaper_set">Wallpaper set</string>
     <string name="wallpaper_failed">Can\'t set the wallpaper</string>
     <string name="wallpaper_dial">Dial</string>
+    <string name="wallpaper_signal">Signal</string>
+    <string name="wallpaper_scope">Scope</string>
+    <string name="wallpaper_sun">Sun</string>
+    <string name="wallpaper_meter">Meter</string>
+    <string name="wallpaper_livery">Livery</string>
     <string name="wallpaper_horizon">Horizon</string>
     <string name="wallpaper_ruler">Ruler</string>
     <string name="style_change">Change style</string>
