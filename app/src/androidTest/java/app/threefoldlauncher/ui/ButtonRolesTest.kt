@@ -1,8 +1,12 @@
 package app.threefoldlauncher.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -38,17 +42,34 @@ class ButtonRolesTest {
 
     @Test
     fun onlyPrimaryAndDestructiveAreRed() {
+        // One setContent per test, so the scheme switches through state.
+        var light by mutableStateOf(false)
         compose.setContent {
-            ThreefoldTheme {
+            ThreefoldTheme(lightWallpaper = light) {
                 Column {
                     TextButton(onClick = {}, Modifier.testTag("primary")) { Text("ADD", fontSize = 24.sp) }
                     QuietButton(onClick = {}, Modifier.testTag("quiet")) { Text("‹ BACK", fontSize = 24.sp) }
-                    DestructiveButton(onClick = {}, Modifier.testTag("destructive")) { Text("DELETE", fontSize = 24.sp) }
                 }
+                // AlertDialog gives its button row `primary` as the content colour; Cancel must not take it.
+                AlertDialog(
+                    onDismissRequest = {},
+                    text = { Text("Delete?") },
+                    confirmButton = {
+                        DestructiveButton(onClick = {}, Modifier.testTag("destructive")) { Text("DELETE", fontSize = 24.sp) }
+                    },
+                    dismissButton = {
+                        QuietButton(onClick = {}, Modifier.testTag("cancel")) { Text("CANCEL", fontSize = 24.sp) }
+                    },
+                )
             }
         }
-        assertTrue("primary", drawsRed("primary"))
-        assertFalse("quiet", drawsRed("quiet"))
-        assertTrue("destructive", drawsRed("destructive"))
+        for (scheme in listOf(false, true)) {
+            light = scheme
+            compose.waitForIdle()
+            assertTrue("primary, light=$light", drawsRed("primary"))
+            assertFalse("quiet, light=$light", drawsRed("quiet"))
+            assertTrue("destructive, light=$light", drawsRed("destructive"))
+            assertFalse("cancel in a dialog, light=$light", drawsRed("cancel"))
+        }
     }
 }

@@ -2,7 +2,6 @@ package app.threefoldlauncher.ui
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +27,8 @@ fun QuietButton(
     onClick = onClick,
     modifier = modifier,
     enabled = enabled,
-    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current.copy(alpha = QUIET_ALPHA)),
+    // The scheme's ink, not the ambient content colour: AlertDialog gives its button row `primary`.
+    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = QUIET_ALPHA)),
     content = content,
 )
 
