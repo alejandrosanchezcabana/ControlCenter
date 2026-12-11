@@ -7,7 +7,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Principles
 
 1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are three exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Light, Serif and Industrial use an underline instead (Industrial's has end ticks). The News page blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. On a wallpaper the launcher can't see, the clock header sits on a plate (see **Text colour** under Wallpapers). Otherwise text is light on dark wallpapers, dark on light ones: the wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), or stretch by stretch when the launcher set the picture itself.
-2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
+2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and the one main action on a screen (its primary button, a focused text field, which come from Material `primary`). Each control has at most one red mark, and each sheet or dialog at most one red button. Back, secondary actions and a Delete that asks first are ink, not red. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
 5. **One hand.** Primary actions sit low: search, favorites and the A-Z rail are in thumb reach. The top of the screen is for reading.
@@ -34,14 +34,23 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
 | Day bar | content colour for past hours, 18% for later ones | The HUD clock's hour segments |
-| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot (or its colon or current hour, per style), the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
+| Accent red | `#E5322D` | Live, selected or actionable: the clock's dot (or its colon or current hour, per style), the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary`: a screen's one main action and focused text fields |
 
 - The palette is defined in `res/values/colors.xml`, and in code as `Brand` (`ui/theme/BrandColors.kt`; `IndustrialRed` is `Brand.Red`).
 - **One scheme, never the wallpaper's.** `brandColorScheme` sets every Material colour role, in a light scheme (navy ink, paper surfaces) for light wallpapers and a dark one (paper ink, navy surfaces) for dark ones. Every look uses it; the wallpaper only decides light or dark. There is no dynamic (Material You) colour.
   - `primary` is the red: the main action, selected radios, focused fields.
-  - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a selected chip, a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
+  - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
   - `error` is the red too, kept for destructive confirmations.
   - `surfaceContainer` roles are navy or paper tones, so sheets, menus and dialogs never take a wallpaper tint.
+- **Button roles** (`ui/Buttons.kt`), one red button per sheet or dialog at most:
+
+  | Role | Looks | Examples |
+  | --- | --- | --- |
+  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Add in a text-entry row, Set as default home |
+  | Quiet | `QuietButton`, ink at 85% | Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
+  | Destructive | `DestructiveButton`, `error` (red), only in the confirmation dialog | Delete when confirming a scene's deletion, Replace when confirming a settings import |
+
+  A Delete always asks first, and only the confirming button is red. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones. On a picture the launcher measured, each bar follows its own end of the picture.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 

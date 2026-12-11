@@ -43,6 +43,8 @@ import app.threefoldlauncher.data.BackupRead
 import app.threefoldlauncher.data.SettingsBackup
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.QuietButton
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -239,7 +241,7 @@ private fun Backup() {
             onDismissRequest = { pending = null },
             text = { Text(stringResource(R.string.backup_confirm)) },
             confirmButton = {
-                TextButton(onClick = {
+                DestructiveButton(onClick = {
                     pending = null
                     scope.launch {
                         message = try {
@@ -252,7 +254,7 @@ private fun Backup() {
                 }) { Text(cased(stringResource(R.string.backup_replace)), letterSpacing = spacing) }
             },
             dismissButton = {
-                TextButton(onClick = { pending = null }) {
+                QuietButton(onClick = { pending = null }) {
                     Text(cased(stringResource(R.string.backup_cancel)), letterSpacing = spacing)
                 }
             },
@@ -270,7 +272,7 @@ private fun Licenses(onBack: () -> Unit) {
             resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() }
         }
     }
-    TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp)) {
+    QuietButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp)) {
         Text("‹ " + cased(stringResource(R.string.about_title)), letterSpacing = LocalLook.current.letterSpacing)
     }
     Title(stringResource(R.string.about_licenses))
