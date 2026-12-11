@@ -31,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import app.threefoldlauncher.wallpaper.ThemeWallpaperService
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.threefoldlauncher.notifications.NotificationDots
 import app.threefoldlauncher.news.NewsViewModel
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
     private var stillBands: Pair<Int, WallpaperBands>? = null
 
     /** Whether the stored bands have been read yet; until then the plate isn't decided. */
-    private var bandsLoaded = false
+    private var bandsLoaded by mutableStateOf(false)
 
     /** The home wallpaper's bands, while it's still the one the launcher set and measured. */
     private var bands by mutableStateOf<WallpaperBands?>(null)
@@ -101,11 +102,15 @@ class MainActivity : ComponentActivity() {
             }
         }
         // The plate is held off while a still is being set; decide again once that's over, stored or not.
+        // Re-read the bands first: the store's own collector above may not have seen the new ones yet.
         lifecycleScope.launch {
-            WallpaperBands.measuring.collect { updateTextColour() }
+            WallpaperBands.measuring.collect { count ->
+                if (count == 0 && bandsLoaded) stillBands = WallpaperStore(this@MainActivity).stillBands.first()
+                updateTextColour()
+            }
         }
         setContent {
-            ThreefoldTheme(lightWallpaper = lightWallpaper, bands = bands, headerPlate = headerPlate) {
+            ThreefoldTheme(lightWallpaper = lightWallpaper, bands = bands, headerPlate = headerPlate, bandsPending = !bandsLoaded) {
                 val notified by NotificationDots.apps.collectAsStateWithLifecycle()
                 // No access, no dots: a stale set from before access was revoked is ignored.
                 CompositionLocalProvider(LocalNotifiedApps provides if (viewModel.dotsAllowed) notified else emptySet()) {
@@ -151,7 +156,7 @@ class MainActivity : ComponentActivity() {
         val ownLive = wallpaperManager.wallpaperInfo?.component == ComponentName(this, ThemeWallpaperService::class.java)
         // Not before the stored bands are read, nor while the launcher is setting a still it measures; and not
         // on a light design it set before bands were stored, which keeps to one side of the text anyway.
-        headerPlate = bandsLoaded && !WallpaperBands.measuring.value && measured == null && !ownLive && !ownLight
+        headerPlate = bandsLoaded && WallpaperBands.measuring.value == 0 && measured == null && !ownLive && !ownLight
         val transparent = android.graphics.Color.TRANSPARENT
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
         // The bands fit the portrait picture; in landscape the bars follow the screen-wide choice. The screen's

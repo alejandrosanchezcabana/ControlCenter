@@ -37,19 +37,29 @@ val LocalWallpaperBands = staticCompositionLocalOf<WallpaperBands?> { null }
  */
 val LocalHeaderPlate = staticCompositionLocalOf { false }
 
+/** True until the stored bands have been read, so [Inked] content waits rather than show the wrong ink. */
+val LocalBandsPending = staticCompositionLocalOf { false }
+
 /**
  * Wallpaper-first theme: the launcher draws no background of its own. Colours are the brand's
  * ([brandColorScheme]), never the wallpaper's: text is light, or dark when [lightWallpaper] says
- * the wallpaper is light.
+ * the wallpaper is light. With [bands], each [Inked] piece picks its own ink for where it sits;
+ * [bandsPending] keeps those pieces hidden until the bands have been read. [headerPlate] puts the
+ * clock header on a plate ([HeaderPlate]).
  */
 @Composable
 fun ThreefoldTheme(
     lightWallpaper: Boolean = false,
     bands: WallpaperBands? = null,
     headerPlate: Boolean = false,
+    bandsPending: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalWallpaperBands provides bands, LocalHeaderPlate provides headerPlate) {
+    CompositionLocalProvider(
+        LocalWallpaperBands provides bands,
+        LocalHeaderPlate provides headerPlate,
+        LocalBandsPending provides bandsPending,
+    ) {
         Tone(lightWallpaper, content)
     }
 }
@@ -76,7 +86,8 @@ private fun Tone(light: Boolean, content: @Composable () -> Unit) {
  *
  * Positions are on the screen, not the window, so split screen maps right. The bands were measured on the
  * portrait picture, so a landscape screen, which shows another crop of it, keeps the screen-wide choice.
- * A newly composed piece (a row scrolling in) only learns where it is once placed. When every band wants the
+ * Until the stored bands have been read (a cold start), it stays hidden rather than show the screen-wide ink
+ * first. A newly composed piece (a row scrolling in) only learns where it is once placed. When every band wants the
  * same ink it takes that at once; otherwise it stays invisible for that one frame rather than flash the
  * wrong ink.
  */
@@ -88,6 +99,7 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     }
     val bands = LocalWallpaperBands.current?.takeIf { screen != null && screen.height() > screen.width() }
     val screenWide = LocalLightWallpaper.current
+    val pending = LocalBandsPending.current
     // Which bands it covers. Always recorded, and the tree below is the same with or without bands, so the
     // content keeps its state and new bands apply at once. A span, not a position, so scrolling only
     // recomposes a row when it crosses into another band.
@@ -100,7 +112,7 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
                 val top = coordinates.positionOnScreen().y - screen.top
                 place = WallpaperBands.span(top / screen.height(), (top + coordinates.size.height) / screen.height())
             }
-            .graphicsLayer { alpha = if (bands != null && dark == null) 0f else 1f },
+            .graphicsLayer { alpha = if (pending || (bands != null && dark == null)) 0f else 1f },
     ) {
         // Always through Tone, so the content keeps its state when the ink flips.
         Tone(dark ?: screenWide, content)

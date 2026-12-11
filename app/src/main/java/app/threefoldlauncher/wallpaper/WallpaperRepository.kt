@@ -20,6 +20,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.max
@@ -135,13 +136,14 @@ class WallpaperRepository(context: Context) {
     }
 
     /**
-     * Sets [bitmap] for [target]. When it goes on the home screen, remembers whether it's a [light] design
-     * version (see [WallpaperStore.lightStillId]). Returns whether it worked.
+     * Sets [bitmap] for [target]. When it goes on the home screen, it also measures it and stores its bands
+     * ([WallpaperStore.stillBands]), holding off the header plate meanwhile ([WallpaperBands.measuring]), and
+     * remembers whether it's a [light] design version ([WallpaperStore.lightStillId]). Returns whether it worked.
      */
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
-        if (home) WallpaperBands.measuring.value = true
+        if (home) WallpaperBands.measuring.update { it + 1 }
         val done = try {
             val id = withContext(Dispatchers.IO) {
                 try {
@@ -163,7 +165,7 @@ class WallpaperRepository(context: Context) {
             id != 0
         } finally {
             // Also on cancellation or an unexpected error, so the plate is never held off for good.
-            if (home) WallpaperBands.measuring.value = false
+            if (home) WallpaperBands.measuring.update { it - 1 }
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done

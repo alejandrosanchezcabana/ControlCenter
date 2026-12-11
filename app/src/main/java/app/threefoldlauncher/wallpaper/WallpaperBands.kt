@@ -56,10 +56,11 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
         const val BANDS = 32
 
         /**
-         * True while the launcher is setting a still on the home screen and hasn't stored its bands yet.
-         * Android reports the new wallpaper first, so the home screen holds off the plate meanwhile.
+         * How many stills the launcher is setting on the home screen without having stored their bands yet.
+         * Android reports a new wallpaper first, so the home screen holds off the plate while this is above 0.
+         * A count, so a second set that overlaps the first keeps it held.
          */
-        val measuring = MutableStateFlow(false)
+        val measuring = MutableStateFlow(0)
 
         /** The brand's ink colours' relative luminance: navy `#0B1020` and paper `#F2F2F2`. */
         const val DARK_INK = .0055
