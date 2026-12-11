@@ -1,6 +1,6 @@
 <resources>
     <!-- Transparent window so the system wallpaper shows through. -->
-    <style name="Theme.ControlCenter" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Threefold" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>

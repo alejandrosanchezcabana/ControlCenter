@@ -13,7 +13,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ControlCenter"
+rootProject.name = "Threefold"
 include(":app")
 
 // Security floor for libraries that arrive transitively: the Android Gradle plugin and lint bring
