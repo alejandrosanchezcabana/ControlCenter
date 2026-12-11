@@ -49,7 +49,7 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         private const val KEY_LEFT = "left"
         private const val KEY_RIGHT = "right"
 
-        /** A band with no room, for when the favorites, search or another page cover the screen. */
+        /** A band with no room, for when the favorites, the app list or search cover the screen. */
         val NONE = FreeBand(0f, 0f, 0f, 0f)
 
         /**
