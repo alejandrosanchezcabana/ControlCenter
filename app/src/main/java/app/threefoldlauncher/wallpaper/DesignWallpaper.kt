@@ -126,11 +126,11 @@ enum class DesignWallpaper(
             val corner = panel * .375f
             roundRect(s.centerX - panel / 2, top, s.centerX + panel / 2, top + tall, corner, p.ink)
             if (withSides) {
-                val side = tall * .69f
-                val sideTop = top + (tall - side) / 2
+                val sideTall = tall * .69f
+                val sideTop = top + (tall - sideTall) / 2
                 for (dir in listOf(-1, 1)) {
                     val cx = s.centerX + dir * panel * 1.5f
-                    roundRect(cx - panel / 2, sideTop, cx + panel / 2, sideTop + side, corner, p.ink.withAlpha(.55f))
+                    roundRect(cx - panel / 2, sideTop, cx + panel / 2, sideTop + sideTall, corner, p.ink.withAlpha(.55f))
                 }
             }
             dot(s.centerX, top + tall + panel * .4f + dotR, dotR, RED)

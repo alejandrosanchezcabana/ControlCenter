@@ -80,6 +80,32 @@ class FreeBandTest {
         assertEquals(FreeBand.NONE, FreeBand.between(900f, FreeBand.favoritesTop(500f, -40, 1500), 0f, 980f))
     }
 
+    @Test
+    fun homeHoldsTheBandWhileScrollingOrLoading() {
+        assertNull(home(scrolling = true))
+        assertNull(home(loading = true))
+        // Holding wins even off the main page: a swipe away hasn't settled yet.
+        assertNull(home(scrolling = true, onMainPage = false))
+    }
+
+    @Test
+    fun homeSendsNoBandOffTheMainPageOrWhenNotResting() {
+        assertEquals(FreeBand.NONE, home(onMainPage = false))
+        assertEquals(FreeBand.NONE, home(resting = false))
+    }
+
+    @Test
+    fun homeSendsTheBandAtRestOnTheMainPage() {
+        assertEquals(FreeBand(700f, 1400f, 0f, 980f), home())
+    }
+
+    private fun home(
+        scrolling: Boolean = false,
+        loading: Boolean = false,
+        onMainPage: Boolean = true,
+        resting: Boolean = true,
+    ) = FreeBand.forHome(scrolling, loading, onMainPage, resting, widgetsBottom = 700f, favoritesTop = 1400f, left = 0f, right = 980f)
+
     private fun required(stage: Stage?): Stage {
         assertNotNull(stage)
         return stage!!

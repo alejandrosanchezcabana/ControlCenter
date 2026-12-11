@@ -60,6 +60,27 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         }
 
         /**
+         * The band the home screen sends now, or null to hold the last one.
+         * - **Held** while the pager is [scrolling] (the page's edges move with the finger) or [loading]
+         *   (the empty column would read as all free).
+         * - **None** off the main page, or with the app list, search or a tag open ([resting] is false).
+         */
+        fun forHome(
+            scrolling: Boolean,
+            loading: Boolean,
+            onMainPage: Boolean,
+            resting: Boolean,
+            widgetsBottom: Float,
+            favoritesTop: Float,
+            left: Float,
+            right: Float,
+        ): FreeBand? = when {
+            scrolling || loading -> null
+            onMainPage && resting -> between(widgetsBottom, favoritesTop, left, right)
+            else -> NONE
+        }
+
+        /**
          * Where the favorites start, in window pixels: the first row's offset in a list that stacks its rows
          * at the bottom, or the list's end when it has none. A scrolled list gives its top or above.
          */
