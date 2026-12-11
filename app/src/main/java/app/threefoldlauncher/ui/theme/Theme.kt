@@ -2,6 +2,7 @@ package app.threefoldlauncher.ui.theme
 
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -91,14 +92,16 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     }
     val screenHeight = screen.height().toFloat()
     val screenWide = LocalLightWallpaper.current
-    var dark by remember(bands) { mutableStateOf<Boolean?>(null) }
+    // Where it sits, as fractions of the screen's height; kept when the bands change, so new bands apply at once.
+    var place by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    val dark = place?.let { (top, bottom) -> bands.darkInk(top, bottom) }
     Box(
         modifier
             .onGloballyPositioned { coordinates ->
                 val top = coordinates.positionOnScreen().y - screen.top
-                dark = bands.darkInk(top / screenHeight, (top + coordinates.size.height) / screenHeight)
+                place = top / screenHeight to (top + coordinates.size.height) / screenHeight
             }
-            .graphicsLayer { alpha = if (dark == null) 0f else 1f },
+            .graphicsLayer { alpha = if (place == null) 0f else 1f },
     ) {
         // Always through Tone, so the content keeps its state when the ink flips.
         Tone(dark ?: screenWide, content)
@@ -116,9 +119,9 @@ fun HeaderPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         return
     }
     val plate = if (LocalLightWallpaper.current) Brand.Paper.copy(alpha = .7f) else Brand.Navy.copy(alpha = .6f)
-    // Drawn behind, inset 8dp from the screen edges, so the header's own layout doesn't move.
+    // Full width, drawn behind and inset 8dp from the screen edges, so the header's own layout doesn't move.
     Box(
-        modifier.drawBehind {
+        modifier.fillMaxWidth().drawBehind {
             val inset = 8.dp.toPx()
             drawRoundRect(plate, Offset(inset, 0f), Size(size.width - 2 * inset, size.height), CornerRadius(2.dp.toPx()))
         },

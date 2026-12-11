@@ -141,26 +141,27 @@ class WallpaperRepository(context: Context) {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         if (home) WallpaperBands.measuring = true
-        val id = withContext(Dispatchers.IO) {
-            try {
-                manager.setBitmap(bitmap, null, true, target.flags)
-            } catch (e: IOException) {
-                Log.w(TAG, "Couldn't set the wallpaper", e)
-                0
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Not allowed to set the wallpaper", e)
-                0
-            } finally {
-                bitmap.recycle()
+        val done = try {
+            val id = withContext(Dispatchers.IO) {
+                try {
+                    manager.setBitmap(bitmap, null, true, target.flags)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Couldn't set the wallpaper", e)
+                    0
+                } catch (e: SecurityException) {
+                    Log.w(TAG, "Not allowed to set the wallpaper", e)
+                    0
+                } finally {
+                    bitmap.recycle()
+                }
             }
-        }
-        val done = id != 0
-        try {
-            if (done && home) {
+            if (id != 0 && home) {
                 store.setLightStillId(if (light) id else null)
                 store.setStillBands(id, bands)
             }
+            id != 0
         } finally {
+            // Also on cancellation or an unexpected error, so the plate is never held off for good.
             if (home) WallpaperBands.measuring = false
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
