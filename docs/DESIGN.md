@@ -69,7 +69,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and they're the one place it paints a background.
 
-- **Drawn, not shipped:** each design is drawn in code, in fractions of the screen's width and height, at the panel's full resolution. The same drawing makes its thumbnail.
+- **Drawn, not shipped:** each design is drawn in code, in fractions of the screen's width, height or short side, at the panel's full resolution. The quiet designs' margin marks are the exception: they're in dp, so they stay inside the 24dp side padding on any screen. The same drawing makes its thumbnail.
 - **Quiet designs:** Horizon, Ruler and Dial, all neutral. They draw on hardware references: a horizon, a ruler's edge and a dial (on the left edge, its pointer at twelve in the margin). Flat colour, no gradients, shadows or photos. A saved choice of a design that's no longer shipped falls back to Horizon.
 - **Bold designs:** Signal (the three-panel mark, poster-sized: white on cobalt in dark mode, cobalt on pale blue in light), Scope (an oscilloscope trace over a faint graticule), Sun (a signal-orange disc over a horizon), Meter (a level meter in big dots) and Livery (three diagonal racing stripes). Each puts one large shape on the **stage** and nothing else outside it, apart from Scope's graticule at 9% ink.
   - **The stage** is the home screen's free band: below the widget row, above the favorites (or the scene line) and beside the A-Z rail, on whichever side it is, less a margin of 3% of the screen's short side. Bold shapes are sized from the short side too, so they look the same when the screen turns. `HomeScreen` measures it and sends it to the live wallpaper with `WallpaperManager.sendWallpaperCommand` (`FreeBand.COMMAND`) once it settles (never mid-swipe), and again each time the launcher resumes. Off the main page, or with the app list, search or a tag open, it sends an empty band.
@@ -80,12 +80,12 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Always readable:** launcher text is only ever light or dark, so each version keeps to one side of it. `DesignWallpaperTest` checks this.
   - **Dark versions:** the ground and the fills (tonal areas) have a relative luminance of 0.12 or less, which gives light text 4.5:1 or better.
   - **Light versions:** the ground is 0.8 or more and the fills are 0.55 or more. This usually gets Android's dark-text hint for a still wallpaper too, and the launcher covers the cases where it doesn't (see **Text colour**).
-  - **Ink:** hairlines and ticks are free to contrast in the margins, because a letter only crosses them for a pixel or two. Ruler's ticks, which are bolder, stay in the left margin (at most 4% of the screen's short side), outside the text column.
-- **Content zones:** a still design can't be told where the text is, so the quiet designs keep out of where it can be (`ContentZones`). The zones are the text column (from the 24dp side padding to the A-Z rail, between about 12% and 88% of the height, where the favorites, the scene line and the scrolled app list sit) and the search band below it.
-  - Line art crossing a zone (Horizon's line, Dial's ticks and ring) fades there to 40% of its alpha.
-  - Accents never enter a zone. Horizon's sun, Ruler's dot and Dial's pointer all sit in the left margin. `DesignWallpaperTest` checks this at 9:20, 9:16 and 4:3.
-  - The zones assume the rail is on the right; a right-to-left layout isn't mirrored yet.
+  - **Ink:** hairlines and ticks are free to contrast in the margins, because a letter only crosses them for a pixel or two. Ruler's ticks, which are bolder, stay in the left margin (at most 16dp), outside the text column.
   - **No text:** text lives in the interface, not the wallpaper.
+- **Content zones:** a still design can't be told where the text is, so the quiet designs keep out of where it can be (`ContentZones`). The zones are the text column (from the 24dp side padding to the 28dp A-Z rail, between about 12% and 88% of the height, where the favorites, the scene line and the scrolled app list sit) and the search band below it.
+  - Line art crossing a zone (Horizon's line, Dial's ticks and ring) fades there to 40% of its alpha.
+  - Accents never enter a zone. Horizon's sun, Ruler's dot and Dial's pointer all sit in the left margin. `DesignWallpaperTest` checks this at 9:20, 9:16 and 4:3, and on a large tablet.
+  - The zones assume the rail is on the right; a right-to-left layout isn't mirrored yet.
 - **Text colour:** launcher text and bar icons go dark in either of two cases, and stay light otherwise.
   - Android's hint (`HINT_SUPPORTS_DARK_TEXT`) says the home wallpaper suits dark text.
   - The home wallpaper is still a light design version the launcher set itself. When the launcher sets a still design on the home screen, it records the wallpaper id (`WallpaperStore.lightStillId`) if the version is light. `MainActivity` compares that with `getWallpaperId(FLAG_SYSTEM)`. Setting a dark version or a photo clears the id. A wallpaper set anywhere else gets a new id, so it stops matching.

@@ -1,11 +1,11 @@
 package app.threefoldlauncher.wallpaper
 
 import android.graphics.Path
-import kotlin.math.min
 
 /**
  * Where launcher text sits on any page, for the still designs, which can't be told where it is (#178).
- * In wallpaper pixels, on a [w] × [h] wallpaper, for a left-to-right layout with the A-Z rail on the right.
+ * In wallpaper pixels, on a [w] × [h] wallpaper with `dp` pixels per dp, for a left-to-right layout with the
+ * A-Z rail on the right.
  *
  * - **Text column:** from the 24dp side padding to the rail, between the clock and the search field. The
  *   favorites, the scene line and the scrolled app list all live here.
@@ -18,29 +18,26 @@ object ContentZones {
     /** Line art inside a zone keeps this share of its alpha. */
     const val FADE = .4f
 
-    /** The text column's left edge, as a share of the short side: 24dp on a 411dp-wide phone is about 5.8%. */
-    const val TEXT_START = .055f
+    /** The text column's left edge: the 24dp side padding. */
+    const val TEXT_START_DP = 24f
 
-    /** The A-Z rail's width, as a share of the short side. */
-    const val RAIL = .1f
+    /** The A-Z rail's width. */
+    const val RAIL_DP = 28f
 
-    /** Inset of the search field from the screen edges: 16dp ≈ 4% of the short side. */
-    const val SEARCH_INSET = .04f
+    /** Inset of the search field from the screen edges. */
+    const val SEARCH_INSET_DP = 16f
 
     const val COLUMN_TOP = .12f
     const val SEARCH_TOP = .88f
     const val SEARCH_BOTTOM = .97f
 
-    fun zones(w: Float, h: Float): List<Stage> {
-        val side = min(w, h)
-        return listOf(
-            Stage(side * TEXT_START, h * COLUMN_TOP, w - side * RAIL, h * SEARCH_TOP),
-            Stage(side * SEARCH_INSET, h * SEARCH_TOP, w - side * SEARCH_INSET, h * SEARCH_BOTTOM),
-        )
-    }
+    fun zones(w: Float, h: Float, dp: Float): List<Stage> = listOf(
+        Stage(TEXT_START_DP * dp, h * COLUMN_TOP, w - RAIL_DP * dp, h * SEARCH_TOP),
+        Stage(SEARCH_INSET_DP * dp, h * SEARCH_TOP, w - SEARCH_INSET_DP * dp, h * SEARCH_BOTTOM),
+    )
 
-    fun path(w: Float, h: Float): Path = Path().apply {
-        zones(w, h).forEach { addRect(it.left, it.top, it.right, it.bottom, Path.Direction.CW) }
+    fun path(w: Float, h: Float, dp: Float): Path = Path().apply {
+        zones(w, h, dp).forEach { addRect(it.left, it.top, it.right, it.bottom, Path.Direction.CW) }
     }
 }
 

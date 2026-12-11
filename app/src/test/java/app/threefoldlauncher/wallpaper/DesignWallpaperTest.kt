@@ -45,14 +45,18 @@ class DesignWallpaperTest {
     /** Regression for #178: Dial's pointer sat behind the favorites. Accents stay out of the content zones. */
     @Test
     fun accentsStayOutOfTheContentZones() {
-        val screens = listOf(1080f to 2400f, 1080f to 1920f, 1440f to 1080f, 1080f to 1440f) // 9:20, 9:16, 4:3 both ways
+        // 9:20 and 9:16 phones, 4:3 both ways, and a large tablet (800dp short side), as w, h, pixels per dp.
+        val screens = listOf(
+            Triple(1080f, 2400f, 2.625f), Triple(1080f, 1920f, 2.625f), Triple(1440f, 1080f, 2f), Triple(1080f, 1440f, 2f),
+            Triple(1600f, 2560f, 2f),
+        )
         val quiet = DesignWallpaper.entries.filterNot { it.bold }
         for (design in quiet) {
-            for ((w, h) in screens) {
-                val accents = design.accents(w, h)
+            for ((w, h, dp) in screens) {
+                val accents = design.accents(w, h, dp)
                 assertTrue("${design.name} has no accent bounds", accents.isNotEmpty())
                 for (accent in accents) {
-                    for (zone in ContentZones.zones(w, h)) {
+                    for (zone in ContentZones.zones(w, h, dp)) {
                         assertFalse("${design.name} at ${w}x$h: accent $accent crosses $zone", accent.intersects(zone))
                     }
                     assertTrue("${design.name} at ${w}x$h: accent $accent is off the screen", accent.right > 0f && accent.left < w)
@@ -63,11 +67,13 @@ class DesignWallpaperTest {
 
     @Test
     fun zonesCoverTheFavoritesAndSearch() {
-        val (column, search) = ContentZones.zones(1080f, 2400f)
+        val (column, search) = ContentZones.zones(1080f, 2400f, 2.625f)
         // A favorite row in the lower half, just right of the side padding, and the search field.
         assertTrue(Stage(70f, 1700f, 500f, 1760f).intersects(column))
         assertTrue(Stage(60f, 2150f, 1020f, 2250f).intersects(search))
         assertFalse(Stage(0f, 1700f, 50f, 1760f).intersects(column))
+        // On a tablet the padding is still 24dp, not a share of the screen.
+        assertTrue(Stage(50f, 1700f, 60f, 1760f).intersects(ContentZones.zones(1600f, 2560f, 2f)[0]))
     }
 
     @Test

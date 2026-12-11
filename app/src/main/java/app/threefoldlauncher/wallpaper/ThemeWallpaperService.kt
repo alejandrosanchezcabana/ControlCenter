@@ -121,7 +121,7 @@ class ThemeWallpaperService : WallpaperService() {
                 // A band from the other orientation doesn't fit; the typical one stands in until the
                 // launcher's new band and the resized surface both arrive, in either order.
                 val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                current.draw(canvas, width, height, night, band?.takeIf { it.fits(width, height) }, rtl)
+                current.draw(canvas, width, height, night, resources.displayMetrics.density, band?.takeIf { it.fits(width, height) }, rtl)
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }

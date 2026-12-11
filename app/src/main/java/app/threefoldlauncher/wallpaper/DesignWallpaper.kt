@@ -30,8 +30,9 @@ class Palette(val ground: Int, val ink: Int, vararg val fills: Int)
 /**
  * The bundled wallpapers. Each has a [dark] and a [light] version, so it can follow the system theme.
  * Each is drawn in code at whatever size it's asked for, so it's sharp at the phone's full resolution,
- * and the same drawing serves as its own thumbnail. All sizes are fractions of the width [Pen.w] or
- * height [Pen.h], or of the short side [Pen.side] for bold designs, never pixels.
+ * and the same drawing serves as its own thumbnail. Sizes are fractions of the width [Pen.w], height [Pen.h]
+ * or short side [Pen.side] (all bold shapes use the short side), never pixels. The one exception is the
+ * quiet designs' margin marks, which are in dp ([Pen.dp]) so they fit the launcher's 24dp side padding.
  *
  * [bold] designs put one big shape in the home screen's free band ([FreeBand]) and draw nothing else
  * outside it except a faint texture. They only make sense as the live wallpaper, which the launcher
@@ -52,11 +53,11 @@ enum class DesignWallpaper(
             val y = h * HORIZON_Y
             lineArt { line(0f, y, w, y, p.ink.withAlpha(.35f), w / 350) }
             // A red sun setting at the left edge: in the margin, clear of the favorites and the A-Z rail.
-            canvas.withClip(0f, 0f, w, y) { dot(0f, y, side * SUN_R, RED) }
+            canvas.withClip(0f, 0f, w, y) { dot(0f, y, SUN_R * dp, RED) }
         }
 
-        override fun accents(w: Float, h: Float): List<Stage> {
-            val r = min(w, h) * SUN_R
+        override fun accents(w: Float, h: Float, dp: Float): List<Stage> {
+            val r = SUN_R * dp
             return listOf(Stage(-r, h * HORIZON_Y - r, r, h * HORIZON_Y))
         }
     },
@@ -66,33 +67,30 @@ enum class DesignWallpaper(
         light = Palette(0xFFEEEBE3.toInt(), 0xFF282828.toInt()),
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
-            // Millimetre ticks down the left margin, short of the text column (24dp ≈ 6% of the short side).
+            // Millimetre ticks down the left margin, short of the text column's 24dp padding.
             val top = h * RULER_TOP
             val step = h * RULER_STEP
             val stroke = side / 400
             lineArt {
                 for (i in 0..100) {
-                    val length = side * when {
-                        i % 10 == 0 -> .04f
-                        i % 5 == 0 -> .028f
-                        else -> .016f
+                    val length = dp * when {
+                        i % 10 == 0 -> 16f
+                        i % 5 == 0 -> 11.5f
+                        else -> 6.5f
                     }
                     line(0f, top + i * step, length, top + i * step, p.ink.withAlpha(if (i % 10 == 0) .6f else .35f), stroke)
                 }
             }
-            val (x, y, r) = rulerDot(w, h)
+            val (x, y, r) = rulerDot(h, dp)
             dot(x, y, r, RED)
         }
 
-        override fun accents(w: Float, h: Float): List<Stage> {
-            val (x, y, r) = rulerDot(w, h)
+        override fun accents(w: Float, h: Float, dp: Float): List<Stage> {
+            val (x, y, r) = rulerDot(h, dp)
             return listOf(Stage(x - r, y - r, x + r, y + r))
         }
 
-        private fun rulerDot(w: Float, h: Float): Triple<Float, Float, Float> {
-            val side = min(w, h)
-            return Triple(side * .02f, h * RULER_TOP + 62.5f * h * RULER_STEP, side * .008f)
-        }
+        private fun rulerDot(h: Float, dp: Float) = Triple(8 * dp, h * RULER_TOP + 62.5f * h * RULER_STEP, 3.3f * dp)
     },
 
     /**
@@ -105,7 +103,7 @@ enum class DesignWallpaper(
         light = Palette(0xFFEDEBE6.toInt(), 0xFF2A2A2A.toInt(), 0xFFE0DDD6.toInt()),
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
-            val cx = side * DIAL_X
+            val cx = DIAL_X * dp
             val cy = h * DIAL_Y
             val radius = side * DIAL_R
             val stroke = side / 300
@@ -123,19 +121,18 @@ enum class DesignWallpaper(
             }
             dot(cx, cy, radius * .78f, p.fills[0])
             lineArt { ring(cx, cy, radius * .78f, p.ink.withAlpha(.08f), stroke) }
-            val pointer = dialPointer(w, h)
+            val pointer = dialPointer(w, h, dp)
             rect(pointer.left, pointer.top, pointer.right, pointer.bottom, ORANGE)
         }
 
-        override fun accents(w: Float, h: Float): List<Stage> = listOf(dialPointer(w, h))
+        override fun accents(w: Float, h: Float, dp: Float): List<Stage> = listOf(dialPointer(w, h, dp))
 
         /** The pointer, straight up from the hub, as a rectangle (it's a butt-ended stroke). */
-        private fun dialPointer(w: Float, h: Float): Stage {
-            val side = min(w, h)
-            val cx = side * DIAL_X
+        private fun dialPointer(w: Float, h: Float, dp: Float): Stage {
+            val cx = DIAL_X * dp
             val cy = h * DIAL_Y
-            val radius = side * DIAL_R
-            val half = side / 140
+            val radius = min(w, h) * DIAL_R
+            val half = 3 * dp
             return Stage(cx - half, cy - radius * .7f, cx + half, cy - radius * .3f)
         }
     },
@@ -275,31 +272,31 @@ enum class DesignWallpaper(
     protected abstract fun Pen.paint(p: Palette, band: FreeBand)
 
     /**
-     * Bounds of the design's accent marks on a [w] × [h] wallpaper, for the quiet designs. Accents stay
-     * out of the content zones ([ContentZones]) entirely; `DesignWallpaperTest` checks this.
+     * Bounds of the design's accent marks on a [w] × [h] wallpaper with [dp] pixels per dp, for the quiet
+     * designs. Accents stay out of the content zones ([ContentZones]) entirely; `DesignWallpaperTest` checks this.
      */
-    open fun accents(w: Float, h: Float): List<Stage> = emptyList()
+    open fun accents(w: Float, h: Float, dp: Float): List<Stage> = emptyList()
 
     fun palette(night: Boolean): Palette = if (night) dark else light
 
     /**
      * Draws the whole wallpaper, background included, filling [width] × [height], in its [night] or day version.
      * Bold designs fit their shape to [band], or to a typical one when it isn't known (thumbnails, previews),
-     * beside the rail's side for [rtl].
+     * beside the rail's side for [rtl]. [dp] is pixels per dp on this drawing (the screen's density,
+     * scaled down for a thumbnail), for the marks that must stay inside the launcher's side padding.
      */
-    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, band: FreeBand? = null, rtl: Boolean = false) {
+    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, dp: Float, band: FreeBand? = null, rtl: Boolean = false) {
         val p = palette(night)
         canvas.drawColor(p.ground)
-        Pen(canvas, width, height).paint(p, band ?: FreeBand.typical(width, height, rtl))
+        Pen(canvas, width, height, dp).paint(p, band ?: FreeBand.typical(width, height, rtl))
     }
 
-    /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
     /**
      * Draws line art: at full strength outside the content zones ([ContentZones]), and at
      * [ContentZones.FADE] of its alpha inside them, where it would cross letters.
      */
     protected fun Pen.lineArt(draw: Pen.() -> Unit) {
-        val zones = ContentZones.path(w, h)
+        val zones = ContentZones.path(w, h, dp)
         canvas.save()
         canvas.clipOutPath(zones)
         draw()
@@ -311,6 +308,7 @@ enum class DesignWallpaper(
         }
     }
 
+    /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
     protected inline fun Pen.onStage(band: FreeBand, draw: (Stage) -> Unit) {
         val stage = band.stage(w, h) ?: return
         canvas.withClip(stage.left, stage.top, stage.right, stage.bottom) { draw(stage) }
@@ -321,12 +319,13 @@ enum class DesignWallpaper(
         val ORANGE = 0xFFF26B1D.toInt()
 
         const val HORIZON_Y = .7f
-        const val SUN_R = .04f
+        /** Margin marks are in dp, so they stay inside the 24dp side padding on any screen. */
+        const val SUN_R = 16f
         const val RULER_TOP = .42f
         const val RULER_STEP = .005f
 
-        /** Dial: hub in the middle of the left margin, a little below the middle, and its radius (short side). */
-        const val DIAL_X = .027f
+        /** Dial: hub in the middle of the left margin (dp), a little below the middle, and its radius (short side). */
+        const val DIAL_X = 11f
         const val DIAL_Y = .62f
         const val DIAL_R = .46f
 
@@ -341,8 +340,8 @@ enum class DesignWallpaper(
     }
 }
 
-/** Small drawing helpers over a canvas of size [w] × [h]. */
-class Pen(val canvas: Canvas, val w: Float, val h: Float) {
+/** Small drawing helpers over a canvas of size [w] × [h], with [dp] pixels per dp. */
+class Pen(val canvas: Canvas, val w: Float, val h: Float, val dp: Float) {
     /** The short side: bold designs size their shapes from it, so they keep their size when the screen turns. */
     val side: Float = min(w, h)
 
