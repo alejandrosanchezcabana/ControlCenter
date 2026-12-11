@@ -39,7 +39,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - The palette is defined in `res/values/colors.xml`, and in code as `Brand` (`ui/theme/BrandColors.kt`; `IndustrialRed` is `Brand.Red`).
 - **One scheme, never the wallpaper's.** `brandColorScheme` sets every Material colour role, in a light scheme (navy ink, paper surfaces) for light wallpapers and a dark one (paper ink, navy surfaces) for dark ones. Every look uses it; the wallpaper only decides light or dark. There is no dynamic (Material You) colour.
   - `primary` is the red: the main action, selected radios, focused fields.
-  - `secondary`, `tertiary` and their containers are ink: a selected chip is ink-filled with paper text.
+  - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a selected chip, a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
   - `error` is the red too, kept for destructive confirmations.
   - `surfaceContainer` roles are navy or paper tones, so sheets, menus and dialogs never take a wallpaper tint.
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.

@@ -35,12 +35,13 @@ class BrandColorsTest {
     }
 
     @Test
-    fun `red is the one accent, and selected chips are ink with paper text`() {
+    fun `red is the one accent, and ink and paper are the rest`() {
         listOf(true, false).forEach { light ->
             val scheme = brandColorScheme(light)
             assertEquals(Brand.Red, scheme.primary)
             assertEquals(Brand.Red, scheme.error)
-            assertEquals(scheme.onSurface, scheme.secondaryContainer)
+            assertEquals(scheme.onSurface, scheme.secondary)
+            assertEquals(scheme.onSurface, scheme.onSecondaryContainer)
             assertEquals(Color.Transparent, scheme.background)
             assertEquals(Color.Transparent, scheme.surface)
         }

@@ -17,7 +17,8 @@ object Brand {
  * on navy (dark).
  *
  * - `primary`: the one main action, selected radios, focused fields.
- * - `secondary`/`tertiary` and their containers: ink, for selected chips (ink-filled, paper text).
+ * - `secondary`/`tertiary`: ink. Their containers are a muted ink tone (selected chips, a slider's
+ *   unfilled track, the time picker's period), so they never outweigh the red.
  * - `error`: destructive confirmations only.
  * - `background`/`surface`: transparent, as the launcher draws no background of its own.
  * - `surfaceContainer*`: sheets, menus and dialogs, in navy or paper tones.
@@ -36,8 +37,8 @@ private val DARK = ColorScheme(
     inversePrimary = Brand.Red,
     secondary = DARK_INK,
     onSecondary = Brand.Navy,
-    secondaryContainer = DARK_INK,
-    onSecondaryContainer = Brand.Navy,
+    secondaryContainer = Color(0xFF2C3347),
+    onSecondaryContainer = Brand.Paper,
     tertiary = DARK_INK,
     onTertiary = Brand.Navy,
     tertiaryContainer = Color(0xFF2C3347),
@@ -87,8 +88,8 @@ private val LIGHT = ColorScheme(
     inversePrimary = Brand.Red,
     secondary = LIGHT_INK,
     onSecondary = Brand.Paper,
-    secondaryContainer = LIGHT_INK,
-    onSecondaryContainer = Brand.Paper,
+    secondaryContainer = Color(0xFFDDDFE4),
+    onSecondaryContainer = Brand.Navy,
     tertiary = LIGHT_INK,
     onTertiary = Brand.Paper,
     tertiaryContainer = Color(0xFFDDDFE4),
