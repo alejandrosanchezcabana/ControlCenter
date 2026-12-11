@@ -117,8 +117,8 @@ enum class DesignWallpaper(
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
             // The icon's proportions: panels a quarter as wide as the centre one is tall, sides 0.69 of it,
             // half a panel apart, corners 3/8 of a panel, and a dot 0.55 panels across under the centre.
-            val full = min(s.height / 1.3f, w * .45f)
-            val withSides = full >= w * .2f && s.width >= full * 1.6f
+            val full = min(s.height / 1.3f, side * .45f)
+            val withSides = full >= side * .2f && s.width >= full * 1.6f
             val tall = if (withSides) full else min(full, s.width * 2f)
             val panel = tall / 4
             val dotR = panel * .275f
@@ -146,10 +146,10 @@ enum class DesignWallpaper(
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) {
             // The texture crosses text, so it stays at 9%, the one exception to drawing only on the stage.
-            val pitch = w * .1f
+            val pitch = side * .1f
             val grid = p.ink.withAlpha(.09f)
-            for (i in 0..(w / pitch).toInt()) line(i * pitch, 0f, i * pitch, h, grid, w / 400)
-            for (i in 0..(h / pitch).toInt()) line(0f, i * pitch, w, i * pitch, grid, w / 400)
+            for (i in 0..(w / pitch).toInt()) line(i * pitch, 0f, i * pitch, h, grid, side / 400)
+            for (i in 0..(h / pitch).toInt()) line(0f, i * pitch, w, i * pitch, grid, side / 400)
             onStage(band) { s ->
                 // Points across the stage (0–1) and heights (−1 up to 1 down) from the centre line.
                 val amp = s.height * .45f
@@ -165,7 +165,7 @@ enum class DesignWallpaper(
                     }
                     lineTo(s.right, s.centerY)
                 }
-                stroke(trace, p.ink, w / 120)
+                stroke(trace, p.ink, side / 120)
             }
         }
     },
@@ -179,7 +179,7 @@ enum class DesignWallpaper(
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
             val r = s.width * .46f
-            val stroke = w / 360
+            val stroke = side / 360
             // Inside the stage's clip, so the whole stroke shows.
             val horizon = s.bottom - stroke / 2
             // Most of the disc shows when there's room; as the favorites rise it sinks behind the horizon.
@@ -197,7 +197,7 @@ enum class DesignWallpaper(
         bold = true,
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
-            val pitch = min(w * .067f, s.width / LEVELS.size)
+            val pitch = min(side * .067f, s.width / LEVELS.size)
             // Rows go from the top as the band shrinks, so every column gets shorter by the same amount.
             val rows = floor(s.height / pitch).toInt().coerceIn(1, METER_ROWS)
             val left = s.centerX - pitch * LEVELS.size / 2
@@ -226,8 +226,8 @@ enum class DesignWallpaper(
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
             val slate = if (p === light) 0xFF9AA6C4.toInt() else 0xFF3B4A7A.toInt()
-            val stripes = if (s.height >= w * .4f) listOf(p.ink, RED, slate) else listOf(p.ink, RED)
-            val thick = min(w * .083f, s.height * .14f)
+            val stripes = if (s.height >= side * .4f) listOf(p.ink, RED, slate) else listOf(p.ink, RED)
+            val thick = min(side * .083f, s.height * .14f)
             val pitch = thick * 1.4f
             canvas.withRotation(-16f, s.centerX, s.centerY) {
                 val first = s.centerY - pitch * (stripes.size - 1) / 2
@@ -275,6 +275,9 @@ enum class DesignWallpaper(
 
 /** Small drawing helpers over a canvas of size [w] × [h]. */
 class Pen(val canvas: Canvas, val w: Float, val h: Float) {
+    /** The short side: bold designs size their shapes from it, so they keep their size when the screen turns. */
+    val side: Float = min(w, h)
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** [this] colour with its alpha replaced by [alpha] (0–1). */
