@@ -50,7 +50,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   | Quiet | `QuietButton`, ink at 85% | Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
   | Destructive | `DestructiveButton`, `error` (red), only in the confirmation dialog | Delete when confirming a scene's deletion, Replace when confirming a settings import |
 
-  A Delete always asks first, and only the confirming button is red. Selected chips are ink-filled with paper text (`inverseSurface`), not red.
+  A Delete always asks first, and only the confirming button is red. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 

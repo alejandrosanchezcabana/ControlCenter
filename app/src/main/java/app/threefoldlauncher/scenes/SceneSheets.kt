@@ -524,7 +524,7 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
                             selected = day.value in days,
                             onClick = { days = if (day.value in days) days - day.value else days + day.value },
                             label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-                            // Selected days are ink-filled with paper text: a choice, not the red signal.
+                            // Selected days are filled with the ink colour, text in the surface colour: a choice, not the red signal.
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.inverseSurface,
                                 selectedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
