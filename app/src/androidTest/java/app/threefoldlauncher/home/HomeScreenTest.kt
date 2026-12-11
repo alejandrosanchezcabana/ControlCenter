@@ -35,7 +35,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -452,11 +451,6 @@ class HomeScreenTest {
             it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
         }
         longPress(changeStyle)
-        // On a small screen the sheet opens half way, with the wallpaper row below the fold.
-        val serif = item(string(R.string.look_serif))
-        waitFor(serif)
-        compose.onAllNodes(serif).onFirst().performTouchInput { swipeUp() }
-        compose.waitForIdle()
         val followTheme = item(string(R.string.wallpaper_follow_theme))
         val homeScreen = item(string(R.string.wallpaper_target_home))
 
@@ -472,11 +466,14 @@ class HomeScreenTest {
     }
 
     /**
-     * Scrolls the wallpaper row to [design] (on a narrow screen it isn't composed until then), then taps it
-     * until its menu, recognised by [shows], opens: a tap while the sheet still moves can miss.
+     * Scrolls the sheet to the wallpaper row and the row to [design]: on a small screen the row is below the
+     * fold, and a tile off to the side isn't composed. Then taps it until its menu, recognised by [shows],
+     * opens: a tap while the sheet still moves can miss.
      */
     private fun openMenu(design: DesignWallpaper, shows: SemanticsMatcher) {
-        compose.onNode(hasTestTag(TestTags.WALLPAPER_ROW)).performScrollToKey(design.name)
+        val row = hasTestTag(TestTags.WALLPAPER_ROW)
+        waitFor(row)
+        compose.onNode(row).performScrollTo().performScrollToKey(design.name)
         val tile = item(string(design.label))
         waitFor(tile)
         repeat(MENU_TRIES) {

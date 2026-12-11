@@ -52,8 +52,13 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
         /** A band with no room, for when the favorites, search or another page cover the screen. */
         val NONE = FreeBand(0f, 0f, 0f, 0f)
 
-        /** Roughly where the band is with a short widget row and a few favorites: used for thumbnails and previews. */
-        fun typical(w: Float, h: Float) = FreeBand(top = h * .3f, bottom = h * .6f, left = 0f, right = w * .9f)
+        /**
+         * Roughly where the band is with a short widget row and a few favorites, beside a rail on the right,
+         * or on the left when [rtl]: used for thumbnails and previews, and until the launcher sends one.
+         */
+        fun typical(w: Float, h: Float, rtl: Boolean = false) =
+            if (rtl) FreeBand(top = h * .3f, bottom = h * .6f, left = w * .1f, right = w)
+            else FreeBand(top = h * .3f, bottom = h * .6f, left = 0f, right = w * .9f)
 
         /** The band in a command's extras, or null if they don't hold one. */
         fun from(extras: Bundle?): FreeBand? {

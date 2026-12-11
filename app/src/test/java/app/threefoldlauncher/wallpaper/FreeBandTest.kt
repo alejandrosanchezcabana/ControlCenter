@@ -58,6 +58,14 @@ class FreeBandTest {
     }
 
     @Test
+    fun typicalBandMirrorsForRightToLeft() {
+        val ltr = FreeBand.typical(w, h)
+        val rtl = FreeBand.typical(w, h, rtl = true)
+        assertEquals(w - ltr.right, rtl.left, 0f)
+        assertEquals(w, rtl.right, 0f)
+    }
+
+    @Test
     fun marginsFollowTheShortSide() {
         // Turned sideways, the same band keeps the same stage.
         val band = FreeBand(top = 100f, bottom = 900f, left = 0f, right = 1800f)

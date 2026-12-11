@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.SurfaceHolder
+import android.view.View
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -119,7 +120,8 @@ class ThemeWallpaperService : WallpaperService() {
                 val height = frame.height().toFloat()
                 // A band from the other orientation doesn't fit; the typical one stands in until the
                 // launcher's new band and the resized surface both arrive, in either order.
-                current.draw(canvas, width, height, night, band?.takeIf { it.fits(width, height) })
+                val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                current.draw(canvas, width, height, night, band?.takeIf { it.fits(width, height) }, rtl)
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }

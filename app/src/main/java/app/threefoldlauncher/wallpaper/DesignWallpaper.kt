@@ -245,12 +245,13 @@ enum class DesignWallpaper(
 
     /**
      * Draws the whole wallpaper, background included, filling [width] × [height], in its [night] or day version.
-     * Bold designs fit their shape to [band], or to a typical one when it isn't known (thumbnails, previews).
+     * Bold designs fit their shape to [band], or to a typical one when it isn't known (thumbnails, previews),
+     * beside the rail's side for [rtl].
      */
-    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, band: FreeBand? = null) {
+    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, band: FreeBand? = null, rtl: Boolean = false) {
         val p = palette(night)
         canvas.drawColor(p.ground)
-        Pen(canvas, width, height).paint(p, band ?: FreeBand.typical(width, height))
+        Pen(canvas, width, height).paint(p, band ?: FreeBand.typical(width, height, rtl))
     }
 
     /** Runs [draw] clipped to [band]'s stage; draws nothing if the band is too small for a shape. */
