@@ -11,8 +11,8 @@ import kotlin.math.pow
  * the stretch it sits on (#177). One wallpaper picture can be white at the top and near-black at the bottom,
  * which a single light/dark choice for the whole screen can't serve.
  *
- * The picture is cut into [BANDS] horizontal bands across the text column (the side padding to the rail,
- * as [ContentZones] has it). Each band keeps its darkest and lightest relative luminance ([min], [max]), from a downscaled copy,
+ * The picture is cut into [BANDS] horizontal bands from the side padding ([ContentZones]) to the right edge:
+ * the text column and the A-Z rail, which both pick their ink from them. Each band keeps its darkest and lightest relative luminance ([min], [max]), from a downscaled copy,
  * so fine detail averages out but a dark half of a band still counts.
  */
 class WallpaperBands(val min: FloatArray, val max: FloatArray) {
@@ -43,6 +43,13 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
     companion object {
         const val BANDS = 32
 
+        /**
+         * True while the launcher is setting a still on the home screen and hasn't stored its bands yet.
+         * Android reports the new wallpaper first, so the home screen holds off the plate meanwhile.
+         */
+        @Volatile
+        var measuring = false
+
         /** The brand's ink colours' relative luminance: navy `#0B1020` and paper `#F2F2F2`. */
         const val DARK_INK = .0055
         const val LIGHT_INK = .888
@@ -60,7 +67,7 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
          */
         fun measure(argb: IntArray, width: Int, height: Int, dp: Float): WallpaperBands {
             val left = (ContentZones.TEXT_START_DP * dp).toInt().coerceIn(0, width - 1)
-            val right = (width - ContentZones.RAIL_DP * dp).toInt().coerceIn(left + 1, width)
+            val right = width
             val mins = FloatArray(BANDS) { 1f }
             val maxes = FloatArray(BANDS)
             for (y in 0 until height) {

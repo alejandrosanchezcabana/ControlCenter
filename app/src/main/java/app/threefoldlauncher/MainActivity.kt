@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -57,6 +58,9 @@ class MainActivity : ComponentActivity() {
     private var lightStillId: Int? = null
     private var stillBands: Pair<Int, WallpaperBands>? = null
 
+    /** Whether the stored bands have been read yet; until then the plate isn't decided. */
+    private var bandsLoaded = false
+
     /** The home wallpaper's bands, while it's still the one the launcher set and measured. */
     private var bands by mutableStateOf<WallpaperBands?>(null)
 
@@ -93,6 +97,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             WallpaperStore(this@MainActivity).stillBands.collect {
                 stillBands = it
+                bandsLoaded = true
                 updateTextColour()
             }
         }
@@ -141,12 +146,17 @@ class MainActivity : ComponentActivity() {
         val measured = stillBands?.takeIf { id != null && it.first == id }?.second
         bands = measured
         val ownLive = wallpaperManager.wallpaperInfo?.component == ComponentName(this, ThemeWallpaperService::class.java)
-        headerPlate = measured == null && !ownLive
+        // Not before the stored bands are read, nor while the launcher is setting a still it measures; and not
+        // on a light design it set before bands were stored, which keeps to one side of the text anyway.
+        headerPlate = bandsLoaded && !WallpaperBands.measuring && measured == null && !ownLive && !ownLight
         val transparent = android.graphics.Color.TRANSPARENT
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
+        // The bands fit the portrait picture; in landscape the bars follow the screen-wide choice.
+        val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        val barBands = measured?.takeIf { portrait }
         enableEdgeToEdge(
-            statusBarStyle = style(measured?.darkInk(0f, BAR_SHARE) ?: light),
-            navigationBarStyle = style(measured?.darkInk(1f - BAR_SHARE, 1f) ?: light),
+            statusBarStyle = style(barBands?.darkInk(0f, BAR_SHARE) ?: light),
+            navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),
         )
     }
 

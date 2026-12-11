@@ -140,6 +140,7 @@ class WallpaperRepository(context: Context) {
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
+        if (home) WallpaperBands.measuring = true
         val id = withContext(Dispatchers.IO) {
             try {
                 manager.setBitmap(bitmap, null, true, target.flags)
@@ -154,9 +155,13 @@ class WallpaperRepository(context: Context) {
             }
         }
         val done = id != 0
-        if (done && home) {
-            store.setLightStillId(if (light) id else null)
-            store.setStillBands(id, bands)
+        try {
+            if (done && home) {
+                store.setLightStillId(if (light) id else null)
+                store.setStillBands(id, bands)
+            }
+        } finally {
+            if (home) WallpaperBands.measuring = false
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done

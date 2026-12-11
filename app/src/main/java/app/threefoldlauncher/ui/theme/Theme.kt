@@ -1,9 +1,7 @@
 package app.threefoldlauncher.ui.theme
 
-import androidx.compose.foundation.background
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -13,9 +11,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,23 +71,34 @@ private fun Tone(light: Boolean, content: @Composable () -> Unit) {
 /**
  * Gives [content] the ink that reads on the stretch of wallpaper it covers, when the launcher knows the
  * wallpaper's [WallpaperBands]: dark on a light stretch, light on a dark one, whatever the rest of the
- * screen gets (#177). Otherwise, or until it has been placed, it keeps the screen-wide choice.
+ * screen gets (#177). Otherwise it keeps the screen-wide choice.
+ *
+ * Positions are on the screen, not the window, so split screen maps right. The bands were measured on the
+ * portrait picture, so a landscape screen, which shows another crop of it, keeps the screen-wide choice.
+ * A newly composed piece (a row scrolling in) only learns where it is once placed, so it stays invisible
+ * for that one frame rather than flash the wrong ink.
  */
 @Composable
 fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val bands = LocalWallpaperBands.current
-    val screenHeight = LocalWindowInfo.current.containerSize.height
-    if (bands == null || screenHeight <= 0) {
+    val context = LocalContext.current
+    val screen = remember(context, LocalConfiguration.current) {
+        context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds
+    }
+    if (bands == null || screen == null || screen.height() <= screen.width()) {
         Box(modifier) { content() }
         return
     }
+    val screenHeight = screen.height().toFloat()
     val screenWide = LocalLightWallpaper.current
     var dark by remember(bands) { mutableStateOf<Boolean?>(null) }
     Box(
-        modifier.onGloballyPositioned { coordinates ->
-            val top = coordinates.positionInWindow().y
-            dark = bands.darkInk(top / screenHeight, (top + coordinates.size.height) / screenHeight)
-        },
+        modifier
+            .onGloballyPositioned { coordinates ->
+                val top = coordinates.positionOnScreen().y - screen.top
+                dark = bands.darkInk(top / screenHeight, (top + coordinates.size.height) / screenHeight)
+            }
+            .graphicsLayer { alpha = if (dark == null) 0f else 1f },
     ) {
         // Always through Tone, so the content keeps its state when the ink flips.
         Tone(dark ?: screenWide, content)
@@ -101,5 +116,11 @@ fun HeaderPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         return
     }
     val plate = if (LocalLightWallpaper.current) Brand.Paper.copy(alpha = .7f) else Brand.Navy.copy(alpha = .6f)
-    Box(modifier.padding(horizontal = 8.dp).background(plate, RoundedCornerShape(2.dp))) { content() }
+    // Drawn behind, inset 8dp from the screen edges, so the header's own layout doesn't move.
+    Box(
+        modifier.drawBehind {
+            val inset = 8.dp.toPx()
+            drawRoundRect(plate, Offset(inset, 0f), Size(size.width - 2 * inset, size.height), CornerRadius(2.dp.toPx()))
+        },
+    ) { content() }
 }
