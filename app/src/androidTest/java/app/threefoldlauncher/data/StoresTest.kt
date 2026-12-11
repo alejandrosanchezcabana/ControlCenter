@@ -17,6 +17,7 @@ import app.threefoldlauncher.style.StyleStore
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
 import app.threefoldlauncher.widgets.AddTarget
 import app.threefoldlauncher.widgets.CellWidth
@@ -124,7 +125,7 @@ class StoresTest {
     }
 
     @Test
-    fun wallpaperDesignAndLightIdRoundTrip() = runTest {
+    fun wallpaperDesignLightIdAndBandsRoundTrip() = runTest {
         val store = WallpaperStore(context)
         assertEquals(DesignWallpaper.Horizon, store.themeDesign.first())
         assertNull(store.lightStillId.first())
@@ -137,6 +138,16 @@ class StoresTest {
 
         store.setLightStillId(null)
         assertNull(store.lightStillId.first())
+
+        assertNull(store.stillBands.first())
+        val pixels = IntArray(54 * 120) { if (it / 54 < 60) 0xFFFFFFFF.toInt() else 0xFF101010.toInt() }
+        val bands = WallpaperBands.measure(pixels, 54, 120, 54f / 411)
+        store.setStillBands(7, bands)
+        val saved = WallpaperStore(context).stillBands.first()
+        assertEquals(7, saved?.first)
+        assertEquals(bands.encode(), saved?.second?.encode())
+        store.setStillBands(8, null)
+        assertNull(store.stillBands.first())
     }
 
     @Test

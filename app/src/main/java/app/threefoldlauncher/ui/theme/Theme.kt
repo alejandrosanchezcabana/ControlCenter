@@ -1,13 +1,36 @@
 package app.threefoldlauncher.ui.theme
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import app.threefoldlauncher.wallpaper.WallpaperBands
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /** True when the home wallpaper is light enough for dark text, so the launcher uses its light scheme. */
 val LocalLightWallpaper = staticCompositionLocalOf { false }
+
+/** How light the home wallpaper is down the screen, when the launcher set it and knows; see [Inked]. */
+val LocalWallpaperBands = staticCompositionLocalOf<WallpaperBands?> { null }
+
+/**
+ * True when the launcher can't see the home wallpaper (set elsewhere, and not its own live one), so the
+ * clock header sits on a plate ([HeaderPlate]) in case the picture is light in one place and dark in another.
+ */
+val LocalHeaderPlate = staticCompositionLocalOf { false }
 
 /**
  * Wallpaper-first theme: the launcher draws no background of its own. Colours are the brand's
@@ -15,14 +38,68 @@ val LocalLightWallpaper = staticCompositionLocalOf { false }
  * the wallpaper is light.
  */
 @Composable
-fun ThreefoldTheme(lightWallpaper: Boolean = false, content: @Composable () -> Unit) {
-    val colors = brandColorScheme(light = lightWallpaper)
+fun ThreefoldTheme(
+    lightWallpaper: Boolean = false,
+    bands: WallpaperBands? = null,
+    headerPlate: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalWallpaperBands provides bands, LocalHeaderPlate provides headerPlate) {
+        Tone(lightWallpaper, content)
+    }
+}
+
+/** The brand scheme in its light or dark version, with the content colour to match. */
+@Composable
+private fun Tone(light: Boolean, content: @Composable () -> Unit) {
+    val colors = brandColorScheme(light)
+    // Typography and shapes carry over from any theme above.
     MaterialTheme(colorScheme = colors) {
         // No Surface draws behind the launcher, so set the content color here.
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,
-            LocalLightWallpaper provides lightWallpaper,
+            LocalLightWallpaper provides light,
             content = content,
         )
     }
+}
+
+/**
+ * Gives [content] the ink that reads on the stretch of wallpaper it covers, when the launcher knows the
+ * wallpaper's [WallpaperBands]: dark on a light stretch, light on a dark one, whatever the rest of the
+ * screen gets (#177). Otherwise, or until it has been placed, it keeps the screen-wide choice.
+ */
+@Composable
+fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val bands = LocalWallpaperBands.current
+    val screenHeight = LocalWindowInfo.current.containerSize.height
+    if (bands == null || screenHeight <= 0) {
+        Box(modifier) { content() }
+        return
+    }
+    val screenWide = LocalLightWallpaper.current
+    var dark by remember(bands) { mutableStateOf<Boolean?>(null) }
+    Box(
+        modifier.onGloballyPositioned { coordinates ->
+            val top = coordinates.positionInWindow().y
+            dark = bands.darkInk(top / screenHeight, (top + coordinates.size.height) / screenHeight)
+        },
+    ) {
+        // Always through Tone, so the content keeps its state when the ink flips.
+        Tone(dark ?: screenWide, content)
+    }
+}
+
+/**
+ * A plate behind [content] (the clock header) when [LocalHeaderPlate] says the wallpaper is unknown: brand
+ * navy at 60% under light text, paper at 70% under dark. The one exception to Wallpaper first (DESIGN.md).
+ */
+@Composable
+fun HeaderPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (!LocalHeaderPlate.current) {
+        Box(modifier) { content() }
+        return
+    }
+    val plate = if (LocalLightWallpaper.current) Brand.Paper.copy(alpha = .7f) else Brand.Navy.copy(alpha = .6f)
+    Box(modifier.padding(horizontal = 8.dp).background(plate, RoundedCornerShape(2.dp))) { content() }
 }

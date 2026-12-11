@@ -16,6 +16,7 @@ import android.util.Log
 import android.view.Display
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -137,6 +138,8 @@ class WallpaperRepository(context: Context) {
      * version (see [WallpaperStore.lightStillId]). Returns whether it worked.
      */
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
+        val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
+        val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         val id = withContext(Dispatchers.IO) {
             try {
                 manager.setBitmap(bitmap, null, true, target.flags)
@@ -151,11 +154,23 @@ class WallpaperRepository(context: Context) {
             }
         }
         val done = id != 0
-        if (done && target.flags and WallpaperManager.FLAG_SYSTEM != 0) {
+        if (done && home) {
             store.setLightStillId(if (light) id else null)
+            store.setStillBands(id, bands)
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
+    }
+
+    /** How light [bitmap] (screen-sized) is down its text column, from a small copy. */
+    private fun measure(bitmap: Bitmap): WallpaperBands {
+        val width = BANDS_WIDTH
+        val height = (bitmap.height.toLong() * width / bitmap.width).toInt().coerceAtLeast(1)
+        val small = bitmap.scale(width, height)
+        val pixels = IntArray(width * height)
+        small.getPixels(pixels, 0, width, 0, 0, width, height)
+        if (small !== bitmap) small.recycle()
+        return WallpaperBands.measure(pixels, width, height, density() * width / bitmap.width)
     }
 
     private fun toast(text: String) {
@@ -197,5 +212,8 @@ class WallpaperRepository(context: Context) {
 
     private companion object {
         const val TAG = "WallpaperRepository"
+
+        /** Width of the copy a wallpaper's bands are measured on: plenty for 32 bands, and fast. */
+        const val BANDS_WIDTH = 108
     }
 }

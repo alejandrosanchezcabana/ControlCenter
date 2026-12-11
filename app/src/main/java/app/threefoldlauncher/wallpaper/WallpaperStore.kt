@@ -40,6 +40,35 @@ class WallpaperStore(context: Context) {
         .map { it[LIGHT_STILL_ID] }
         .distinctUntilChanged()
 
+    /**
+     * The id of the still home wallpaper the launcher set (a design or a photo) and how light it is down the
+     * screen, so each piece of text can pick its ink (#177). Like [lightStillId], it only counts while that
+     * id is still the one showing.
+     */
+    val stillBands: Flow<Pair<Int, WallpaperBands>?> = dataStore.data
+        .resilient()
+        .map { prefs ->
+            val id = prefs[STILL_BANDS_ID] ?: return@map null
+            WallpaperBands.decode(prefs[STILL_BANDS])?.let { id to it }
+        }
+        .distinctUntilChanged { a, b -> a?.first == b?.first }
+
+    suspend fun setStillBands(id: Int, bands: WallpaperBands?) {
+        try {
+            dataStore.edit {
+                if (bands == null) {
+                    it.remove(STILL_BANDS_ID)
+                    it.remove(STILL_BANDS)
+                } else {
+                    it[STILL_BANDS_ID] = id
+                    it[STILL_BANDS] = bands.encode()
+                }
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't save the wallpaper bands", e)
+        }
+    }
+
     suspend fun setLightStillId(id: Int?) {
         try {
             dataStore.edit { if (id == null) it.remove(LIGHT_STILL_ID) else it[LIGHT_STILL_ID] = id }
@@ -61,6 +90,8 @@ class WallpaperStore(context: Context) {
         const val TAG = "WallpaperStore"
         val THEME_DESIGN = stringPreferencesKey("theme_design")
         val LIGHT_STILL_ID = intPreferencesKey("light_still_id")
+        val STILL_BANDS_ID = intPreferencesKey("still_bands_id")
+        val STILL_BANDS = stringPreferencesKey("still_bands")
         val DEFAULT = DesignWallpaper.Horizon
     }
 }

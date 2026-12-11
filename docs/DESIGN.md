@@ -6,7 +6,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Principles
 
-1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are two exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Light, Serif and Industrial use an underline instead (Industrial's has end ticks). And the News page blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. Otherwise text is light on dark wallpapers, dark on light ones. The wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`).
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are two exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Light, Serif and Industrial use an underline instead (Industrial's has end ticks). And the News page blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. And on a wallpaper the launcher can't see, the clock header sits on a plate (see **Text colour** under Wallpapers). Otherwise text is light on dark wallpapers, dark on light ones: the wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), or stretch by stretch when the launcher set the picture itself.
 2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and what you can act on (text buttons, a focused text field, which come from Material `primary`). Each control has at most one red mark. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
@@ -42,7 +42,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a selected chip, a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
   - `error` is the red too, kept for destructive confirmations.
   - `surfaceContainer` roles are navy or paper tones, so sheets, menus and dialogs never take a wallpaper tint.
-- Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.
+- Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones. On a picture the launcher measured, each bar follows its own end of the picture.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 
 ## Type
@@ -91,9 +91,10 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
   - Line art crossing a zone (Horizon's line, Dial's ticks and ring) fades there to 40% of its alpha.
   - Accents never enter a zone. Horizon's sun, Ruler's dot and Dial's pointer all sit in the left margin. `DesignWallpaperTest` checks this at 9:20, 9:16 and 4:3, and on a large tablet.
   - The zones assume the rail is on the right; a right-to-left layout isn't mirrored yet.
-- **Text colour:** launcher text and bar icons go dark in either of two cases, and stay light otherwise.
-  - Android's hint (`HINT_SUPPORTS_DARK_TEXT`) says the home wallpaper suits dark text.
-  - The home wallpaper is still a light design version the launcher set itself. When the launcher sets a still design on the home screen, it records the wallpaper id (`WallpaperStore.lightStillId`) if the version is light. `MainActivity` compares that with `getWallpaperId(FLAG_SYSTEM)`. Setting a dark version or a photo clears the id. A wallpaper set anywhere else gets a new id, so it stops matching.
+- **Text colour:** one wallpaper can be white at the top and near-black at the bottom, which a single light/dark choice can't serve (#177).
+  - **Screen-wide:** launcher text and bar icons go dark when Android's hint (`HINT_SUPPORTS_DARK_TEXT`) says the home wallpaper suits dark text, or when it's still a light design version the launcher set itself. When the launcher sets a still design on the home screen, it records the wallpaper id (`WallpaperStore.lightStillId`) if the version is light. `MainActivity` compares that with `getWallpaperId(FLAG_SYSTEM)`. Setting a dark version or a photo clears the id. A wallpaper set anywhere else gets a new id, so it stops matching.
+  - **Stretch by stretch:** when the launcher sets a still on the home screen (a design or a photo), it measures it first (`WallpaperBands`): the darkest and lightest luminance in each of 32 bands down the text column, on a small copy, stored with the wallpaper id (`WallpaperStore.stillBands`). While that id is showing, each piece of text (the clock header, the now-playing strip, each favorite, list and search row, each rail letter, the search field) picks the ink with the better worst-case contrast over the bands it covers (`Inked`), and the status and navigation bars follow the top and bottom bands.
+  - **Header plate:** a wallpaper set elsewhere can't be measured, so the clock header sits on a plate with 2dp corners: brand navy at 60% under light text, paper at 70% under dark text (`HeaderPlate`). The launcher's own live wallpaper needs none, since each design keeps to one side of the text. The rest of the screen keeps the screen-wide choice.
 - **One mark:** at most one accent mark per design: Ruler's red dot, Horizon's red sun, Signal's dot, Meter's peak dot or Livery's red stripe. Dial's pointer and Sun's disc are signal orange (`#F26B1D`), the only other accent colour, and only inside a wallpaper. Accents keep their colour in both versions. Bold designs may also take one hue for their ground or shape: cobalt (Signal), phosphor green (Scope) or Livery's slate third stripe.
 - **Keep the top and the right edge clear:** marks stay out of the clock and status-bar area and away from the A-Z rail, so a wallpaper mark is never mistaken for the clock's dot or a selected letter. A red mark in the lower half also stays out of the favorites column (in the left margin, before the icons), where it would read as a notification dot. The bold designs are the exception: their red marks stay on the stage, which keeps a margin above the favorites, and are several times the size of a notification dot.
 - **Picker:** a row of near-square (2dp) thumbnails in the style sheet: Photo first, the quiet designs, a hairline, the bold designs, then System.
@@ -126,7 +127,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 | Do | Don't |
 | --- | --- |
-| Let the wallpaper show through | Add panels or scrims behind content (News's blur and the search pill in some looks are the exceptions) |
+| Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
 | Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
 | Use hairlines and ticks | Use shadows, glows or gradients |

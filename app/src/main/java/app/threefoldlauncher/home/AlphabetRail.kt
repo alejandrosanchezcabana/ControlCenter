@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.theme.Inked
 
 /**
  * Vertical A-Z scroller. Touching or dragging over it reports the letter under the finger;
@@ -96,24 +98,27 @@ fun AlphabetRail(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val color = LocalContentColor.current
         val accent = LocalLook.current.accent
         letters.forEach { letter ->
             val isActive = letter == active
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(
-                    text = letter.toString(),
-                    // Line height follows the font so a short slot doesn't push the glyph down.
-                    fontSize = if (isActive) activeSize else letterSize,
-                    lineHeight = if (isActive) activeSize else letterSize,
-                    maxLines = 1,
-                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isActive && accent != null) {
-                        accent
-                    } else {
-                        color.copy(alpha = if (letter in available) 0.9f else 0.3f)
-                    },
-                )
+            // Each letter takes the ink for its own stretch of wallpaper, as the rail runs the screen's height.
+            Inked(Modifier.weight(1f)) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val color = LocalContentColor.current
+                    Text(
+                        text = letter.toString(),
+                        // Line height follows the font so a short slot doesn't push the glyph down.
+                        fontSize = if (isActive) activeSize else letterSize,
+                        lineHeight = if (isActive) activeSize else letterSize,
+                        maxLines = 1,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isActive && accent != null) {
+                            accent
+                        } else {
+                            color.copy(alpha = if (letter in available) 0.9f else 0.3f)
+                        },
+                    )
+                }
             }
         }
     }
