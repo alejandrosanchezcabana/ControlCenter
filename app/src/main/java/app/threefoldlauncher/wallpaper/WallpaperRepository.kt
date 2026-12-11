@@ -40,7 +40,7 @@ class WallpaperRepository(context: Context) {
     /** A small rendering of [design] for the picker, [width] pixels wide in the screen's proportions. */
     suspend fun thumbnail(design: DesignWallpaper, width: Int, night: Boolean): Bitmap = withContext(Dispatchers.Default) {
         val (screenWidth, screenHeight) = screenSize()
-        render(design, width, width * screenHeight / screenWidth, night)
+        render(design, width, width * screenHeight / screenWidth, night, density() * width / screenWidth)
     }
 
     /**
@@ -51,7 +51,7 @@ class WallpaperRepository(context: Context) {
         val night = isNight()
         val bitmap = withContext(Dispatchers.Default) {
             val (width, height) = screenSize()
-            render(design, width, height, night)
+            render(design, width, height, night, density())
         }
         return set(bitmap, target, light = !night)
     }
@@ -162,10 +162,21 @@ class WallpaperRepository(context: Context) {
         Toast.makeText(appContext, text, Toast.LENGTH_SHORT).show()
     }
 
-    private fun render(design: DesignWallpaper, width: Int, height: Int, night: Boolean): Bitmap {
+    private fun render(design: DesignWallpaper, width: Int, height: Int, night: Boolean, dp: Float): Bitmap {
         val bitmap = createBitmap(width, height)
-        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), night)
+        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), night, dp)
         return bitmap
+    }
+
+    /**
+     * Pixels per dp at the panel's full resolution: the current density, scaled up if the screen
+     * runs below that resolution now, since designs are drawn at full resolution. From the display's
+     * modes, not the window's size, so split screen and the taskbar don't skew it.
+     */
+    private fun density(): Float {
+        val display = appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        val current = min(display.mode.physicalWidth, display.mode.physicalHeight).coerceAtLeast(1)
+        return appContext.resources.displayMetrics.density * screenSize().first / current
     }
 
     private fun isNight(): Boolean =
