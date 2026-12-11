@@ -367,6 +367,8 @@ class HomeScreenTest {
         waitFor(sceneRow and isOn())
         closeSheet(sceneRow)
         search.performTextClearance()
+        // Clearing focuses the search field; a keyboard still coming up would move the line under the tap.
+        leaveSearchField()
 
         // No scene is on, so the scene line names Default; it opens the picker, then the settings.
         val sceneLine = item(string(R.string.scenes_always))
@@ -381,6 +383,9 @@ class HomeScreenTest {
 
         // Saved: still paused after the activity is recreated.
         compose.activityRule.scenario.recreate()
+        // The line shows once the stored scenes are read; the new activity may focus search again.
+        waitFor(sceneLine)
+        leaveSearchField()
         tap(sceneLine)
         tap(item(string(R.string.scenes_edit)))
         tap(item(SCENE))
