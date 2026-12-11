@@ -41,6 +41,18 @@ object Backup {
         "wallpaper" to setOf("theme_design"),
     )
 
+    /**
+     * The type each key this build reads must have. A file with another type for one of these is
+     * refused: the stores cast what they read, so a wrong type would crash the home screen.
+     */
+    val KNOWN_TYPES: Map<String, Map<String, String>> = mapOf(
+        "favorites" to mapOf("keys" to "string", "scenes" to "string", "scenes_unreadable" to "string", "scene_override" to "string"),
+        "tags" to mapOf("tags" to "string"),
+        "news" to mapOf("feeds" to "string", "disabled" to "string", "catalog_version" to "int"),
+        "style" to mapOf("clock" to "string", "look" to "string", "icons" to "string"),
+        "wallpaper" to mapOf("theme_design" to "string"),
+    )
+
     fun carries(store: String, key: String): Boolean =
         store in STORES && STORES[store].let { it == null || key in it }
 
@@ -68,6 +80,9 @@ object Backup {
             JSONObject(text)
         } catch (_: JSONException) {
             return BackupRead.NotABackup
+        } catch (_: StackOverflowError) {
+            // Deeply nested arrays or objects: the parser recurses once per level.
+            return BackupRead.NotABackup
         }
         if (json.optString("format") != FORMAT) return BackupRead.NotABackup
         val version = json.optInt("version", 0)
@@ -82,6 +97,8 @@ object Backup {
                     for (key in valuesJson.keys()) {
                         if (!carries(store, key)) continue
                         val entry = valuesJson.optJSONObject(key) ?: return BackupRead.NotABackup
+                        val known = KNOWN_TYPES[store]?.get(key)
+                        if (known != null && entry.optString("type") != known) return BackupRead.NotABackup
                         put(key, decodeValue(entry) ?: return BackupRead.NotABackup)
                     }
                 }

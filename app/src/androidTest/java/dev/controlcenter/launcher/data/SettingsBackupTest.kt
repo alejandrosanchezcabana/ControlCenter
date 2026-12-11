@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.controlcenter.launcher.news.FeedStore
+import dev.controlcenter.launcher.scenes.SceneOverride
 import dev.controlcenter.launcher.scenes.SceneStore
 import dev.controlcenter.launcher.scenes.Scenes
 import dev.controlcenter.launcher.style.ClockStyle
@@ -17,13 +18,15 @@ import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Export, change everything, import: every carried setting comes back, and what isn't carried
- * (the light wallpaper id) is left as it is. The orchestrator clears the app's data before each test.
+ * Export, change everything, import: every carried setting comes back, carried keys the file
+ * doesn't have are removed, and what isn't carried (the light wallpaper id, stores missing from the
+ * file) is left as it is. The orchestrator clears the app's data before each test.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsBackupTest {
@@ -75,11 +78,30 @@ class SettingsBackupTest {
     }
 
     @Test
-    fun anotherFileChangesNothing() = runTest {
-        val style = StyleStore(context)
-        style.setClock(ClockStyle.Classic)
+    fun carriedKeysMissingFromTheFileAreRemoved() = runTest {
+        val scenes = SceneStore(context)
         val backup = SettingsBackup(context)
-        assertEquals(BackupRead.NotABackup, backup.read(ByteArrayInputStream("hello".toByteArray())))
-        assertEquals(ClockStyle.Classic, style.settings.first().clock)
+        val file = ByteArrayOutputStream().also { backup.export(it) }.toByteArray()
+
+        // Saved after the export, so the file has no override: "replace" drops it.
+        scenes.setOverride(SceneOverride("s1", setAt = 1_000L, snapshot = emptyMap()))
+        backup.restore(backup.read(ByteArrayInputStream(file)) as BackupRead.Ok)
+
+        assertNull(SceneStore(context).stored.first().override)
+    }
+
+    @Test
+    fun storesMissingFromTheFileAreLeftAlone() = runTest {
+        val feeds = FeedStore(context)
+        val style = StyleStore(context)
+        feeds.add("https://example.com/feed.xml")
+        val savedFeeds = feeds.feeds.first()
+
+        val onlyStyle = BackupRead.Ok(mapOf("style" to mapOf("clock" to ClockStyle.Classic.name)))
+        SettingsBackup(context).restore(onlyStyle)
+
+        assertEquals(ClockStyle.Classic, StyleStore(context).settings.first().clock)
+        assertEquals(LookStyle.Industrial, style.settings.first().look)
+        assertEquals(savedFeeds, FeedStore(context).feeds.first())
     }
 }

@@ -20,6 +20,7 @@ import dev.controlcenter.launcher.wallpaper.wallpaperDataStore
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -45,7 +46,8 @@ class SettingsBackup(context: Context) {
             store.data.first().asMap().mapKeys { (key, _) -> key.name }
         }
         val text = Backup.encode(snapshot, exportedAt = now)
-        withContext(Dispatchers.IO) { out.write(text.toByteArray(Charsets.UTF_8)) }
+        // Not cancellable: the file was already emptied when it was opened for writing.
+        withContext(Dispatchers.IO + NonCancellable) { out.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
     /** Reads and checks a file without changing anything. */
@@ -57,8 +59,10 @@ class SettingsBackup(context: Context) {
     /**
      * Replaces the carried keys of each store in [backup] with the backup's values. Stores the file
      * doesn't have are left alone, and so are keys the file doesn't carry (like the light wallpaper id).
+     * Not cancellable, so closing the sheet can't stop it halfway. Each store is written on its own,
+     * so an I/O error can leave some stores restored; running it again is safe.
      */
-    suspend fun restore(backup: BackupRead.Ok) {
+    suspend fun restore(backup: BackupRead.Ok) = withContext(NonCancellable) {
         for ((name, values) in backup.stores) {
             val store = stores[name] ?: continue
             store.edit { prefs ->

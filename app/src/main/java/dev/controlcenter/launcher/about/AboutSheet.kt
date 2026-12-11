@@ -49,6 +49,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -178,7 +179,9 @@ private fun Backup() {
                 R.string.backup_exported
             } catch (_: IOException) {
                 R.string.backup_export_failed
-            } catch (_: SecurityException) {
+            } catch (e: RuntimeException) {
+                // Document providers can also throw SecurityException, IllegalArgumentException and others.
+                if (e is CancellationException) throw e
                 R.string.backup_export_failed
             }
         }
@@ -191,7 +194,8 @@ private fun Backup() {
                 input.use { backup.read(it) }
             } catch (_: IOException) {
                 null
-            } catch (_: SecurityException) {
+            } catch (e: RuntimeException) {
+                if (e is CancellationException) throw e
                 null
             }
             message = when (read) {
@@ -234,7 +238,7 @@ private fun Backup() {
                             backup.restore(read)
                             R.string.backup_imported
                         } catch (_: IOException) {
-                            R.string.backup_import_failed
+                            R.string.backup_apply_failed
                         }
                     }
                 }) { Text(cased(stringResource(R.string.backup_replace)), letterSpacing = spacing) }

@@ -81,6 +81,25 @@ class BackupTest {
     }
 
     @Test
+    fun aKnownKeyWithAnotherTypeRejectsTheFile() {
+        val file = JSONObject(Backup.encode(stores, exportedAt = 1L))
+        file.getJSONObject("stores").getJSONObject("style").put("clock", JSONObject().put("type", "int").put("value", 1))
+        assertEquals(BackupRead.NotABackup, Backup.decode(file.toString()))
+
+        val news = JSONObject(Backup.encode(stores, exportedAt = 1L))
+        news.getJSONObject("stores").getJSONObject("news")
+            .put("catalog_version", JSONObject().put("type", "string").put("value", "3"))
+        assertEquals(BackupRead.NotABackup, Backup.decode(news.toString()))
+    }
+
+    @Test
+    fun deeplyNestedFilesAreNotBackups() {
+        val depth = 200_000
+        val text = "{\"a\":" + "[".repeat(depth) + "]".repeat(depth) + "}"
+        assertEquals(BackupRead.NotABackup, Backup.decode(text))
+    }
+
+    @Test
     fun newerFormatIsTooNew() {
         assertEquals(BackupRead.TooNew, Backup.decode("{\"format\":\"threefold-settings\",\"version\":2,\"stores\":{}}"))
     }
