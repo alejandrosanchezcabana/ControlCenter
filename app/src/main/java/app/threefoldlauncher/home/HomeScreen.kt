@@ -667,7 +667,7 @@ private fun FavoritesList(
     val line = state.sceneLine
     val currentOnTop by rememberUpdatedState(onTop)
     if (state.apps != null && state.favorites.isEmpty() && line == null) {
-        Inked { Hint(stringResource(R.string.favorites_empty), Modifier.onGloballyPositioned { currentOnTop(it.boundsInWindow().top) }) }
+        Hint(stringResource(R.string.favorites_empty), Modifier.onGloballyPositioned { currentOnTop(it.boundsInWindow().top) })
         return
     }
     val listState = rememberLazyListState()
@@ -815,7 +815,7 @@ private fun SearchResults(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (results.isEmpty()) {
-                Inked { Hint(stringResource(R.string.no_results)) }
+                Hint(stringResource(R.string.no_results))
             } else {
                 // Best match sits at the bottom, next to the search field.
                 LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
@@ -850,12 +850,15 @@ private fun SectionHeader(title: String) = Inked {
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
-        Text(
-            modifier = modifier,
-            text = cased(text),
-            textAlign = TextAlign.Center,
-            letterSpacing = LocalLook.current.letterSpacing,
-            color = LocalContentColor.current.copy(alpha = 0.7f),
-        )
+        // Inked around the text alone, so it takes the ink for where the text is, not the empty area above.
+        Inked {
+            Text(
+                modifier = modifier,
+                text = cased(text),
+                textAlign = TextAlign.Center,
+                letterSpacing = LocalLook.current.letterSpacing,
+                color = LocalContentColor.current.copy(alpha = 0.7f),
+            )
+        }
     }
 }
