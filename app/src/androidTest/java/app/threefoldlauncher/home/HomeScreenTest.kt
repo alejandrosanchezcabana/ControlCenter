@@ -34,6 +34,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -449,24 +450,33 @@ class HomeScreenTest {
             it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
         }
         longPress(changeStyle)
+        // On a small screen the sheet opens half way, with the wallpaper row below the fold.
+        val serif = item(string(R.string.look_serif))
+        waitFor(serif)
+        compose.onAllNodes(serif).onFirst().performTouchInput { swipeUp() }
+        compose.waitForIdle()
         val followTheme = item(string(R.string.wallpaper_follow_theme))
         val homeScreen = item(string(R.string.wallpaper_target_home))
 
         // A quiet design can also be set as a still picture...
-        val horizon = item(string(R.string.wallpaper_horizon))
-        waitFor(horizon)
-        compose.onNode(horizon).performScrollTo().performClick()
-        waitFor(followTheme)
+        openMenu(item(string(R.string.wallpaper_horizon)), followTheme)
         waitFor(homeScreen)
         back()
         waitGone(followTheme)
 
         // ...but a bold one needs the live wallpaper to know where the favorites end.
-        val signal = item(string(R.string.wallpaper_signal))
-        waitFor(signal)
-        compose.onNode(signal).performScrollTo().performClick()
-        waitFor(followTheme)
+        openMenu(item(string(R.string.wallpaper_signal)), followTheme)
         assertEquals(0, count(homeScreen))
+    }
+
+    /** Taps [tile] until its menu, recognised by [shows], opens: a tap while the sheet still moves can miss. */
+    private fun openMenu(tile: SemanticsMatcher, shows: SemanticsMatcher) {
+        waitFor(tile)
+        repeat(MENU_TRIES) {
+            compose.onAllNodes(tile).onFirst().performScrollTo().performClick()
+            if (runCatching { waitForCount(shows, "exists", MENU_WAIT_MS) { it > 0 } }.isSuccess) return
+        }
+        waitFor(shows)
     }
 
     private companion object {
@@ -476,6 +486,8 @@ class HomeScreenTest {
         const val NO_HIERARCHIES = "No compose hierarchies found"
         const val TIMEOUT_MS = 10_000L
         const val SHEET_BACK_PRESSES = 3
+        const val MENU_TRIES = 3
+        const val MENU_WAIT_MS = 3_000L
         /** How long the regression test keeps the launcher paused: well within [TIMEOUT_MS]. */
         const val PAUSE_MS = 1_000L
         /** How long the regression test gives a late keyboard to show up. */
