@@ -130,6 +130,10 @@
     <string name="scenes_add">Add</string>
     <string name="scenes_save">Save</string>
     <string name="scenes_cancel">Cancel</string>
+    <string name="scenes_intro">A scene is a set of favorites that shows only while its rules match: at certain times, in the car or at a place. Default apps always show. Groups higher in the list show their apps first.</string>
+    <string name="scenes_always_note">Always shown</string>
+    <string name="scenes_rules_note">On while every kind of rule matches. Any one time or place is enough.</string>
+    <string name="scenes_manual_note">A scene picked by hand stays until something changes, or until 4:00.</string>
     <string name="scenes_in_always">In Default, so shown everywhere</string>
     <string name="scenes_on_now">On now</string>
     <string name="scenes_manual_only">Manual only</string>

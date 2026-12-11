@@ -354,7 +354,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aSceneCanBePausedFromScenesSettings() {
+    fun scenesExplainThemselvesAndOneCanBePaused() {
         waitFor(favoritesHint)
         searchFor("sett")
         longPress(item(SETTINGS))
@@ -373,8 +373,12 @@ class HomeScreenTest {
         // No scene is on, so the scene line names Default; it opens the picker, then the settings.
         val sceneLine = item(string(R.string.scenes_always))
         tap(sceneLine)
+        waitFor(hasText(string(R.string.scenes_manual_note)))
         tap(item(string(R.string.scenes_edit)))
+        waitFor(hasText(string(R.string.scenes_intro)))
+        waitFor(hasText(string(R.string.scenes_always_note)))
         tap(item(SCENE))
+        waitFor(hasText(string(R.string.scenes_rules_note)))
         val paused = item(string(R.string.scenes_paused)) and isToggleable()
         tap(paused)
         waitFor(paused and isOn())

@@ -154,6 +154,7 @@ fun SceneSwitcher(
                     RadioRow(scene.name, selected = overrideId == scene.id) { onPick(scene.id) }
                 }
             }
+            Note(stringResource(R.string.scenes_manual_note))
             TextButton(onClick = onEdit, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(cased(stringResource(R.string.scenes_edit)), letterSpacing = LocalLook.current.letterSpacing)
             }
@@ -192,6 +193,7 @@ private fun ColumnScope.GroupList(
     onOpen: (String) -> Unit,
 ) {
     Title(stringResource(R.string.scenes_title))
+    Note(stringResource(R.string.scenes_intro))
     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
         itemsIndexed(config.groups, key = { _, group -> group.id }) { index, group ->
             val name = when (group) {
@@ -199,7 +201,7 @@ private fun ColumnScope.GroupList(
                 is Scene -> group.name
             }
             val summary = when (group) {
-                is Always -> null
+                is Always -> stringResource(R.string.scenes_always_note)
                 is Scene -> listOfNotNull(
                     stringResource(R.string.scenes_paused).takeIf { group.paused },
                     if (group.hasRules) ruleText(group) else stringResource(R.string.scenes_manual_only),
@@ -253,6 +255,7 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             )
         }
         header("rules", R.string.scenes_rules)
+        item(key = "rules-note") { Note(stringResource(R.string.scenes_rules_note)) }
         item(key = "paused") {
             Box(Modifier.padding(horizontal = 24.dp)) {
                 SwitchRow(stringResource(R.string.scenes_paused), scene.paused) { actions.setPaused(scene.id, it) }

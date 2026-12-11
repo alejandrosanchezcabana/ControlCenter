@@ -89,6 +89,7 @@ Gathered in `HomeViewModel`. `MainActivity.onStart` and `onStop` call `startScen
   - **Auto** (the default).
   - Every scene by name.
   - **Edit scenes…**
+  - Above Edit scenes…, a note: "A scene picked by hand stays until something changes, or until 4:00."
 - While overridden, the list shows Default plus that scene only, and the line shows its name with a marker (for example `GYM · MANUAL`).
 - **The override ends** at the first of:
   - Auto is picked, or the overridden scene is deleted.
@@ -109,8 +110,9 @@ Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`
   - A **New scene** field with an **Add** button.
   - While Default is checked, the scene checkboxes and the new-scene field are disabled, with a short note ("In Default, so shown everywhere") once any scene exists.
 - **Scenes settings** (opened from "Edit scenes…", and from a new **Scenes** row in the style picker so it's reachable before any scene exists):
-  - One ordered list with Default and the scenes, reordered with up and down like feeds. Each scene row shows a one-line summary of its rules (`MON–FRI 9:00–18:00`, `ANDROID AUTO`, `BLOCKS GYM · 1 KM`), led by `PAUSED` when it's paused, and whether it's active now.
-  - Scene detail: name, apps (reorder or remove), and rules.
+  - A short note above the list says what a scene is: favorites that show only while its rules match, Default apps always shown, higher groups first.
+  - One ordered list with Default and the scenes, reordered with up and down like feeds. Each scene row shows a one-line summary of its rules (`MON–FRI 9:00–18:00`, `ANDROID AUTO`, `BLOCKS GYM · 1 KM`), led by `PAUSED` when it's paused, and whether it's active now. Default's row says "Always shown".
+  - Scene detail: name, apps (reorder or remove), and rules. A note under Rules says how they combine: "On while every kind of rule matches. Any one time or place is enough."
     - **Paused:** a switch at the top of the rules. While it's on, a note says the scene never turns on by itself, keeps its rules and can still be picked by hand.
     - **Times:** add a window with day chips plus start and end pickers.
     - **Android Auto:** a switch.
