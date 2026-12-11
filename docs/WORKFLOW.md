@@ -89,7 +89,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   sips -Z 1560 "$TMPDIR/shot.png" --out "$TMPDIR/shot-small.png"
   ```
   Keep screenshots outside the repo (as above, or the session scratchpad) so a commit can't pick them up. The S26 Ultra's screen is 1440×3120, and the scaled image is roughly ÷2. Convert coordinates back before tapping.
-- **Driving the UI:** `input tap x y`, `input swipe x1 y1 x2 y2 ms` (page swipes) and `input swipe x y x y 900` (long-press) are fine inside ControlCenter.
+- **Driving the UI:** `input tap x y`, `input swipe x1 y1 x2 y2 ms` (page swipes) and `input swipe x y x y 900` (long-press) are fine inside Threefold.
 - **Crashes:** after installing, check `$ADB -s $C logcat -d -b crash | tail`.
 - **Don't change the phone without asking.** That covers system and developer settings (for example `svc power stayon`), widget settings, and data in other apps. If a check opens another app's settings screen, back out with Cancel or Back.
 - Some things only the maintainer can judge: swipe feel, haptics, how a widget looks in daylight. Ask them to try those, with a short list of what to check.

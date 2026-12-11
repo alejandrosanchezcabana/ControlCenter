@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ControlCenter</string>
+    <string name="app_name">Threefold</string>
     <string name="search_hint">Search</string>
     <string name="favorites_empty">Long-press an app to add it to favorites.\nTouch the letters on the right to see all apps.\nLong-press the clock to change the style and wallpaper.</string>
     <string name="no_results">No apps found</string>
@@ -53,8 +53,8 @@
     <string name="wallpaper_system">System</string>
     <string name="wallpaper_system_picker">System wallpapers</string>
     <string name="wallpaper_follow_theme">Follow theme (home screen)</string>
-    <string name="wallpaper_theme_service">ControlCenter designs</string>
-    <string name="wallpaper_theme_service_description">A ControlCenter design in its dark version in dark mode and its light version in light mode. Choose the design in ControlCenter\'s style sheet.</string>
+    <string name="wallpaper_theme_service">Threefold designs</string>
+    <string name="wallpaper_theme_service_description">A Threefold design in its dark version in dark mode and its light version in light mode. Choose the design in Threefold\'s style sheet.</string>
     <string name="wallpaper_target_home">Home screen</string>
     <string name="wallpaper_target_lock">Lock screen</string>
     <string name="wallpaper_target_both">Home and lock screens</string>
@@ -192,6 +192,6 @@
     <string name="about_news_credit">News comes from the feeds you choose; articles belong to their publishers.</string>
     <string name="about_source">Source code on GitHub</string>
     <string name="about_licenses">Open-source licenses</string>
-    <string name="about_licenses_intro">ControlCenter uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
+    <string name="about_licenses_intro">Threefold uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
     <string name="about_mpl_note">OkHttp also bundles the Public Suffix List, under the Mozilla Public License 2.0 (mozilla.org/MPL/2.0).</string>
 </resources>

@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Monochrome layer for themed icons: the dial's hour dots and centre, accent included; no minute dots. -->
+<!-- Monochrome layer for themed icons: the three panels and the dot. The side panels keep their
+     lower alpha so the centre still reads as the one in focus. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
+        android:fillAlpha="0.55"
         android:fillColor="#FFFFFFFF"
-        android:pathData="M51.6,54a2.4,2.4 0,1 0,4.8,0a2.4,2.4 0,1 0,-4.8,0zM51.9,33a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM62.4,35.81a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM72.9,54a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM70.09,64.5a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM62.4,72.19a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM51.9,75a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM41.4,72.19a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM33.71,64.5a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM30.9,54a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM33.71,43.5a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM41.4,35.81a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0zM70.09,43.5a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0z" />
+        android:pathData="M40,40h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3zM66,40h2a3,3 0,0 1,3,3v14a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-14a3,3 0,0 1,3,-3z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M53,35h2a3,3 0,0 1,3,3v24a3,3 0,0 1,-3,3h-2a3,3 0,0 1,-3,-3v-24a3,3 0,0 1,3,-3zM52,71a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z" />
 </vector>

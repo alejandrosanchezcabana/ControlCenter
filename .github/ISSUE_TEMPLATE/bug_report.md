@@ -17,7 +17,7 @@ labels: bug
 **Phone and Android version**
 
 
-**ControlCenter version or commit**
+**Threefold version or commit**
 
 
 Screenshots or a crash log (`adb logcat -d -b crash`) help if you have them.

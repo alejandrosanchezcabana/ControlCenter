@@ -1,4 +1,4 @@
-# ControlCenter
+# Threefold Launcher
 
 Instructions for coding agents working in this repo. `CLAUDE.md` only imports this file, so edit this one.
 
