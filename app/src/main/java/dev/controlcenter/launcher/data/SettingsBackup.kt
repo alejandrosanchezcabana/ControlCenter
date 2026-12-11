@@ -41,13 +41,17 @@ class SettingsBackup(context: Context) {
         "wallpaper" to app.wallpaperDataStore,
     )
 
-    suspend fun export(out: OutputStream, now: Long = System.currentTimeMillis()) {
+    /** The settings file's text, read from the stores now. */
+    suspend fun exportText(now: Long = System.currentTimeMillis()): String {
         val snapshot = stores.mapValues { (_, store) ->
             store.data.first().asMap().mapKeys { (key, _) -> key.name }
         }
-        val text = Backup.encode(snapshot, exportedAt = now)
-        // Not cancellable: the file was already emptied when it was opened for writing.
-        withContext(Dispatchers.IO + NonCancellable) { out.write(text.toByteArray(Charsets.UTF_8)) }
+        return Backup.encode(snapshot, exportedAt = now)
+    }
+
+    suspend fun export(out: OutputStream, now: Long = System.currentTimeMillis()) {
+        val text = exportText(now)
+        withContext(Dispatchers.IO) { out.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
     /** Reads and checks a file without changing anything. */

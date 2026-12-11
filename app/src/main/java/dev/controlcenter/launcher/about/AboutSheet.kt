@@ -51,6 +51,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -174,8 +175,13 @@ private fun Backup() {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             message = try {
-                val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("No stream")
-                out.use { backup.export(it) }
+                // Read the settings first: opening the file for writing empties it, so from then on
+                // the write runs to the end even if the sheet closes, and off the main thread.
+                val text = backup.exportText()
+                withContext(Dispatchers.IO + NonCancellable) {
+                    val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("No stream")
+                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }
                 R.string.backup_exported
             } catch (_: IOException) {
                 R.string.backup_export_failed
@@ -190,8 +196,10 @@ private fun Backup() {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val read = try {
-                val input = context.contentResolver.openInputStream(uri) ?: throw IOException("No stream")
-                input.use { backup.read(it) }
+                withContext(Dispatchers.IO) {
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IOException("No stream")
+                    input.use { backup.read(it) }
+                }
             } catch (_: IOException) {
                 null
             } catch (e: RuntimeException) {

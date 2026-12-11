@@ -94,6 +94,8 @@ class BackupTest {
 
     @Test
     fun deeplyNestedFilesAreNotBackups() {
+        // The JVM's org.json stops at a depth limit; Android's overflows the stack instead, which
+        // SettingsBackupTest covers on the device.
         val depth = 200_000
         val text = "{\"a\":" + "[".repeat(depth) + "]".repeat(depth) + "}"
         assertEquals(BackupRead.NotABackup, Backup.decode(text))
