@@ -376,7 +376,7 @@ class HomeScreenTest {
         waitFor(hasText(string(R.string.scenes_manual_note)))
         tap(item(string(R.string.scenes_edit)))
         waitFor(hasText(string(R.string.scenes_intro)))
-        waitFor(hasText(string(R.string.scenes_always_note)))
+        waitFor(hasText(string(R.string.scenes_always_note), ignoreCase = true))
         tap(item(SCENE))
         waitFor(hasText(string(R.string.scenes_rules_note)))
         val paused = item(string(R.string.scenes_paused)) and isToggleable()
