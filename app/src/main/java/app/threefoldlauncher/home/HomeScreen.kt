@@ -241,11 +241,12 @@ fun HomeScreen(
     )
 
     // Only the main page at rest has a band: elsewhere lists, headlines or widgets cover the screen.
-    // Mid-swipe the page's edges move with the finger, so the last band holds until it settles.
+    // Mid-swipe the page's edges move with the finger, and while loading the column is still empty,
+    // so the last band holds.
     SendFreeBand {
         val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
         when {
-            pagerState.isScrollInProgress -> null
+            pagerState.isScrollInProgress || state.apps == null -> null
             pagerState.settledPage == MAIN_PAGE && resting -> FreeBand.between(widgetsBottom, favoritesTop, columnLeft, columnRight)
             else -> FreeBand.NONE
         }
