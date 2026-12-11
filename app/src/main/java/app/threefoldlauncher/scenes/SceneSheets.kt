@@ -36,6 +36,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -63,15 +64,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.QuietButton
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -155,7 +158,7 @@ fun SceneSwitcher(
                 }
             }
             Note(stringResource(R.string.scenes_manual_note))
-            TextButton(onClick = onEdit, modifier = Modifier.padding(horizontal = 12.dp)) {
+            QuietButton(onClick = onEdit, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(cased(stringResource(R.string.scenes_edit)), letterSpacing = LocalLook.current.letterSpacing)
             }
         }
@@ -278,7 +281,7 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             )
         }
         item(key = "add-time") {
-            TextButton(onClick = { addingTime = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+            QuietButton(onClick = { addingTime = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(cased(stringResource(R.string.scenes_add_time)), letterSpacing = spacing)
             }
         }
@@ -297,9 +300,9 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
         }
         item(key = "actions") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                TextButton(onClick = onBack) { Text("‹ " + cased(stringResource(R.string.scenes_title)), letterSpacing = spacing) }
+                QuietButton(onClick = onBack) { Text("‹ " + cased(stringResource(R.string.scenes_title)), letterSpacing = spacing) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirmDelete = true }) {
+                QuietButton(onClick = { confirmDelete = true }) {
                     Text(cased(stringResource(R.string.scenes_delete)), letterSpacing = spacing)
                 }
             }
@@ -330,14 +333,14 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
             onDismissRequest = { confirmDelete = false },
             text = { Text(stringResource(R.string.scenes_delete_confirm, scene.name)) },
             confirmButton = {
-                TextButton(onClick = {
+                DestructiveButton(onClick = {
                     confirmDelete = false
                     onBack()
                     actions.deleteScene(scene.id)
                 }) { Text(cased(stringResource(R.string.scenes_delete)), letterSpacing = spacing) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
+                QuietButton(onClick = { confirmDelete = false }) {
                     Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing)
                 }
             },
@@ -393,11 +396,11 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
         val explain = (hasPlaces || refused) && !precise
         if (explain) Note(stringResource(R.string.scenes_needs_precise))
         Row(Modifier.padding(horizontal = 12.dp)) {
-            TextButton(onClick = { if (precise) onAdd() else ask(true) }) {
+            QuietButton(onClick = { if (precise) onAdd() else ask(true) }) {
                 Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing)
             }
             if (explain) {
-                TextButton(onClick = { ask(false) }) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
+                QuietButton(onClick = { ask(false) }) { Text(cased(stringResource(R.string.scenes_allow)), letterSpacing = spacing) }
             }
         }
     }
@@ -456,7 +459,7 @@ private fun AddPlaceDialog(
                     locating -> Note(stringResource(R.string.scenes_locating))
                     off -> {
                         Text(stringResource(R.string.scenes_location_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = {
+                        QuietButton(onClick = {
                             val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             val _ = runCatching { context.startActivity(intent) }
                         }) { Text(cased(stringResource(R.string.scenes_turn_on_location)), letterSpacing = spacing) }
@@ -484,7 +487,7 @@ private fun AddPlaceDialog(
             }) { Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
+            QuietButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
         },
     )
 }
@@ -521,16 +524,21 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
                             selected = day.value in days,
                             onClick = { days = if (day.value in days) days - day.value else days + day.value },
                             label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
+                            // Selected days are ink-filled with paper text: a choice, not the red signal.
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.inverseSurface,
+                                selectedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            ),
                         )
                     }
                 }
                 SwitchRow(stringResource(R.string.scenes_all_day), allDay) { allDay = it }
                 if (!allDay) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { picking = "start" }) {
+                        QuietButton(onClick = { picking = "start" }) {
                             Text(cased(stringResource(R.string.scenes_start)) + "  " + minutesText(start), letterSpacing = spacing)
                         }
-                        TextButton(onClick = { picking = "end" }) {
+                        QuietButton(onClick = { picking = "end" }) {
                             Text(cased(stringResource(R.string.scenes_end)) + "  " + minutesText(end), letterSpacing = spacing)
                         }
                     }
@@ -548,7 +556,7 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
             }) { Text(cased(stringResource(R.string.scenes_add)), letterSpacing = spacing) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
+            QuietButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
         },
     )
     picking?.let { which ->
@@ -574,7 +582,7 @@ private fun TimePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, onPick:
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
+            QuietButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
         },
     )
 }
@@ -726,7 +734,7 @@ private fun MenuRow(
             // Rows that open something keep their menu on a separate handle.
             if (onClick != null && hasMenu) {
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = { menuOpen = true }) { Text("⋯") }
+                QuietButton(onClick = { menuOpen = true }) { Text("⋯") }
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

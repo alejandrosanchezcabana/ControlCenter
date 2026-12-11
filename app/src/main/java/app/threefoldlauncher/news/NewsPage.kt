@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,10 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.QuietButton
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 
 /**
@@ -91,7 +91,7 @@ fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
                 letterSpacing = look.letterSpacing,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = viewModel::openSettings) {
+            QuietButton(onClick = viewModel::openSettings) {
                 Text(cased(stringResource(R.string.news_feeds)), letterSpacing = look.letterSpacing)
             }
         }
