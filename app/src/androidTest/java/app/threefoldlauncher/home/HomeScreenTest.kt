@@ -28,6 +28,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -439,6 +440,33 @@ class HomeScreenTest {
         compose.activityRule.scenario.recreate()
         longPress(changeStyle)
         waitFor(serif and isSelected())
+    }
+
+    @Test
+    fun boldWallpapersOnlyFollowTheTheme() {
+        waitFor(favoritesHint)
+        val changeStyle = SemanticsMatcher("long-click label is Change style") {
+            it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
+        }
+        longPress(changeStyle)
+        val followTheme = item(string(R.string.wallpaper_follow_theme))
+        val homeScreen = item(string(R.string.wallpaper_target_home))
+
+        // A quiet design can also be set as a still picture...
+        val horizon = item(string(R.string.wallpaper_horizon))
+        waitFor(horizon)
+        compose.onNode(horizon).performScrollTo().performClick()
+        waitFor(followTheme)
+        waitFor(homeScreen)
+        back()
+        waitGone(followTheme)
+
+        // ...but a bold one needs the live wallpaper to know where the favorites end.
+        val signal = item(string(R.string.wallpaper_signal))
+        waitFor(signal)
+        compose.onNode(signal).performScrollTo().performClick()
+        waitFor(followTheme)
+        assertEquals(0, count(homeScreen))
     }
 
     private companion object {
