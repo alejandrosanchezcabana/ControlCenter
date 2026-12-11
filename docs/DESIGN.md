@@ -28,15 +28,20 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Brand navy | `#0B1020` | Icon background and brand material. The launcher itself stays transparent. |
-| Brand white | `#F2F2F2` | The icon mark only. UI text uses the dynamic (wallpaper-based) theme's `onBackground`, not this value. |
+| Brand navy | `#0B1020` | Icon background, ink on light wallpapers, and the base of the dark sheets, menus and dialogs. The launcher itself stays transparent. |
+| Brand white (paper) | `#F2F2F2` | The icon mark, ink on dark wallpapers, and the base of the light sheets, menus and dialogs. |
 | Faint | content colour (`onBackground`) at 12% (9% below a 7dp dot pitch) | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
 | Day bar | content colour for past hours, 18% for later ones | The HUD clock's hour segments |
 | Accent red | `#E5322D` | Live, selected or actionable: the clock's dot (or its colon or current hour, per style), the active A-Z letter, the current stack dot, selected radio buttons, and Material `primary` in general (text buttons, focused text fields) |
 
-- The palette is defined in `res/values/colors.xml`, and in code as `IndustrialRed` (`style/Styles.kt`).
+- The palette is defined in `res/values/colors.xml`, and in code as `Brand` (`ui/theme/BrandColors.kt`; `IndustrialRed` is `Brand.Red`).
+- **One scheme, never the wallpaper's.** `brandColorScheme` sets every Material colour role, in a light scheme (navy ink, paper surfaces) for light wallpapers and a dark one (paper ink, navy surfaces) for dark ones. Every look uses it; the wallpaper only decides light or dark. There is no dynamic (Material You) colour.
+  - `primary` is the red: the main action, selected radios, focused fields.
+  - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a selected chip, a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
+  - `error` is the red too, kept for destructive confirmations.
+  - `surfaceContainer` roles are navy or paper tones, so sheets, menus and dialogs never take a wallpaper tint.
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 

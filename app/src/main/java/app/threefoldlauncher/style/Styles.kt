@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.threefoldlauncher.R
+import app.threefoldlauncher.ui.theme.Brand
 
 /** Layout of the clock / date / weather header. */
 enum class ClockStyle(@param:StringRes val label: Int) {
@@ -87,8 +88,8 @@ enum class SearchStyle {
     Ticks,
 }
 
-/** The one accent colour of the Industrial style. */
-val IndustrialRed = Color(0xFFE5322D)
+/** The brand's one accent colour, which the Industrial look also uses for its marks. */
+val IndustrialRed = Brand.Red
 
 data class Look(
     val fontFamily: FontFamily,
@@ -101,7 +102,7 @@ data class Look(
     /** App labels in capitals. */
     val uppercase: Boolean = false,
     val letterSpacing: TextUnit = TextUnit.Unspecified,
-    /** Highlight colour (active A-Z letter, selections); null keeps the theme's. */
+    /** Colour of the look's own marks (active A-Z letter, stack dot); null draws them in the text colour. */
     val accent: Color? = null,
     /** Near-square corners on menus, sheets and buttons. */
     val squareCorners: Boolean = false,

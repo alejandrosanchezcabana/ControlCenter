@@ -13,13 +13,12 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Applies [look] to everything below it, including Material components (menus, the style
- * sheet, buttons): typeface, accent colour and corner shapes.
+ * sheet, buttons): typeface and corner shapes. Colours stay the brand scheme's in every look
+ * (see `brandColorScheme`).
  */
 @Composable
 fun LookTheme(look: Look, content: @Composable () -> Unit) {
-    val base = MaterialTheme.colorScheme
     MaterialTheme(
-        colorScheme = look.accent?.let { base.copy(primary = it) } ?: base,
         typography = MaterialTheme.typography.withFamily(look.fontFamily),
         shapes = if (look.squareCorners) SQUARE_SHAPES else MaterialTheme.shapes,
     ) {
