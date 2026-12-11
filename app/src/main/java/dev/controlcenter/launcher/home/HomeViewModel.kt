@@ -559,6 +559,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (repository.launch(app)) reset()
     }
 
+    private val webSearch = WebSearchLauncher(application)
+
+    /** Opens the search text in the default browser. */
+    fun searchWeb() {
+        if (webSearch.search(query)) reset()
+    }
+
     /** Whether the user has granted notification access, so dots can show. Rechecked on resume. */
     var dotsAllowed by mutableStateOf(NotificationDots.isAllowed(application))
         private set
