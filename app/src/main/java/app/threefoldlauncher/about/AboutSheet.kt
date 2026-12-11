@@ -55,7 +55,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val REPO_URL = "https://github.com/alejandrosanchezcabana/ControlCenter"
+private const val REPO_URL = "https://github.com/alejandrosanchezcabana/ThreefoldLauncher"
 private const val OPEN_METEO_URL = "https://open-meteo.com/"
 
 /** Libraries in the app, all Apache License 2.0. */
