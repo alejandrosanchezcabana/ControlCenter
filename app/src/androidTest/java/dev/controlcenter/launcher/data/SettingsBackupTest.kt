@@ -14,7 +14,6 @@ import dev.controlcenter.launcher.tags.TagStore
 import dev.controlcenter.launcher.wallpaper.DesignWallpaper
 import dev.controlcenter.launcher.wallpaper.WallpaperStore
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -55,7 +54,7 @@ class SettingsBackupTest {
         val savedStyle = style.settings.first()
 
         val backup = SettingsBackup(context)
-        val file = ByteArrayOutputStream().also { backup.export(it) }.toByteArray()
+        val file = backup.exportText().toByteArray(Charsets.UTF_8)
 
         // Change every store, including a key the file must not touch.
         scenes.edit { Scenes.setAlways(it, "0/c", true) }
@@ -81,7 +80,7 @@ class SettingsBackupTest {
     fun carriedKeysMissingFromTheFileAreRemoved() = runTest {
         val scenes = SceneStore(context)
         val backup = SettingsBackup(context)
-        val file = ByteArrayOutputStream().also { backup.export(it) }.toByteArray()
+        val file = backup.exportText().toByteArray(Charsets.UTF_8)
 
         // Saved after the export, so the file has no override: "replace" drops it.
         scenes.setOverride(SceneOverride("s1", setAt = 1_000L, snapshot = emptyMap()))

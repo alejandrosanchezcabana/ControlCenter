@@ -18,7 +18,6 @@ import dev.controlcenter.launcher.style.styleDataStore
 import dev.controlcenter.launcher.tags.tagsDataStore
 import dev.controlcenter.launcher.wallpaper.wallpaperDataStore
 import java.io.InputStream
-import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -47,11 +46,6 @@ class SettingsBackup(context: Context) {
             store.data.first().asMap().mapKeys { (key, _) -> key.name }
         }
         return Backup.encode(snapshot, exportedAt = now)
-    }
-
-    suspend fun export(out: OutputStream, now: Long = System.currentTimeMillis()) {
-        val text = exportText(now)
-        withContext(Dispatchers.IO) { out.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
     /** Reads and checks a file without changing anything. */
