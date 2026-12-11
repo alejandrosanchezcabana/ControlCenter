@@ -1,6 +1,7 @@
 package app.threefoldlauncher.wallpaper
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,6 +45,23 @@ class WallpaperBandsTest {
         val h = 120
         val pixels = IntArray(w * h) { if (it % w < 3) black else white }
         assertTrue(WallpaperBands.measure(pixels, w, h, DP).darkInk(0f, 1f))
+    }
+
+    @Test
+    fun rightToLeftLeavesOutTheRightMarginInstead() {
+        // A black stripe in the right margin, on white: counted left to right, left out right to left.
+        val w = 54
+        val h = 120
+        val pixels = IntArray(w * h) { if (it % w >= w - 3) black else white }
+        assertFalse(WallpaperBands.measure(pixels, w, h, DP).darkInk(0f, 1f))
+        assertTrue(WallpaperBands.measure(pixels, w, h, DP, rtl = true).darkInk(0f, 1f))
+    }
+
+    @Test
+    fun uniformInkOnlyWhenEveryBandAgrees() {
+        assertEquals(true, WallpaperBands.measure(IntArray(54 * 120) { white }, 54, 120, DP).uniformDarkInk)
+        assertEquals(false, WallpaperBands.measure(IntArray(54 * 120) { black }, 54, 120, DP).uniformDarkInk)
+        assertNull(WallpaperBands.measure(picture(54, 120, .5f, white, black), 54, 120, DP).uniformDarkInk)
     }
 
     @Test

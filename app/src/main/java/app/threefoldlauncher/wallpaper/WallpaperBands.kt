@@ -5,15 +5,17 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * How light a wallpaper is down the screen, so each piece of launcher text can pick light or dark ink for
  * the stretch it sits on (#177). One wallpaper picture can be white at the top and near-black at the bottom,
  * which a single light/dark choice for the whole screen can't serve.
  *
- * The picture is cut into [BANDS] horizontal bands from the side padding ([ContentZones]) to the right edge:
- * the text column and the A-Z rail, which both pick their ink from them. Each band keeps its darkest and lightest relative luminance ([min], [max]), from a downscaled copy,
- * so fine detail averages out but a dark half of a band still counts.
+ * The picture is cut into [BANDS] horizontal bands across the text column and the A-Z rail, which both pick
+ * their ink from them: from the side padding ([ContentZones]) on the column's side to the far edge. Each band
+ * keeps its darkest and lightest relative luminance ([min], [max]), from a downscaled copy, so fine detail
+ * averages out but a dark half of a band still counts.
  */
 class WallpaperBands(val min: FloatArray, val max: FloatArray) {
     init {
@@ -40,6 +42,13 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
         return darkWorst > lightWorst
     }
 
+    /**
+     * The ink every band agrees on, or null when some stretch of the picture wants the other one. When they
+     * agree, any span gets that ink too (each band's dark-ink contrast beats its light-ink one, so the worst
+     * of them beats the worst light one), so a piece that hasn't been placed yet can use it.
+     */
+    val uniformDarkInk: Boolean? = (0 until BANDS).map { darkInk(it..it) }.distinct().singleOrNull()
+
     /** For storage: the bands as comma-separated numbers, min then max. */
     fun encode(): String = (min.asList() + max.asList()).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 
@@ -50,8 +59,7 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
          * True while the launcher is setting a still on the home screen and hasn't stored its bands yet.
          * Android reports the new wallpaper first, so the home screen holds off the plate meanwhile.
          */
-        @Volatile
-        var measuring = false
+        val measuring = MutableStateFlow(false)
 
         /** The brand's ink colours' relative luminance: navy `#0B1020` and paper `#F2F2F2`. */
         const val DARK_INK = .0055
@@ -76,11 +84,13 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
 
         /**
          * Measures a picture given as [argb] pixels, [width] × [height], with [dp] pixels per dp (a downscaled
-         * copy of the wallpaper is plenty, with [dp] scaled to match), across its text column.
+         * copy of the wallpaper is plenty, with [dp] scaled to match), across its text column and rail: the
+         * side padding is left out on the left, or on the right for a right-to-left layout ([rtl]).
          */
-        fun measure(argb: IntArray, width: Int, height: Int, dp: Float): WallpaperBands {
-            val left = (ContentZones.TEXT_START_DP * dp).toInt().coerceIn(0, width - 1)
-            val right = width
+        fun measure(argb: IntArray, width: Int, height: Int, dp: Float, rtl: Boolean = false): WallpaperBands {
+            val margin = (ContentZones.TEXT_START_DP * dp).toInt().coerceIn(0, width - 1)
+            val left = if (rtl) 0 else margin
+            val right = if (rtl) width - margin else width
             val mins = FloatArray(BANDS) { 1f }
             val maxes = FloatArray(BANDS)
             for (y in 0 until height) {

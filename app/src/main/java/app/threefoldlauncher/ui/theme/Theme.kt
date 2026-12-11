@@ -76,8 +76,9 @@ private fun Tone(light: Boolean, content: @Composable () -> Unit) {
  *
  * Positions are on the screen, not the window, so split screen maps right. The bands were measured on the
  * portrait picture, so a landscape screen, which shows another crop of it, keeps the screen-wide choice.
- * A newly composed piece (a row scrolling in) only learns where it is once placed, so it stays invisible
- * for that one frame rather than flash the wrong ink.
+ * A newly composed piece (a row scrolling in) only learns where it is once placed. When every band wants the
+ * same ink it takes that at once; otherwise it stays invisible for that one frame rather than flash the
+ * wrong ink.
  */
 @Composable
 fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -91,7 +92,7 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // content keeps its state and new bands apply at once. A span, not a position, so scrolling only
     // recomposes a row when it crosses into another band.
     var place by remember { mutableStateOf<IntRange?>(null) }
-    val dark = bands?.let { b -> place?.let(b::darkInk) }
+    val dark = bands?.let { b -> place?.let(b::darkInk) ?: b.uniformDarkInk }
     Box(
         modifier
             .onGloballyPositioned { coordinates ->
@@ -99,7 +100,7 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
                 val top = coordinates.positionOnScreen().y - screen.top
                 place = WallpaperBands.span(top / screen.height(), (top + coordinates.size.height) / screen.height())
             }
-            .graphicsLayer { alpha = if (bands != null && place == null) 0f else 1f },
+            .graphicsLayer { alpha = if (bands != null && dark == null) 0f else 1f },
     ) {
         // Always through Tone, so the content keeps its state when the ink flips.
         Tone(dark ?: screenWide, content)
@@ -112,14 +113,15 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
  */
 @Composable
 fun HeaderPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    if (!LocalHeaderPlate.current) {
-        Box(modifier) { content() }
-        return
+    val plate = when {
+        !LocalHeaderPlate.current -> null
+        LocalLightWallpaper.current -> Brand.Paper.copy(alpha = .7f)
+        else -> Brand.Navy.copy(alpha = .6f)
     }
-    val plate = if (LocalLightWallpaper.current) Brand.Paper.copy(alpha = .7f) else Brand.Navy.copy(alpha = .6f)
     // Full width, drawn behind and inset 8dp from the screen edges, so the header's own layout doesn't move.
+    // One tree with or without the plate, so the header keeps its state when the plate comes or goes.
     Box(
-        modifier.fillMaxWidth().drawBehind {
+        if (plate == null) modifier else modifier.fillMaxWidth().drawBehind {
             val inset = 8.dp.toPx()
             drawRoundRect(plate, Offset(inset, 0f), Size(size.width - 2 * inset, size.height), CornerRadius(2.dp.toPx()))
         },

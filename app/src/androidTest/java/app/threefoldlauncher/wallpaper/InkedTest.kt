@@ -36,12 +36,18 @@ class InkedTest {
     }
 
     @Test
-    fun eachStretchGetsItsOwnInk() {
+    fun eachStretchGetsItsOwnInk() = eachStretch(screenWideLight = false)
+
+    @Test
+    fun eachStretchGetsItsOwnInkOnALightScreen() = eachStretch(screenWideLight = true)
+
+    /** With either screen-wide choice, so both rows' ink comes from the bands, not the default. */
+    private fun eachStretch(screenWideLight: Boolean) {
         var top = Color.Unspecified
         var bottom = Color.Unspecified
         compose.setContent {
-            // Android's hint for this picture says light text, as on the default Android 16 wallpaper.
-            ThreefoldTheme(lightWallpaper = false, bands = split()) {
+            // Android's hint for this picture may say either: the default Android 16 wallpaper says light text.
+            ThreefoldTheme(lightWallpaper = screenWideLight, bands = split()) {
                 Column(Modifier.fillMaxSize()) {
                     Inked { Probe { top = it } }
                     Spacer(Modifier.weight(1f))

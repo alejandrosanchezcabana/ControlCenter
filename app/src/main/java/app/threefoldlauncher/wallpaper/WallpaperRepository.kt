@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.view.Display
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
@@ -140,7 +141,7 @@ class WallpaperRepository(context: Context) {
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
-        if (home) WallpaperBands.measuring = true
+        if (home) WallpaperBands.measuring.value = true
         val done = try {
             val id = withContext(Dispatchers.IO) {
                 try {
@@ -162,7 +163,7 @@ class WallpaperRepository(context: Context) {
             id != 0
         } finally {
             // Also on cancellation or an unexpected error, so the plate is never held off for good.
-            if (home) WallpaperBands.measuring = false
+            if (home) WallpaperBands.measuring.value = false
         }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
@@ -176,7 +177,8 @@ class WallpaperRepository(context: Context) {
         val pixels = IntArray(width * height)
         small.getPixels(pixels, 0, width, 0, 0, width, height)
         if (small !== bitmap) small.recycle()
-        return WallpaperBands.measure(pixels, width, height, density() * width / bitmap.width)
+        val rtl = appContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        return WallpaperBands.measure(pixels, width, height, density() * width / bitmap.width, rtl)
     }
 
     private fun toast(text: String) {

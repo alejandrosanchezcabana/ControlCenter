@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -101,6 +100,10 @@ class MainActivity : ComponentActivity() {
                 updateTextColour()
             }
         }
+        // The plate is held off while a still is being set; decide again once that's over, stored or not.
+        lifecycleScope.launch {
+            WallpaperBands.measuring.collect { updateTextColour() }
+        }
         setContent {
             ThreefoldTheme(lightWallpaper = lightWallpaper, bands = bands, headerPlate = headerPlate) {
                 val notified by NotificationDots.apps.collectAsStateWithLifecycle()
@@ -148,11 +151,13 @@ class MainActivity : ComponentActivity() {
         val ownLive = wallpaperManager.wallpaperInfo?.component == ComponentName(this, ThemeWallpaperService::class.java)
         // Not before the stored bands are read, nor while the launcher is setting a still it measures; and not
         // on a light design it set before bands were stored, which keeps to one side of the text anyway.
-        headerPlate = bandsLoaded && !WallpaperBands.measuring && measured == null && !ownLive && !ownLight
+        headerPlate = bandsLoaded && !WallpaperBands.measuring.value && measured == null && !ownLive && !ownLight
         val transparent = android.graphics.Color.TRANSPARENT
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
-        // The bands fit the portrait picture; in landscape the bars follow the screen-wide choice.
-        val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        // The bands fit the portrait picture; in landscape the bars follow the screen-wide choice. The screen's
+        // shape, not the window's, as Inked does: a half-height split window on a portrait phone still uses them.
+        val screen = windowManager.maximumWindowMetrics.bounds
+        val portrait = screen.height() > screen.width()
         val barBands = measured?.takeIf { portrait }
         enableEdgeToEdge(
             statusBarStyle = style(barBands?.darkInk(0f, BAR_SHARE) ?: light),
