@@ -554,6 +554,7 @@ fun HomeScreen(
                 ScenesSettings(
                     config = state.scenes,
                     states = state.sceneStates,
+                    today = state.today,
                     labels = remember(state.apps) { state.apps.orEmpty().associate { it.key to it.label } },
                     actions = sceneActions,
                     onDismiss = { scenesOpen = false },

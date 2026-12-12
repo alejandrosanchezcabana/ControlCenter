@@ -63,6 +63,7 @@ import app.threefoldlauncher.wallpaper.WallpaperRepository
 import app.threefoldlauncher.wallpaper.WallpaperTarget
 import app.threefoldlauncher.weather.WeatherRepository
 import java.time.Duration
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.UUID
 import kotlinx.coroutines.Job
@@ -102,6 +103,8 @@ data class HomeState(
     val sceneStates: Map<String, SceneState> = emptyMap(),
     /** The manual override's scene, or null on Auto. */
     val overrideId: String? = null,
+    /** Today as of the scene clock, for judging pauses. */
+    val today: LocalDate = LocalDate.now(),
 )
 
 /** The scene line above favorites: null when there are no scenes. */
@@ -272,6 +275,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 scenes = config,
                 sceneStates = states,
                 overrideId = overrideId,
+                today = now.toLocalDate(),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
@@ -325,7 +329,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
         getApplication<Application>().registerReceiver(timeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         // Held matches at once, without waiting for the stored scenes to be read again.
-        scenes.value?.config?.livePlaces?.let(::publishPlaces)
+        scenes.value?.config?.livePlaces(LocalDate.now())?.let(::publishPlaces)
         placeJob = viewModelScope.launch { followPlaces() }
         clockJob = viewModelScope.launch {
             combine(sceneStore.stored, timeChanged) { stored, _ -> stored }.collectLatest { stored ->
@@ -368,7 +372,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * also turns Unknown by itself when its hold runs out.
      */
     private suspend fun followPlaces() {
-        val places = sceneStore.stored.map { stored -> stored.config.livePlaces }.distinctUntilChanged()
+        // The clock moves on when a pause ends, bringing that scene's places back.
+        val places = combine(sceneStore.stored, clock) { stored, now -> stored.config.livePlaces(now.toLocalDate()) }
+            .distinctUntilChanged()
         combine(places, placePermission) { list, _ -> list }.collectLatest { list ->
             placeTracks.keys.retainAll(list.mapTo(HashSet()) { it.id })
             // A place just saved starts from the fix it was saved at, rather than unknown until the next read.
@@ -456,7 +462,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Until the next window start or end, the override's 04:00 end or a daylight-saving change; at most [MAX_CLOCK_WAIT_MS]. */
+    /** Until the next window start or end or a pause's end, the override's 04:00 end or a daylight-saving change; at most [MAX_CLOCK_WAIT_MS]. */
     private fun untilNextChange(stored: StoredScenes, now: ZonedDateTime): Long {
         val window = Scenes.nextBoundary(stored.config, now.toLocalDateTime())?.atZone(now.zone)
         val overrideEnd = stored.override?.let { Scenes.overrideEnd(it.setAt, now.zone) }
@@ -624,14 +630,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Like a rule change, pausing or resuming makes the scene unknown to the override, so it
-     * doesn't end the override by itself.
+     * Like a rule change, pausing, resuming or changing a pause's end makes the scene unknown to
+     * the override, so it doesn't end the override by itself.
      */
-    fun setPaused(sceneId: String, paused: Boolean) {
+    fun setPaused(sceneId: String, paused: Boolean, until: LocalDate?) {
         viewModelScope.launch {
             sceneStore.edit(
                 overrideChange = { it?.copy(snapshot = it.snapshot + (sceneId to SceneState.Unknown)) },
-            ) { Scenes.setPaused(it, sceneId, paused) }
+            ) { Scenes.setPaused(it, sceneId, paused, until) }
         }
     }
 

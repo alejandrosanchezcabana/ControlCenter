@@ -148,7 +148,11 @@
     <string name="scenes_no_times">No times.</string>
     <string name="scenes_rules">Rules</string>
     <string name="scenes_paused">Paused</string>
-    <string name="scenes_paused_note">Never turns on by itself while paused. Its rules are kept, and you can still pick it by hand.</string>
+    <string name="scenes_paused_until_summary">Paused until %1$s</string>
+    <string name="scenes_paused_no_end">Until I turn it off</string>
+    <string name="scenes_paused_until_date">Until a date…</string>
+    <string name="scenes_paused_until">Until %1$s</string>
+    <string name="scenes_paused_note">Never turns on by itself while paused. Its rules are kept, and you can still pick it by hand. A pause until a date ends as that day starts.</string>
     <string name="scenes_android_auto">Android Auto</string>
     <string name="scenes_places">Places</string>
     <string name="scenes_no_places">No places.</string>

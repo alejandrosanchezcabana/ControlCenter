@@ -24,6 +24,7 @@ import app.threefoldlauncher.widgets.CellWidth
 import app.threefoldlauncher.widgets.RowHeight
 import app.threefoldlauncher.widgets.WidgetLayout
 import app.threefoldlauncher.widgets.WidgetRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -109,6 +110,9 @@ class StoresTest {
         assertEquals(config, store.stored.first().config)
         store.edit { Scenes.setPaused(it, "s1", paused = true) }
         assertEquals(Scenes.setPaused(config, "s1", paused = true), SceneStore(context).stored.first().config)
+        val until = LocalDate.of(2030, 1, 7)
+        store.edit { Scenes.setPaused(it, "s1", paused = true, until = until) }
+        assertEquals(until, SceneStore(context).stored.first().config.scene("s1")!!.pausedUntil)
         store.edit { Scenes.setPaused(it, "s1", paused = false) }
         assertEquals(config, store.stored.first().config)
 

@@ -19,7 +19,7 @@ Pure logic lives in plain Kotlin objects (`AppIndex`, `Scenes`, `WidgetIds`, `Fe
 - **`wallpaper/InkedTest`:** on a wallpaper white above and near-black below, text placed at the top gets dark ink and text at the bottom light ink, with either screen-wide choice; without measured bands the screen-wide ink stays. The band maths is tested on the JVM (`WallpaperBandsTest`).
 - **`ui/ButtonRolesTest`:** a primary button and a destructive confirm draw the red; a quiet (navigation or secondary) button doesn't. Checked on the rendered pixels.
 - **`wallpaper/FreeBandBundleTest`:** the free band survives the trip through a wallpaper command's extras, and other extras read as no band. It runs on a device because it needs a real `Bundle`; the band's geometry is tested on the JVM (`FreeBandTest`).
-- **`home/HomeScreenTest`:** the home screen driven like a user would, through `MainActivity`: start state, search and no results, the A-Z rail, Back, the Home button, paging to News and Widgets, adding a favorite, the scene explanations and pausing a scene, tags, style changes surviving activity recreation, and the wallpaper menus (bold designs offer Follow theme only). It uses the Settings app, which every emulator has.
+- **`home/HomeScreenTest`:** the home screen driven like a user would, through `MainActivity`: start state, search and no results, the A-Z rail, Back, the Home button, paging to News and Widgets, adding a favorite, the scene explanations and pausing a scene (until a date, through the date picker), tags, style changes surviving activity recreation, and the wallpaper menus (bold designs offer Follow theme only). It uses the Settings app, which every emulator has.
 
 How they run:
 

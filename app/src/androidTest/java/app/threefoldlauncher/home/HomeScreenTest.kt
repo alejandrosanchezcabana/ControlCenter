@@ -386,6 +386,13 @@ class HomeScreenTest {
         tap(paused)
         waitFor(paused and isOn())
         waitFor(hasText(string(R.string.scenes_paused_note)))
+        // Until turned off at first; the picker starts a week from today, so Save pauses it for a week.
+        val noEnd = item(string(R.string.scenes_paused_no_end))
+        waitFor(noEnd and isSelected())
+        tap(item(string(R.string.scenes_paused_until_date)))
+        tap(hasTestTag(TestTags.PAUSE_DATE_SAVE))
+        waitGone(item(string(R.string.scenes_paused_until_date)))
+        waitFor(noEnd and !isSelected())
         closeSheet(paused)
 
         // Saved: still paused after the activity is recreated.
@@ -397,6 +404,7 @@ class HomeScreenTest {
         tap(item(string(R.string.scenes_edit)))
         tap(item(SCENE))
         waitFor(paused and isOn())
+        waitFor(noEnd and !isSelected())
     }
 
     @Test

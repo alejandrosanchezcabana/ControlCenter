@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +33,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
@@ -49,6 +53,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -75,8 +81,11 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.TestTags
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -92,7 +101,7 @@ class SceneActions(
     val setTimes: (sceneId: String, times: List<TimeWindow>) -> Unit,
     val setAndroidAuto: (sceneId: String, on: Boolean) -> Unit,
     val setPlaces: (sceneId: String, places: List<Place>) -> Unit,
-    val setPaused: (sceneId: String, paused: Boolean) -> Unit,
+    val setPaused: (sceneId: String, paused: Boolean, until: LocalDate?) -> Unit,
     val places: PlaceActions,
     val moveGroup: (groupId: String, delta: Int) -> Unit,
     val moveInGroup: (groupId: String, key: String, delta: Int) -> Unit,
@@ -171,6 +180,7 @@ fun SceneSwitcher(
 fun ScenesSettings(
     config: SceneConfig,
     states: Map<String, SceneState>,
+    today: LocalDate,
     labels: Map<String, String>,
     actions: SceneActions,
     onDismiss: () -> Unit,
@@ -180,9 +190,9 @@ fun ScenesSettings(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
             if (scene != null) {
-                SceneDetail(scene, labels, actions, onBack = { editing = null })
+                SceneDetail(scene, today, labels, actions, onBack = { editing = null })
             } else {
-                GroupList(config, states, actions, onOpen = { editing = it })
+                GroupList(config, states, today, actions, onOpen = { editing = it })
             }
         }
     }
@@ -192,6 +202,7 @@ fun ScenesSettings(
 private fun ColumnScope.GroupList(
     config: SceneConfig,
     states: Map<String, SceneState>,
+    today: LocalDate,
     actions: SceneActions,
     onOpen: (String) -> Unit,
 ) {
@@ -206,7 +217,7 @@ private fun ColumnScope.GroupList(
             val summary = when (group) {
                 is Always -> stringResource(R.string.scenes_always_note)
                 is Scene -> listOfNotNull(
-                    stringResource(R.string.scenes_paused).takeIf { group.paused },
+                    pausedText(group, today),
                     if (group.hasRules) ruleText(group) else stringResource(R.string.scenes_manual_only),
                     stringResource(R.string.scenes_on_now).takeIf { states[group.id] == SceneState.On },
                 ).joinToString(" · ")
@@ -229,8 +240,10 @@ private fun ColumnScope.GroupList(
 }
 
 @Composable
-private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: SceneActions, onBack: () -> Unit) {
+private fun SceneDetail(scene: Scene, today: LocalDate, labels: Map<String, String>, actions: SceneActions, onBack: () -> Unit) {
     var addingTime by rememberSaveable { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    val pausedNow = scene.pausedOn(today)
     var addingPlace by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val spacing = LocalLook.current.letterSpacing
@@ -261,10 +274,25 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
         item(key = "rules-note") { Note(stringResource(R.string.scenes_rules_note)) }
         item(key = "paused") {
             Box(Modifier.padding(horizontal = 24.dp)) {
-                SwitchRow(stringResource(R.string.scenes_paused), scene.paused) { actions.setPaused(scene.id, it) }
+                SwitchRow(stringResource(R.string.scenes_paused), pausedNow) { actions.setPaused(scene.id, it, null) }
             }
         }
-        if (scene.paused) item(key = "paused-note") { Note(stringResource(R.string.scenes_paused_note)) }
+        if (pausedNow) {
+            item(key = "paused-until") {
+                val until = scene.pausedUntil
+                Column(Modifier.selectableGroup()) {
+                    RadioRow(stringResource(R.string.scenes_paused_no_end), selected = until == null) {
+                        actions.setPaused(scene.id, true, null)
+                    }
+                    RadioRow(
+                        label = until?.let { stringResource(R.string.scenes_paused_until, dateText(it)) }
+                            ?: stringResource(R.string.scenes_paused_until_date),
+                        selected = until != null,
+                    ) { pickingDate = true }
+                }
+            }
+            item(key = "paused-note") { Note(stringResource(R.string.scenes_paused_note)) }
+        }
         item(key = "android-auto") {
             Box(Modifier.padding(horizontal = 24.dp)) {
                 SwitchRow(stringResource(R.string.scenes_android_auto), scene.androidAuto) { actions.setAndroidAuto(scene.id, it) }
@@ -316,6 +344,17 @@ private fun SceneDetail(scene: Scene, labels: Map<String, String>, actions: Scen
                 actions.setTimes(scene.id, scene.times + window)
             },
         )
+    }
+    if (pickingDate) {
+        // A week from today unless it already has a day: one tap pauses it for a week.
+        PauseDatePicker(
+            today = today,
+            initial = scene.pausedUntil?.takeIf { it.isAfter(today) } ?: today.plusWeeks(1),
+            onDismiss = { pickingDate = false },
+        ) { day ->
+            pickingDate = false
+            actions.setPaused(scene.id, true, day)
+        }
     }
     if (addingPlace) {
         AddPlaceDialog(
@@ -586,6 +625,54 @@ private fun TimePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, onPick:
         },
     )
 }
+
+/** The day a pause ends: tomorrow at the earliest, since it ends at that day's start. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PauseDatePicker(today: LocalDate, initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.toEpochDay() * DAY_MS,
+        selectableDates = remember(today) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = Math.floorDiv(utcTimeMillis, DAY_MS) > today.toEpochDay()
+                override fun isSelectableYear(year: Int) = year >= today.year
+            }
+        },
+    )
+    val spacing = LocalLook.current.letterSpacing
+    val picked = state.selectedDateMillis?.let { LocalDate.ofEpochDay(Math.floorDiv(it, DAY_MS)) }?.takeIf { it.isAfter(today) }
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(enabled = picked != null, onClick = { picked?.let(onPick) }, modifier = Modifier.testTag(TestTags.PAUSE_DATE_SAVE)) {
+                Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing)
+            }
+        },
+        dismissButton = {
+            QuietButton(onClick = onDismiss) { Text(cased(stringResource(R.string.scenes_cancel)), letterSpacing = spacing) }
+        },
+    ) {
+        DatePicker(state, title = null, headline = null, showModeToggle = false)
+    }
+}
+
+/** "Paused", or "Paused until Mon 21 Dec"; null when it isn't paused [today]. */
+@Composable
+private fun pausedText(scene: Scene, today: LocalDate): String? {
+    if (!scene.pausedOn(today)) return null
+    val until = scene.pausedUntil ?: return stringResource(R.string.scenes_paused)
+    return stringResource(R.string.scenes_paused_until_summary, dateText(until))
+}
+
+/** A short date in the phone's language, such as "Mon 21 Dec". */
+@Composable
+private fun dateText(date: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale) }
+    return format.format(date)
+}
+
+private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 /** A scene's rules in one line: its times, Android Auto, then its places. */
 @Composable
