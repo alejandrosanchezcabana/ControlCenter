@@ -14,6 +14,7 @@ import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperStore
 import java.io.ByteArrayInputStream
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -40,7 +41,9 @@ class SettingsBackupTest {
         val style = StyleStore(context)
         val wallpaper = WallpaperStore(context)
 
-        scenes.edit { Scenes.setPaused(Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b"), "s1", true) }
+        scenes.edit {
+            Scenes.setPaused(Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b"), "s1", true, LocalDate.of(2030, 1, 7))
+        }
         tags.add("0/a", "Work")
         feeds.add("https://example.com/feed.xml")
         style.setClock(ClockStyle.Classic)

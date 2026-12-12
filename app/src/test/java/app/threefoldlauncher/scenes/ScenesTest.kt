@@ -215,15 +215,45 @@ class ScenesTest {
         )
         // No clock wake-ups or location reads for it.
         assertNull(Scenes.nextBoundary(paused, monday10))
-        assertTrue(paused.livePlaces.isEmpty())
+        assertTrue(paused.livePlaces(monday10.toLocalDate()).isEmpty())
         // Resuming brings its rules back.
         val resumed = Scenes.setPaused(paused, "work", paused = false)
         assertEquals(SceneState.On, Scenes.states(resumed, monday10, inside)["work"])
-        assertEquals(listOf(place), resumed.livePlaces)
+        assertEquals(listOf(place), resumed.livePlaces(monday10.toLocalDate()))
         // Stored, and configs saved before pausing existed read as not paused.
         assertEquals(paused, Scenes.decode(Scenes.encode(paused)))
         val old = """{"version":1,"groups":[{"type":"always","apps":[]},{"type":"scene","id":"s","name":"S","apps":[],"times":[]}]}"""
         assertFalse(Scenes.decode(old)!!.scene("s")!!.paused)
+    }
+
+    @Test
+    fun `a pause until a date ends as that day starts`() {
+        val place = Place("p", "Office", 40.0, -3.0, 500)
+        // Paused on Monday 16 until Monday 23.
+        val paused = Scenes.setPaused(Scenes.setPlaces(config, "work", listOf(place)), "work", paused = true, until = at(23, 0).toLocalDate())
+        val inside = Signals(places = mapOf("p" to PlaceMatch.Inside))
+        assertEquals(SceneState.Off, Scenes.states(paused, at(16, 10), inside)["work"])
+        assertEquals(SceneState.Off, Scenes.states(paused, at(20, 23, 59), inside)["work"]) // Friday night
+        assertEquals(SceneState.On, Scenes.states(paused, at(23, 10), inside)["work"])
+        assertTrue(paused.livePlaces(at(22, 23).toLocalDate()).isEmpty())
+        assertEquals(listOf(place), paused.livePlaces(at(23, 0).toLocalDate()))
+        // Paused windows don't wake the clock, but its return does; then its windows count again.
+        assertEquals(at(23, 0), Scenes.nextBoundary(paused, at(16, 10)))
+        assertEquals(at(23, 9), Scenes.nextBoundary(paused, at(23, 0)))
+        // An earlier window of a scene that isn't paused still comes first.
+        val gymTonight = Scenes.setTimes(paused, "gym", listOf(TimeWindow(setOf(MONDAY), time(19), time(21))))
+        assertEquals(at(16, 19), Scenes.nextBoundary(gymTonight, at(16, 10)))
+        // Resuming drops the date; pausing again without one is until turned off.
+        val resumed = Scenes.setPaused(paused, "work", paused = false, until = at(23, 0).toLocalDate())
+        assertNull(resumed.scene("work")!!.pausedUntil)
+        assertNull(Scenes.setPaused(paused, "work", paused = true).scene("work")!!.pausedUntil)
+        // Stored, and a pause saved without a date reads as until turned off.
+        assertEquals(paused, Scenes.decode(Scenes.encode(paused)))
+        val old = """{"version":1,"groups":[{"type":"always","apps":[]},{"type":"scene","id":"s","name":"S","apps":[],"times":[],"paused":true}]}"""
+        val decoded = Scenes.decode(old)!!.scene("s")!!
+        assertTrue(decoded.paused)
+        assertNull(decoded.pausedUntil)
+        assertTrue(decoded.pausedOn(at(16, 10).toLocalDate().plusYears(10)))
     }
 
     @Test

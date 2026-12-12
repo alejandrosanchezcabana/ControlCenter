@@ -3,6 +3,7 @@ package app.threefoldlauncher.scenes
 import app.threefoldlauncher.favorites.FavoritesOrder
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -35,9 +36,14 @@ data class Scene(
     val places: List<Place> = emptyList(),
     /** Never on by itself while paused, whatever its rules; still reachable through the manual override. */
     val paused: Boolean = false,
+    /** With [paused], the day it comes back on, from that day's start; null pauses it until turned off. */
+    val pausedUntil: LocalDate? = null,
 ) : Group {
     /** A scene without rules only shows through the manual override. */
     val hasRules: Boolean get() = times.isNotEmpty() || androidAuto || places.isNotEmpty()
+
+    /** Whether it's paused on [today]: a pause whose day has come is over. */
+    fun pausedOn(today: LocalDate): Boolean = paused && (pausedUntil == null || today.isBefore(pausedUntil))
 }
 
 /**
@@ -60,8 +66,8 @@ data class SceneConfig(val groups: List<Group>) {
     val scenes: List<Scene> get() = groups.filterIsInstance<Scene>()
     fun scene(id: String): Scene? = scenes.firstOrNull { it.id == id }
 
-    /** Places of the scenes that aren't paused: the only ones worth reading the location for. */
-    val livePlaces: List<Place> get() = scenes.filterNot { it.paused }.flatMap { it.places }
+    /** Places of the scenes not paused on [today]: the only ones worth reading the location for. */
+    fun livePlaces(today: LocalDate): List<Place> = scenes.filterNot { it.pausedOn(today) }.flatMap { it.places }
 }
 
 enum class SceneState { On, Off, Unknown }
@@ -90,11 +96,11 @@ object Scenes {
     /**
      * Each scene's state. Every rule type a scene uses must match: any known non-match makes it
      * Off, else any unknown signal makes it Unknown (shown as not on), else On. No rules, or
-     * paused, is Off.
+     * paused on [now]'s day, is Off.
      */
     fun states(config: SceneConfig, now: LocalDateTime, signals: Signals = Signals()): Map<String, SceneState> =
         config.scenes.associate { scene ->
-            if (scene.paused) return@associate scene.id to SceneState.Off
+            if (scene.pausedOn(now.toLocalDate())) return@associate scene.id to SceneState.Off
             val results = buildList {
                 if (scene.times.isNotEmpty()) add(known(scene.times.any { it.contains(now) }))
                 if (scene.androidAuto) add(signals.androidAuto?.let(::known) ?: SceneState.Unknown)
@@ -165,11 +171,18 @@ object Scenes {
         return if (sameDay.isAfter(set)) sameDay else set.toLocalDate().plusDays(1).atTime(OVERRIDE_END).atZone(zone)
     }
 
-    /** The next moment after [now] when a time window starts or ends, or null if there are none. */
+    /**
+     * The next moment after [now] when a time window starts or ends, or a paused scene comes back,
+     * or null if there are none. A paused scene's windows don't count; its return does.
+     */
     fun nextBoundary(config: SceneConfig, now: LocalDateTime): LocalDateTime? {
         var next: LocalDateTime? = null
         val today = now.toLocalDate()
-        for (scene in config.scenes) if (!scene.paused) for (window in scene.times) {
+        for (scene in config.scenes) if (scene.pausedOn(today)) {
+            val back = scene.pausedUntil?.atStartOfDay() ?: continue
+            if (next == null || back.isBefore(next)) next = back
+        }
+        for (scene in config.scenes) if (!scene.pausedOn(today)) for (window in scene.times) {
             for (offset in -1L..7L) {
                 val day = today.plusDays(offset)
                 if (day.dayOfWeek !in window.days) continue
@@ -252,8 +265,9 @@ object Scenes {
     fun setPlaces(config: SceneConfig, sceneId: String, places: List<Place>): SceneConfig =
         updateScene(config, sceneId) { it.copy(places = places) }
 
-    fun setPaused(config: SceneConfig, sceneId: String, paused: Boolean): SceneConfig =
-        updateScene(config, sceneId) { it.copy(paused = paused) }
+    /** Pauses until [until]'s start, or until turned off when it's null; resuming drops the date. */
+    fun setPaused(config: SceneConfig, sceneId: String, paused: Boolean, until: LocalDate? = null): SceneConfig =
+        updateScene(config, sceneId) { it.copy(paused = paused, pausedUntil = until.takeIf { paused }) }
 
     private fun updateScene(config: SceneConfig, sceneId: String, change: (Scene) -> Scene) =
         config.map { if (it is Scene && it.id == sceneId) change(it) else it }
@@ -274,6 +288,7 @@ object Scenes {
                     json.put("androidAuto", group.androidAuto)
                     json.put("places", JSONArray(group.places.map(::encodePlace)))
                     json.put("paused", group.paused)
+                    group.pausedUntil?.let { json.put("pausedUntil", it.toString()) }
                 }
             }
             groups.put(json)
@@ -304,6 +319,8 @@ object Scenes {
                             (0 until places.length()).map { decodePlace(places.getJSONObject(it)) }
                         }.orEmpty(),
                         paused = json.optBoolean("paused", false),
+                        // Absent in configs saved before pauses could end: paused until turned off.
+                        pausedUntil = json.optString("pausedUntil").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
                     )
                 }
                 else -> return null
